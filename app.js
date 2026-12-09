@@ -580,4 +580,4 @@ DB.load(saved => {
   if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
   if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
   render();
-});
+}); 
