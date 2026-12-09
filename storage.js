@@ -1,4 +1,4 @@
-const APP_VERSION = '0.1';
+const APP_VERSION = '0.2';
 const DEV_USERNAME = 'danyagalitsky';
 const STORAGE_KEY = 'life_tracker_data_v1';
 
@@ -50,4 +50,225 @@ const MODULES_CATALOG = [
   { id: 'auto',       title: 'Авто',         subtitle: 'Гараж, топливо, ТО и пробег',       color: 'purple', ready: true,  planned: [] },
   { id: 'sleep',      title: 'Сон',          subtitle: 'Режим, качество и норма по возрасту', color: 'blue',   ready: true,  planned: [] },
   { id: 'metrics',    title: 'Замеры',       subtitle: 'Вес, вода, сахар и свои метрики',     color: 'mint',   ready: true,  planned: [] },
-  { id: 'nutrition',  title: 'Питание',      subtitle: 'Калории, БЖУ, вода и рацион',         color
+  { id: 'nutrition',  title: 'Питание',      subtitle: 'Калории, БЖУ, вода и рацион',         color: 'amber',  ready: false, planned: ['Норма калорий и белка по параметрам тела', 'Дневник приёмов пищи и воды'] },
+  { id: 'sport',      title: 'Спорт',        subtitle: 'Тренировки, активность и нагрузка',   color: 'mint',   ready: false, planned: ['Журнал силовых и кардио-тренировок', 'Влияние тренировок на сон и энергию'] },
+  { id: 'mood',       title: 'Состояние',    subtitle: 'Настроение, энергия и стресс',        color: 'blue',   ready: false, planned: ['Оценка настроения, энергии и стресса', 'Короткая заметка-итог дня'] },
+  { id: 'antihabits', title: 'Антипривычки', subtitle: 'Счётчик чистых дней и срывы',         color: 'purple', ready: false, planned: ['Счётчик чистых дней без срывов', 'Фиксация триггеров'] }
+];
+
+const DEFAULT_MODULES = {
+  finance: true, auto: true, sleep: true, metrics: true,
+  nutrition: true, sport: true, mood: true, antihabits: true
+};
+
+const DEFAULT_SETTINGS = {
+  theme: 'dark',
+  name: '',
+  gender: '',
+  age: '',
+  height: '',
+  weight: '',
+  hideNumbers: false,
+  budgetRule: { needs: 50, wants: 30, savings: 20 },
+  enabledModules: Object.assign({}, DEFAULT_MODULES)
+};
+
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
+
+let state = {
+  tasks: [],
+  habits: [],
+  finances: [],
+  finGoals: [],
+  finRecurring: [],
+  sleep: [],
+  metrics: [],
+  settings: Object.assign({}, DEFAULT_SETTINGS)
+};
+
+let currentTab = 'today';
+let activeSphere = null;
+let selectedDate = todayStr();
+let finFilter = 'all';
+let bodySub = 'sleep';
+let analysisPeriod = 7;
+let toastTimer = null;
+
+const DB = {
+  hasDeviceStorage() {
+    return !!(tg && tg.DeviceStorage && typeof tg.DeviceStorage.getItem === 'function');
+  },
+  load(cb) {
+    const fromLocal = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        cb(raw ? JSON.parse(raw) : null);
+      } catch (e) { cb(null); }
+    };
+    if (!this.hasDeviceStorage()) return fromLocal();
+    try {
+      tg.DeviceStorage.getItem(STORAGE_KEY, (err, val) => {
+        if (err || !val) return fromLocal();
+        try { cb(JSON.parse(val)); } catch (e) { fromLocal(); }
+      });
+    } catch (e) { fromLocal(); }
+  },
+  save(data) {
+    const str = JSON.stringify(data);
+    try { localStorage.setItem(STORAGE_KEY, str); } catch (e) {}
+    if (this.hasDeviceStorage()) {
+      try { tg.DeviceStorage.setItem(STORAGE_KEY, str, () => {}); } catch (e) {}
+    }
+  }
+};
+
+function isModuleEnabled(id) {
+  const mods = (state.settings && state.settings.enabledModules) || DEFAULT_MODULES;
+  return mods[id] !== false;
+}
+
+function getTagById(id) {
+  return TASK_TAGS.find(t => t.id === id) || null;
+}
+
+function getTaskQuadrant(t) {
+  const tags = Array.isArray(t.tags) ? t.tags : [];
+  if (tags.includes('important') && tags.includes('urgent')) return 1;
+  if (tags.includes('important')) return 2;
+  if (tags.includes('urgent')) return 3;
+  return 4;
+}
+
+function migrateTask(t) {
+  if (!t || typeof t !== 'object') return t;
+  if (!Array.isArray(t.tags)) {
+    const tags = [];
+    if (t.quadrant === 1) tags.push('important', 'urgent');
+    else if (t.quadrant === 2) tags.push('important');
+    else if (t.quadrant === 3) tags.push('urgent');
+    if (t.tag) {
+      const low = String(t.tag).toLowerCase();
+      const found = TASK_TAGS.find(x => x.label.toLowerCase() === low || x.id === low);
+      if (found && !tags.includes(found.id)) tags.push(found.id);
+    }
+    t.tags = tags;
+  }
+  if (!t.timeMode) t.timeMode = 'all_day';
+  if (typeof t.timeValue !== 'string') t.timeValue = '';
+  if (typeof t.completedAt !== 'string') t.completedAt = '';
+  return t;
+}
+
+function migrateFinance(f) {
+  if (!f || typeof f !== 'object') return f;
+  if (!f.type) f.type = 'expense';
+  if (!f.walletId) f.walletId = 'card';
+  if (f.type === 'transfer' && !f.toWalletId) f.toWalletId = 'savings';
+  f.isCar = (f.type === 'expense' && String(f.category || '').startsWith('Авто'));
+  return f;
+}
+
+function getHealthySleepNorm(ageVal) {
+  const age = parseInt(ageVal, 10);
+  if (!age || age < 1) return { min: 7, max: 9, label: '7–9 ч', group: 'взрослые' };
+  if (age <= 5) return { min: 10, max: 13, label: '10–13 ч', group: '3–5 лет' };
+  if (age <= 12) return { min: 9, max: 12, label: '9–12 ч', group: '6–12 лет' };
+  if (age <= 17) return { min: 8, max: 10, label: '8–10 ч', group: '13–17 лет' };
+  if (age <= 64) return { min: 7, max: 9, label: '7–9 ч', group: '18–64 года' };
+  return { min: 7, max: 8, label: '7–8 ч', group: '65+ лет' };
+}
+
+function formatDateKey(d) {
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+
+function todayStr() { return formatDateKey(new Date()); }
+
+function nowTimeStr() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function parseDateKey(key) {
+  const p = String(key || todayStr()).split('-').map(Number);
+  return new Date(p[0], (p[1] || 1) - 1, p[2] || 1);
+}
+
+function shiftDateKey(key, deltaDays) {
+  const d = parseDateKey(key);
+  d.setDate(d.getDate() + deltaDays);
+  return formatDateKey(d);
+}
+
+function prettyDate(key) {
+  const d = parseDateKey(key);
+  return d.getDate() + ' ' + MONTHS_GEN[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+function getLastNDays(n) {
+  const arr = [];
+  const base = new Date();
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
+    arr.push(formatDateKey(d));
+  }
+  return arr;
+}
+
+function esc(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function fmtMoney(n) {
+  if (state.settings.hideNumbers) return '•••• ₽';
+  const num = Number(n || 0);
+  const sign = num < 0 ? '−' : '';
+  return sign + Math.abs(num).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  if (toastTimer) clearTimeout(toastTimer);
+  el.textContent = '✓ ' + String(msg || 'Данные сохранены').replace(/^✓\s*/, '');
+  el.classList.add('show');
+  toastTimer = setTimeout(() => { el.classList.remove('show'); toastTimer = null; }, 2200);
+}
+
+function haptic(type) {
+  try {
+    if (tg && tg.HapticFeedback) {
+      if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+      else tg.HapticFeedback.impactOccurred('light');
+    }
+  } catch (e) {}
+}
+
+function delItem(list, id) {
+  state[list] = (state[list] || []).filter(x => x.id !== id);
+  haptic('light');
+  saveAndRender();
+  showToast('Запись удалена');
+}
+
+function saveAndRender() {
+  DB.save(state);
+  if (typeof render === 'function') render();
+}
+
+function openDevChat() {
+  const url = 'https://t.me/' + DEV_USERNAME;
+  if (tg && tg.platform && tg.platform !== 'unknown' && typeof tg.openTelegramLink === 'function') {
+    tg.openTelegramLink(url);
+  } else {
+    window.open(url, '_blank');
+  }
+}
