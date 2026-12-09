@@ -64,15 +64,33 @@ function setFormType(type) {
 
 function fillSettingsForm() {
   document.getElementById('set-name').value = state.settings.name || '';
-  document.getElementById('set-sleep').value = state.settings.sleepGoal || 8;
+  document.getElementById('set-gender').value = state.settings.gender || '';
+  document.getElementById('set-age').value = state.settings.age || '';
+  document.getElementById('set-height').value = state.settings.height || '';
+  document.getElementById('set-weight').value = state.settings.weight || '';
   document.getElementById('sw-privacy').classList.toggle('on', !!state.settings.hideNumbers);
+
+  const norm = getHealthySleepNorm(state.settings.age);
+  const hintEl = document.getElementById('settings-sleep-hint');
+  if (hintEl) {
+    hintEl.textContent = 'Норма здорового сна (' + norm.group + '): ' + norm.label;
+  }
   applyTheme(state.settings.theme);
 }
 
 function saveSettings() {
   state.settings.name = document.getElementById('set-name').value.trim();
-  const s = parseFloat(document.getElementById('set-sleep').value);
-  if (s > 0) state.settings.sleepGoal = s;
+  state.settings.gender = document.getElementById('set-gender').value;
+
+  const age = parseInt(document.getElementById('set-age').value, 10);
+  const height = parseFloat(document.getElementById('set-height').value);
+  const weight = parseFloat(document.getElementById('set-weight').value);
+
+  state.settings.age = (age > 0 && age < 120) ? age : '';
+  state.settings.height = (height > 0 && height < 260) ? height : '';
+  state.settings.weight = (weight > 0 && weight < 400) ? weight : '';
+
+  fillSettingsForm();
   saveAndRender();
   showToast('Настройки сохранены');
 }
@@ -140,8 +158,9 @@ function calcDayScore(dateKey) {
 
   const dSleep = state.sleep.find(s => s.date === dateKey);
   if (dSleep) {
-    const sleepGoal = state.settings.sleepGoal || 8;
-    parts.push(Math.min(100, (dSleep.hours / sleepGoal) * 100));
+    const norm = getHealthySleepNorm(state.settings.age);
+    const pct = dSleep.hours >= norm.min ? 100 : Math.round((dSleep.hours / norm.min) * 100);
+    parts.push(pct);
   }
 
   if (!parts.length) return 0;
@@ -191,7 +210,7 @@ function render() {
   document.getElementById('prog-done').textContent = dayScore + '%';
   document.getElementById('prog-avg').textContent = avg7Score + '%';
 
-  // Плитка: Задачи + привычки + фокус
+  // Плитка: Задачи
   const dTasks = state.tasks.filter(t => t.date === selectedDate);
   const dDone = dTasks.filter(t => t.done).length;
   const tPct = dTasks.length ? Math.round((dDone / dTasks.length) * 100) : 0;
@@ -208,7 +227,7 @@ function render() {
   if (focusTotal >= 5) taskFoot.push('фокус ' + fmtFocusShort(focusTotal));
   document.getElementById('foot-tasks').textContent = taskFoot.length ? taskFoot.join(' • ') : 'нажмите для плана';
 
-  // Плитка: Расходы (без лимитов — факт за день и месяц)
+  // Плитка: Расходы
   const monthKey = selectedDate.slice(0, 7);
   const dFin = state.finances.filter(f => f.date === selectedDate);
   const mFin = state.finances.filter(f => (f.date || '').startsWith(monthKey));
@@ -222,18 +241,20 @@ function render() {
   document.getElementById('of-fin').textContent = 'за выбранный день';
   document.getElementById('foot-fin').textContent = 'месяц: ' + fmtMoney(mSpent);
 
-  // Плитка: Сон
+  // Плитка: Сон (по норме здорового сна для возраста)
   const dSleep = state.sleep.find(s => s.date === selectedDate);
-  const sleepGoal = state.settings.sleepGoal || 8;
+  const sleepNorm = getHealthySleepNorm(state.settings.age);
   const sHours = dSleep ? dSleep.hours : 0;
-  const sPct = Math.min(100, Math.round((sHours / sleepGoal) * 100));
+  const sPct = dSleep
+    ? (sHours >= sleepNorm.min ? 100 : Math.round((sHours / sleepNorm.min) * 100))
+    : 0;
   const s7 = state.sleep.filter(s => last7.includes(s.date));
   const s7Avg = s7.length ? (s7.reduce((a, s) => a + s.hours, 0) / s7.length).toFixed(1) : null;
 
   document.getElementById('num-sleep').textContent = dSleep ? sHours + ' ч' : '—';
-  document.getElementById('pct-sleep').textContent = sPct + '%';
+  document.getElementById('pct-sleep').textContent = dSleep ? (sHours > sleepNorm.max ? 'выше' : sPct + '%') : '0%';
   document.getElementById('bar-sleep').style.width = sPct + '%';
-  document.getElementById('of-sleep').textContent = 'из ' + sleepGoal + ' ч';
+  document.getElementById('of-sleep').textContent = 'норма ' + sleepNorm.label;
   document.getElementById('foot-sleep').textContent = s7Avg ? 'ср. ' + s7Avg + ' ч за 7 дн.' : 'нет записей за 7 дн.';
 
   // Плитка: Авто
