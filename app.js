@@ -18,10 +18,7 @@ function applyTheme(theme) {
   if (lBtn) lBtn.classList.toggle('active', t === 'light');
   if (tg) {
     const hex = t === 'light' ? '#f2f4f8' : '#0c0e14';
-    try {
-      tg.setHeaderColor(hex);
-      tg.setBackgroundColor(hex);
-    } catch (e) {}
+    try { tg.setHeaderColor(hex); tg.setBackgroundColor(hex); } catch (e) {}
   }
 }
 
@@ -33,9 +30,7 @@ function setTheme(theme) {
 }
 
 function toggleModule(id) {
-  if (!state.settings.enabledModules) {
-    state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES);
-  }
+  if (!state.settings.enabledModules) state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES);
   const nextVal = !isModuleEnabled(id);
   state.settings.enabledModules[id] = nextVal;
   haptic('light');
@@ -53,22 +48,18 @@ function togglePrivacy() {
   showToast(state.settings.hideNumbers ? 'Суммы скрыты' : 'Суммы показаны');
 }
 
-function selectDate(key) {
-  selectedDate = key;
-  render();
-}
+function selectDate(key) { selectedDate = key; render(); }
 
 function openSphere(sphereId) {
   activeSphere = sphereId || null;
   const hub = document.getElementById('spheres-hub');
   if (hub) hub.style.display = activeSphere ? 'none' : 'block';
 
-  document.querySelectorAll('.sphere-sub').forEach(el => {
-    el.style.display = 'none';
-  });
+  document.querySelectorAll('.sphere-sub').forEach(el => { el.style.display = 'none'; });
 
   if (!activeSphere) {
     renderSpheresHub();
+    if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
     window.scrollTo({ top: 0, behavior: 'instant' });
     return;
   }
@@ -88,14 +79,11 @@ function openSphere(sphereId) {
       document.getElementById('soon-title').textContent = mod.title;
       document.getElementById('soon-desc').textContent = mod.subtitle;
       document.getElementById('soon-features').innerHTML = mod.planned.map(txt => `
-        <div class="item">
-          <div class="item-main">
-            <div class="item-title" style="font-size:14px">• ${esc(txt)}</div>
-          </div>
-        </div>
+        <div class="item"><div class="item-main"><div class="item-title" style="font-size:14px">• ${esc(txt)}</div></div></div>
       `).join('');
     }
   }
+  if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -113,6 +101,7 @@ function switchTab(tab, sub) {
   if (tab === 'settings') fillSettingsForm();
 
   if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
+  if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
   render();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -127,26 +116,22 @@ function setAnalysisPeriod(days) {
 }
 
 function openQuickModal(type) {
-  if (type === 'task') {
-    openTaskModal({ date: selectedDate });
-    return;
-  }
-  setFormType(type || 'finance');
+  if (type === 'task') return openTaskModal({ date: selectedDate });
+  if (type === 'finance') return openFinanceModal({ date: selectedDate });
+  setFormType(type || 'sleep');
   const lbl = document.getElementById('modal-date-lbl');
   if (lbl) lbl.textContent = 'Дата: ' + prettyDate(selectedDate);
   document.getElementById('quick-modal').classList.add('open');
 }
 
 function closeModal() {
-  if (document.activeElement) {
-    try { document.activeElement.blur(); } catch (e) {}
-  }
+  if (document.activeElement) { try { document.activeElement.blur(); } catch (e) {} }
   const qm = document.getElementById('quick-modal');
   if (qm) qm.classList.remove('open');
 }
 
 function setFormType(type) {
-  ['finance', 'sleep', 'metric'].forEach(t => {
+  ['sleep', 'metric'].forEach(t => {
     const f = document.getElementById('form-' + t);
     const s = document.getElementById('seg-' + t);
     if (f) f.style.display = (t === type) ? 'block' : 'none';
@@ -162,13 +147,10 @@ function renderSettingsModules() {
     return `
       <div class="toggle-row" style="padding:10px 0;border-bottom:1px solid var(--border)">
         <div style="padding-right:10px">
-          <div class="item-title" style="font-size:14px">
-            ${esc(mod.title)}
-            ${mod.ready ? '' : '<span class="soon-badge">в планах</span>'}
-          </div>
+          <div class="item-title" style="font-size:14px">${esc(mod.title)} ${mod.ready ? '' : '<span class="soon-badge">в планах</span>'}</div>
           <div class="item-sub">${esc(mod.subtitle)}</div>
         </div>
-        <button class="switch ${on ? 'on' : ''}" onclick="toggleModule('${mod.id}')" aria-label="${esc(mod.title)}"></button>
+        <button class="switch ${on ? 'on' : ''}" onclick="toggleModule('${mod.id}')"></button>
       </div>
     `;
   }).join('');
@@ -184,24 +166,18 @@ function fillSettingsForm() {
 
   const norm = getHealthySleepNorm(state.settings.age);
   const hintEl = document.getElementById('settings-sleep-hint');
-  if (hintEl) {
-    hintEl.textContent = 'Норма здорового сна (' + norm.group + '): ' + norm.label;
-  }
+  if (hintEl) hintEl.textContent = 'Норма здорового сна (' + norm.group + '): ' + norm.label;
   renderSettingsModules();
   applyTheme(state.settings.theme);
 }
 
 function saveSettings() {
-  if (document.activeElement) {
-    try { document.activeElement.blur(); } catch (e) {}
-  }
+  if (document.activeElement) { try { document.activeElement.blur(); } catch (e) {} }
   state.settings.name = document.getElementById('set-name').value.trim();
   state.settings.gender = document.getElementById('set-gender').value;
-
   const age = parseInt(document.getElementById('set-age').value, 10);
   const height = parseFloat(document.getElementById('set-height').value);
   const weight = parseFloat(document.getElementById('set-weight').value);
-
   state.settings.age = (age > 0 && age < 120) ? age : '';
   state.settings.height = (height > 0 && height < 260) ? height : '';
   state.settings.weight = (weight > 0 && weight < 400) ? weight : '';
@@ -236,14 +212,10 @@ function restoreBackup() {
   if (!raw) return;
   try {
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed.tasks) || !Array.isArray(parsed.finances)) {
-      showToast('Неверный формат копии');
-      return;
-    }
-    state = Object.assign({
-      tasks: [], habits: [], finances: [], sleep: [], metrics: []
-    }, parsed);
+    if (!Array.isArray(parsed.tasks) || !Array.isArray(parsed.finances)) return showToast('Неверный формат копии');
+    state = Object.assign({ tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], sleep: [], metrics: [] }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
+    state.finances = (state.finances || []).map(migrateFinance);
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsed.settings.enabledModules) || {});
     applyTheme(state.settings.theme);
@@ -251,29 +223,19 @@ function restoreBackup() {
     saveAndRender();
     fillSettingsForm();
     showToast('Данные восстановлены');
-  } catch (e) {
-    showToast('Ошибка чтения JSON');
-  }
+  } catch (e) { showToast('Ошибка чтения JSON'); }
 }
 
 function clearAllData() {
   if (!confirm('Удалить все задачи, привычки, расходы, сон и замеры?')) return;
-  state.tasks = [];
-  state.habits = [];
-  state.finances = [];
-  state.sleep = [];
-  state.metrics = [];
+  state.tasks = []; state.habits = []; state.finances = []; state.finGoals = []; state.finRecurring = []; state.sleep = []; state.metrics = [];
   saveAndRender();
   showToast('Все записи очищены');
 }
-
 function calcDayScore(dateKey) {
   const parts = [];
-
   const dTasks = state.tasks.filter(t => t.date === dateKey);
-  if (dTasks.length > 0) {
-    parts.push((dTasks.filter(t => t.done).length / dTasks.length) * 100);
-  }
+  if (dTasks.length > 0) parts.push((dTasks.filter(t => t.done).length / dTasks.length) * 100);
 
   const schedHabits = state.habits.filter(h => isHabitScheduled(h, dateKey));
   if (schedHabits.length > 0) {
@@ -284,45 +246,32 @@ function calcDayScore(dateKey) {
   const dSleep = state.sleep.find(s => s.date === dateKey);
   if (dSleep) {
     const norm = getHealthySleepNorm(state.settings.age);
-    const pct = dSleep.hours >= norm.min ? 100 : Math.round((dSleep.hours / norm.min) * 100);
-    parts.push(pct);
+    parts.push(dSleep.hours >= norm.min ? 100 : Math.round((dSleep.hours / norm.min) * 100));
   }
-
-  if (!parts.length) return 0;
-  return Math.round(parts.reduce((a, b) => a + b, 0) / parts.length);
+  return parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : 0;
 }
 
 function getCalendarDotColors(dateKey) {
   const dayTasks = state.tasks.filter(t => t.date === dateKey);
   if (!dayTasks.length) return [null, null, null];
-
   const uniqueTags = [];
   let hasUntagged = false;
-
   dayTasks.forEach(t => {
     const tags = Array.isArray(t.tags) ? t.tags : [];
     if (!tags.length) hasUntagged = true;
-    tags.forEach(id => {
-      if (!uniqueTags.includes(id)) uniqueTags.push(id);
-    });
+    tags.forEach(id => { if (!uniqueTags.includes(id)) uniqueTags.push(id); });
   });
-
   const colors = [];
   if (uniqueTags.includes('important')) {
     const imp = getTagById('important');
     colors.push(imp ? imp.color : '#ef4444');
   }
-
   uniqueTags.forEach(id => {
     if (id === 'important' || colors.length >= 3) return;
     const tag = getTagById(id);
     if (tag) colors.push(tag.color);
   });
-
-  if (hasUntagged && colors.length < 3) {
-    colors.push('var(--text-soft)');
-  }
-
+  if (hasUntagged && colors.length < 3) colors.push('var(--text-soft)');
   while (colors.length < 3) colors.push(null);
   return colors.slice(0, 3);
 }
@@ -335,7 +284,6 @@ function renderHomeTiles() {
   const last7 = getLastNDays(7);
   const tiles = [];
 
-  // 1. Задачи (всегда на главном)
   const dTasks = state.tasks.filter(t => t.date === selectedDate);
   const dDone = dTasks.filter(t => t.done).length;
   const tPct = dTasks.length ? Math.round((dDone / dTasks.length) * 100) : 0;
@@ -347,52 +295,43 @@ function renderHomeTiles() {
     <div class="tile mint" onclick="switchTab('tasks')">
       <div>
         <div class="tile-head">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-          </svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           <span>Задачи</span>
         </div>
         <div class="mini-track"><div class="mini-fill" style="width:${tPct}%"></div></div>
       </div>
       <div>
-        <div class="tile-row">
-          <div class="tile-num">${dDone}</div>
-          <div class="tile-pct">${tPct}%</div>
-        </div>
+        <div class="tile-row"><div class="tile-num">${dDone}</div><div class="tile-pct">${tPct}%</div></div>
         <div class="tile-of">из ${dTasks.length} задач</div>
         <div class="tile-foot">${impActive ? ('важных активных: ' + impActive) : ('привычки ' + doneH + '/' + schedH.length)}</div>
       </div>
     </div>
   `);
 
-  const dFin = state.finances.filter(f => f.date === selectedDate);
-  const mFin = state.finances.filter(f => (f.date || '').startsWith(monthKey));
-  const dSpent = dFin.reduce((a, f) => a + f.amount, 0);
-  const mSpent = mFin.reduce((a, f) => a + f.amount, 0);
+  const dExp = state.finances.filter(f => f.type === 'expense' && f.date === selectedDate);
+  const mExp = state.finances.filter(f => f.type === 'expense' && (f.date || '').startsWith(monthKey));
+  const mInc = state.finances.filter(f => f.type === 'income' && (f.date || '').startsWith(monthKey));
+  const dSpent = dExp.reduce((a, f) => a + f.amount, 0);
+  const mSpent = mExp.reduce((a, f) => a + f.amount, 0);
+  const mEarned = mInc.reduce((a, f) => a + f.amount, 0);
 
-  // 2. Финансы
   if (isModuleEnabled('finance')) {
-    const dayShare = mSpent > 0 ? Math.min(100, Math.round((dSpent / mSpent) * 100)) : 0;
-    const barW = dSpent > 0 ? Math.max(12, dayShare) : 0;
+    const ratio = mEarned > 0 ? Math.min(100, Math.round((mSpent / mEarned) * 100)) : (dSpent > 0 ? 25 : 0);
     tiles.push(`
       <div class="tile amber" onclick="switchTab('spheres', 'finance')">
         <div>
-          <div class="tile-head">${SPHERE_ICONS.finance}<span>Расходы</span></div>
-          <div class="mini-track"><div class="mini-fill" style="width:${barW}%"></div></div>
+          <div class="tile-head">${SPHERE_ICONS.finance}<span>Финансы</span></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${ratio}%"></div></div>
         </div>
         <div>
-          <div class="tile-row">
-            <div class="tile-num">${fmtMoney(dSpent)}</div>
-            <div class="tile-pct">${dSpent > 0 ? dayShare + '%' : ''}</div>
-          </div>
-          <div class="tile-of">за выбранный день</div>
-          <div class="tile-foot">месяц: ${fmtMoney(mSpent)}</div>
+          <div class="tile-row"><div class="tile-num">${fmtMoney(dSpent)}</div><div class="tile-pct">${mEarned > 0 ? ratio + '%' : ''}</div></div>
+          <div class="tile-of">расход за день</div>
+          <div class="tile-foot">поток: ${fmtMoney(mEarned - mSpent)}</div>
         </div>
       </div>
     `);
   }
 
-  // 3. Сон
   if (isModuleEnabled('sleep')) {
     const dSleep = state.sleep.find(s => s.date === selectedDate);
     const sleepNorm = getHealthySleepNorm(state.settings.age);
@@ -400,7 +339,6 @@ function renderHomeTiles() {
     const sPct = dSleep ? (sHours >= sleepNorm.min ? 100 : Math.round((sHours / sleepNorm.min) * 100)) : 0;
     const s7 = state.sleep.filter(s => last7.includes(s.date));
     const s7Avg = s7.length ? (s7.reduce((a, s) => a + s.hours, 0) / s7.length).toFixed(1) : null;
-
     tiles.push(`
       <div class="tile blue" onclick="switchTab('spheres', 'sleep')">
         <div>
@@ -408,10 +346,7 @@ function renderHomeTiles() {
           <div class="mini-track"><div class="mini-fill" style="width:${sPct}%"></div></div>
         </div>
         <div>
-          <div class="tile-row">
-            <div class="tile-num">${dSleep ? sHours + ' ч' : '—'}</div>
-            <div class="tile-pct">${dSleep ? (sHours > sleepNorm.max ? 'выше' : sPct + '%') : '0%'}</div>
-          </div>
+          <div class="tile-row"><div class="tile-num">${dSleep ? sHours + ' ч' : '—'}</div><div class="tile-pct">${dSleep ? (sHours > sleepNorm.max ? 'выше' : sPct + '%') : '0%'}</div></div>
           <div class="tile-of">норма ${esc(sleepNorm.label)}</div>
           <div class="tile-foot">${s7Avg ? 'ср. ' + s7Avg + ' ч за 7 дн.' : 'нет записей за 7 дн.'}</div>
         </div>
@@ -419,9 +354,8 @@ function renderHomeTiles() {
     `);
   }
 
-  // 4. Авто
   if (isModuleEnabled('auto')) {
-    const mCar = mFin.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
+    const mCar = mExp.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
     const carShare = mSpent > 0 ? Math.round((mCar / mSpent) * 100) : 0;
     tiles.push(`
       <div class="tile purple" onclick="switchTab('spheres', 'auto')">
@@ -430,10 +364,7 @@ function renderHomeTiles() {
           <div class="mini-track"><div class="mini-fill" style="width:${carShare}%"></div></div>
         </div>
         <div>
-          <div class="tile-row">
-            <div class="tile-num">${fmtMoney(mCar)}</div>
-            <div class="tile-pct">${carShare}%</div>
-          </div>
+          <div class="tile-row"><div class="tile-num">${fmtMoney(mCar)}</div><div class="tile-pct">${carShare}%</div></div>
           <div class="tile-of">за этот месяц</div>
           <div class="tile-foot">доля от трат месяца</div>
         </div>
@@ -441,13 +372,11 @@ function renderHomeTiles() {
     `);
   }
 
-  // 5. Замеры
   if (isModuleEnabled('metrics')) {
     const dMet = state.metrics.find(m => m.date === selectedDate) || state.metrics[0];
     const lbl = dMet ? dMet.name : 'Замеры';
     const num = dMet ? (state.settings.hideNumbers ? '•••' : dMet.value) : '—';
     const unit = dMet ? (dMet.unit || '') : '';
-    const ofTxt = dMet ? prettyDate(dMet.date) : 'ручной ввод';
     tiles.push(`
       <div class="tile mint" onclick="switchTab('spheres', 'metrics')">
         <div>
@@ -455,11 +384,8 @@ function renderHomeTiles() {
           <div class="mini-track"><div class="mini-fill" style="width:${dMet ? 100 : 0}%"></div></div>
         </div>
         <div>
-          <div class="tile-row">
-            <div class="tile-num">${esc(String(num))}</div>
-            <div class="tile-pct">${esc(unit)}</div>
-          </div>
-          <div class="tile-of">${esc(ofTxt)}</div>
+          <div class="tile-row"><div class="tile-num">${esc(String(num))}</div><div class="tile-pct">${esc(unit)}</div></div>
+          <div class="tile-of">${esc(dMet ? prettyDate(dMet.date) : 'ручной ввод')}</div>
           <div class="tile-foot">всего записей: ${state.metrics.length}</div>
         </div>
       </div>
@@ -472,11 +398,12 @@ function renderHomeTiles() {
 function renderSpheresHub() {
   const grid = document.getElementById('spheres-grid');
   if (!grid) return;
-
   const monthKey = selectedDate.slice(0, 7);
-  const mFin = state.finances.filter(f => (f.date || '').startsWith(monthKey));
-  const mSpent = mFin.reduce((a, f) => a + f.amount, 0);
-  const mCar = mFin.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
+  const mExp = state.finances.filter(f => f.type === 'expense' && (f.date || '').startsWith(monthKey));
+  const mInc = state.finances.filter(f => f.type === 'income' && (f.date || '').startsWith(monthKey));
+  const mSpent = mExp.reduce((a, f) => a + f.amount, 0);
+  const mEarned = mInc.reduce((a, f) => a + f.amount, 0);
+  const mCar = mExp.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
   const lastSleep = state.sleep[0];
   const lastMet = state.metrics[0];
 
@@ -488,7 +415,7 @@ function renderSpheresHub() {
 
   grid.innerHTML = activeMods.map(mod => {
     let valHtml = '';
-    if (mod.id === 'finance') valHtml = fmtMoney(mSpent) + ' <small>за месяц</small>';
+    if (mod.id === 'finance') valHtml = fmtMoney(mEarned - mSpent) + ' <small>остаток мес.</small>';
     else if (mod.id === 'auto') valHtml = fmtMoney(mCar) + ' <small>за месяц</small>';
     else if (mod.id === 'sleep') valHtml = lastSleep ? (lastSleep.hours + ' ч <small>' + prettyDate(lastSleep.date) + '</small>') : 'Нет записей';
     else if (mod.id === 'metrics') valHtml = lastMet ? (lastMet.name + ': ' + (state.settings.hideNumbers ? '•••' : lastMet.value + ' ' + (lastMet.unit || ''))) : 'Нет замеров';
@@ -514,9 +441,7 @@ function renderAnalysis() {
   const days = getLastNDays(analysisPeriod);
   const scores = days.map(k => ({ key: k, score: calcDayScore(k) }));
   const activeScores = scores.filter(x => x.score > 0);
-  const avgScore = activeScores.length
-    ? Math.round(activeScores.reduce((a, x) => a + x.score, 0) / activeScores.length)
-    : 0;
+  const avgScore = activeScores.length ? Math.round(activeScores.reduce((a, x) => a + x.score, 0) / activeScores.length) : 0;
   const bestScore = scores.reduce((m, x) => Math.max(m, x.score), 0);
 
   const avgEl = document.getElementById('an-chart-avg');
@@ -531,14 +456,7 @@ function renderAnalysis() {
       const d = parseDateKey(item.key);
       const h = item.score > 0 ? Math.max(8, item.score) : 4;
       const lbl = analysisPeriod === 7 ? WEEKDAYS[d.getDay()] : (d.getDate() % 5 === 0 || item.key === todayStr() ? d.getDate() : '');
-      return `
-        <div class="bc-col" onclick="openDateTasksModal('${item.key}')">
-          <div class="bc-bar-wrap">
-            <div class="bc-bar ${item.score > 0 ? 'has' : ''}" style="height:${h}%"></div>
-          </div>
-          <span class="bc-lbl">${lbl}</span>
-        </div>
-      `;
+      return `<div class="bc-col" onclick="openDateTasksModal('${item.key}')"><div class="bc-bar-wrap"><div class="bc-bar ${item.score > 0 ? 'has' : ''}" style="height:${h}%"></div></div><span class="bc-lbl">${lbl}</span></div>`;
     }).join('');
   }
 
@@ -546,109 +464,60 @@ function renderAnalysis() {
   const sleepMap = {};
   state.sleep.forEach(s => { sleepMap[s.date] = s.hours; });
   const norm = getHealthySleepNorm(state.settings.age);
-
-  const goodSleepTaskPcts = [];
-  const lowSleepTaskPcts = [];
-  const allDates = Array.from(new Set([
-    ...state.tasks.map(t => t.date),
-    ...state.sleep.map(s => s.date)
-  ]));
-
-  allDates.forEach(k => {
+  const goodSleep = [], lowSleep = [];
+  Array.from(new Set([...state.tasks.map(t => t.date), ...state.sleep.map(s => s.date)])).forEach(k => {
     const dt = state.tasks.filter(t => t.date === k);
     if (!dt.length || sleepMap[k] === undefined) return;
     const pct = (dt.filter(t => t.done).length / dt.length) * 100;
-    if (sleepMap[k] >= norm.min) goodSleepTaskPcts.push(pct);
-    else lowSleepTaskPcts.push(pct);
+    if (sleepMap[k] >= norm.min) goodSleep.push(pct); else lowSleep.push(pct);
   });
 
-  if (goodSleepTaskPcts.length && lowSleepTaskPcts.length) {
-    const gAvg = Math.round(goodSleepTaskPcts.reduce((a, b) => a + b, 0) / goodSleepTaskPcts.length);
-    const lAvg = Math.round(lowSleepTaskPcts.reduce((a, b) => a + b, 0) / lowSleepTaskPcts.length);
-    insights.push({
-      title: 'Сон и продуктивность',
-      text: `В дни со сном от ${norm.min} ч вы закрываете ${gAvg}% задач против ${lAvg}% при недосыпе.`
-    });
+  if (goodSleep.length && lowSleep.length) {
+    const gAvg = Math.round(goodSleep.reduce((a, b) => a + b, 0) / goodSleep.length);
+    const lAvg = Math.round(lowSleep.reduce((a, b) => a + b, 0) / lowSleep.length);
+    insights.push({ title: 'Сон и продуктивность', text: `В дни со сном от ${norm.min} ч вы закрываете ${gAvg}% задач против ${lAvg}% при недосыпе.` });
   } else {
-    insights.push({
-      title: 'Корреляция сна и задач',
-      text: `Записывайте сон и задачи параллельно — как только появятся дни с нормой (${norm.label}) и недосыпом, здесь появится сравнение.`
-    });
-  }
-
-  const pTasks = state.tasks.filter(t => days.includes(t.date));
-  const pDone = pTasks.filter(t => t.done).length;
-  if (pTasks.length) {
-    const rate = Math.round((pDone / pTasks.length) * 100);
-    insights.push({
-      title: `Дисциплина задач за ${analysisPeriod} дн.`,
-      text: `Выполнено ${pDone} из ${pTasks.length} запланированных задач (${rate}%).`
-    });
+    insights.push({ title: 'Корреляция сна и задач', text: `Записывайте сон и задачи параллельно — здесь появится сравнение продуктивности при норме (${norm.label}) и недосыпе.` });
   }
 
   const monthKey = todayStr().slice(0, 7);
-  const mFin = state.finances.filter(f => (f.date || '').startsWith(monthKey));
-  if (mFin.length) {
-    const byCat = {};
-    let total = 0;
-    mFin.forEach(f => {
-      total += f.amount;
-      byCat[f.category] = (byCat[f.category] || 0) + f.amount;
-    });
-    const topCat = Object.keys(byCat).sort((a, b) => byCat[b] - byCat[a])[0];
-    const topPct = total > 0 ? Math.round((byCat[topCat] / total) * 100) : 0;
-    insights.push({
-      title: 'Главная статья расходов месяца',
-      text: `Категория «${topCat}» занимает ${topPct}% трат (${fmtMoney(byCat[topCat])} из ${fmtMoney(total)}).`
-    });
+  const mExp = state.finances.filter(f => f.type === 'expense' && (f.date || '').startsWith(monthKey));
+  const mInc = state.finances.filter(f => f.type === 'income' && (f.date || '').startsWith(monthKey));
+  if (mInc.length && mExp.length) {
+    const incSum = mInc.reduce((a, f) => a + f.amount, 0);
+    const expSum = mExp.reduce((a, f) => a + f.amount, 0);
+    const saveRate = Math.round(((incSum - expSum) / incSum) * 100);
+    insights.push({ title: 'Норма сбережений месяца', text: saveRate >= 0 ? `Вы сохраняете ${saveRate}% от доходов месяца (${fmtMoney(incSum - expSum)}).` : `Расходы превысили доходы месяца на ${fmtMoney(expSum - incSum)}.` });
   }
 
   const insEl = document.getElementById('an-insights');
   if (insEl) {
     insEl.innerHTML = insights.map(item => `
-      <div class="item">
-        <div class="item-main">
-          <div class="item-title" style="font-size:14px">${esc(item.title)}</div>
-          <div class="item-sub" style="line-height:1.4">${esc(item.text)}</div>
-        </div>
-      </div>
+      <div class="item"><div class="item-main"><div class="item-title" style="font-size:14px">${esc(item.title)}</div><div class="item-sub" style="line-height:1.4">${esc(item.text)}</div></div></div>
     `).join('');
   }
 }
 
 function renderDashboard() {
   const h = new Date().getHours();
-  const greet = h < 6 ? 'Доброй ночи,' : h < 12 ? 'Доброе утро,' : h < 18 ? 'Добрый день,' : 'Добрый вечер,';
-  document.getElementById('greet-time').textContent = greet;
-
+  document.getElementById('greet-time').textContent = h < 6 ? 'Доброй ночи,' : h < 12 ? 'Доброе утро,' : h < 18 ? 'Добрый день,' : 'Добрый вечер,';
   const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-  const displayName = state.settings.name || (tgUser && tgUser.first_name) || 'Дисциплина';
-  document.getElementById('greet-name').textContent = displayName;
+  document.getElementById('greet-name').textContent = state.settings.name || (tgUser && tgUser.first_name) || 'Дисциплина';
 
   const today = todayStr();
   document.getElementById('day-label').textContent = selectedDate === today ? 'Сегодня:' : 'Выбранный день:';
   document.getElementById('day-date').textContent = prettyDate(selectedDate);
   document.getElementById('btn-back-today').style.display = selectedDate === today ? 'none' : 'inline-block';
 
-  const stripDays = getLastNDays(6);
-  document.getElementById('cal-strip').innerHTML = stripDays.map(key => {
+  document.getElementById('cal-strip').innerHTML = getLastNDays(6).map(key => {
     const d = parseDateKey(key);
     const dotColors = getCalendarDotColors(key);
-    return `
-      <button class="cal-day ${key === selectedDate ? 'active' : ''}" onclick="openDateTasksModal('${key}')">
-        <span class="cal-wd">${WEEKDAYS[d.getDay()]}</span>
-        <span class="cal-num">${d.getDate()}</span>
-        <span class="cal-dots">
-          ${dotColors.map(c => `<span class="dot" ${c ? `style="background:${c}"` : ''}></span>`).join('')}
-        </span>
-      </button>
-    `;
+    return `<button class="cal-day ${key === selectedDate ? 'active' : ''}" onclick="openDateTasksModal('${key}')"><span class="cal-wd">${WEEKDAYS[d.getDay()]}</span><span class="cal-num">${d.getDate()}</span><span class="cal-dots">${dotColors.map(c => `<span class="dot" ${c ? `style="background:${c}"` : ''}></span>`).join('')}</span></button>`;
   }).join('');
 
   const dayScore = calcDayScore(selectedDate);
   const last7 = getLastNDays(7);
   const avg7Score = Math.round(last7.reduce((acc, k) => acc + calcDayScore(k), 0) / 7);
-
   document.getElementById('prog-pct').textContent = dayScore + '%';
   document.getElementById('prog-bar').style.width = dayScore + '%';
   document.getElementById('prog-done').textContent = dayScore + '%';
@@ -656,34 +525,16 @@ function renderDashboard() {
 
   const schedH = state.habits.filter(hb => isHabitScheduled(hb, selectedDate));
   const doneH = schedH.filter(hb => hb.logs && hb.logs[selectedDate]).length;
-  const homeHabList = document.getElementById('home-habits-list');
   const homeHabCount = document.getElementById('home-habits-count');
-  if (homeHabCount) {
-    homeHabCount.textContent = schedH.length ? (doneH + ' / ' + schedH.length) : '';
-  }
+  const homeHabList = document.getElementById('home-habits-list');
+  if (homeHabCount) homeHabCount.textContent = schedH.length ? (doneH + ' / ' + schedH.length) : '';
   if (homeHabList) {
-    if (schedH.length) {
-      homeHabList.innerHTML = schedH.map(hb => {
-        const done = !!(hb.logs && hb.logs[selectedDate]);
-        const streak = getHabitStreak(hb);
-        return `
-          <div class="home-hab-row" onclick="toggleHabitLog(${hb.id}, '${selectedDate}')">
-            <span class="check ${done ? 'checked' : ''}">${done ? '✓' : ''}</span>
-            <span class="home-hab-title ${done ? 'done' : ''}">${esc(hb.title)}</span>
-            <span class="streak-pill ${streak > 0 ? 'hot' : ''}">🔥 ${streak}</span>
-          </div>
-        `;
-      }).join('');
-    } else {
-      homeHabList.innerHTML = `
-        <div class="home-hab-empty">
-          <span>Привычек на этот день нет</span>
-          <button onclick="switchTab('tasks', 'habits')">+ Добавить</button>
-        </div>
-      `;
-    }
+    homeHabList.innerHTML = schedH.length ? schedH.map(hb => {
+      const done = !!(hb.logs && hb.logs[selectedDate]);
+      const streak = getHabitStreak(hb);
+      return `<div class="home-hab-row" onclick="toggleHabitLog(${hb.id}, '${selectedDate}')"><span class="check ${done ? 'checked' : ''}">${done ? '✓' : ''}</span><span class="home-hab-title ${done ? 'done' : ''}">${esc(hb.title)}</span><span class="streak-pill ${streak > 0 ? 'hot' : ''}">🔥 ${streak}</span></div>`;
+    }).join('') : `<div class="home-hab-empty"><span>Привычек на этот день нет</span><button onclick="switchTab('tasks', 'habits')">+ Добавить</button></div>`;
   }
-
   renderHomeTiles();
 }
 
@@ -697,9 +548,7 @@ function render() {
   try { renderAnalysis(); } catch (e) { console.error(e); }
   try {
     const dm = document.getElementById('date-tasks-modal');
-    if (dm && dm.classList.contains('open') && typeof renderDateTasksModal === 'function') {
-      renderDateTasksModal();
-    }
+    if (dm && dm.classList.contains('open') && typeof renderDateTasksModal === 'function') renderDateTasksModal();
   } catch (e) { console.error(e); }
 }
 
@@ -708,14 +557,14 @@ document.getElementById('dev-username').textContent = '@' + DEV_USERNAME;
 
 DB.load(saved => {
   if (saved) {
-    state = Object.assign({
-      tasks: [], habits: [], finances: [], sleep: [], metrics: []
-    }, saved);
+    state = Object.assign({ tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], sleep: [], metrics: [] }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
+    state.finances = (state.finances || []).map(migrateFinance);
     state.settings = Object.assign({}, DEFAULT_SETTINGS, saved.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (saved.settings && saved.settings.enabledModules) || {});
   }
   applyTheme(state.settings.theme);
-  updateFloatingTaskBtn();
+  if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
+  if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
   render();
 });
