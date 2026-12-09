@@ -232,6 +232,7 @@ function clearAllData() {
   saveAndRender();
   showToast('Все записи очищены');
 }
+
 function calcDayScore(dateKey) {
   const parts = [];
   const dTasks = state.tasks.filter(t => t.date === dateKey);
