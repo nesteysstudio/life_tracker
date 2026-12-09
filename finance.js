@@ -59,4 +59,4 @@ function renderFinanceList() {
       <button class="del" onclick="delItem('finances', ${f.id})">×</button>
     </div>
   `).join('') : '<div class="empty">Расходов за этот месяц нет</div>';
-} 
+}
