@@ -24,6 +24,7 @@ function addFinance() {
   document.getElementById('fin-amount').value = '';
   document.getElementById('fin-note').value = '';
   closeModal();
+  haptic('light');
   saveAndRender();
   showToast('Расход записан');
 }
@@ -34,16 +35,16 @@ function renderFinanceList() {
   if (finFilter === 'car') fins = fins.filter(f => f.isCar);
   if (finFilter === 'food') fins = fins.filter(f => f.category === 'Питание');
 
-  const sumFin = fins.reduce((a, f) => a + f.amount, 0);
-  const limit = state.budgetLimit || 50000;
+  const sumMonth = fins.reduce((a, f) => a + f.amount, 0);
+  const sumDay = fins.filter(f => f.date === selectedDate).reduce((a, f) => a + f.amount, 0);
 
   document.getElementById('fin-summary').innerHTML = `
     <div class="item" style="padding:2px 0">
       <div class="item-main">
         <div class="item-sub">Итого по фильтру за месяц</div>
-        <div class="item-title" style="font-size:20px;margin-top:2px">${fmtMoney(sumFin)}</div>
+        <div class="item-title" style="font-size:20px;margin-top:2px">${fmtMoney(sumMonth)}</div>
       </div>
-      <div class="item-sub" style="text-align:right">Лимит месяца<br><b>${fmtMoney(limit)}</b></div>
+      <div class="item-sub" style="text-align:right">За выбранный день<br><b>${fmtMoney(sumDay)}</b></div>
     </div>
   `;
 
