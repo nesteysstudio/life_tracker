@@ -19,6 +19,84 @@ const TASK_TAGS = [
   { id: 'personal',  label: 'Личное',   color: '#ec4899', bg: 'rgba(236, 72, 153, 0.16)' }
 ];
 
+const MODULES_CATALOG = [
+  {
+    id: 'finance',
+    title: 'Финансы',
+    subtitle: 'Доходы, расходы и бюджет',
+    color: 'amber',
+    ready: true,
+    planned: ['Учёт доходов и свободного остатка', 'Автоматические лимиты в % от дохода', 'Категории, кошельки и регулярные платежи']
+  },
+  {
+    id: 'auto',
+    title: 'Авто',
+    subtitle: 'Гараж, топливо, ТО и пробег',
+    color: 'purple',
+    ready: true,
+    planned: ['Фиксация пробега и заправок', 'Расчёт расхода л/100 км и цены 1 км', 'Журнал ТО, страховки и запчастей']
+  },
+  {
+    id: 'sleep',
+    title: 'Сон',
+    subtitle: 'Режим, качество и норма по возрасту',
+    color: 'blue',
+    ready: true,
+    planned: ['Время отбоя и подъёма', 'Расчёт долга сна за неделю', 'Оценка стабильности режима']
+  },
+  {
+    id: 'metrics',
+    title: 'Замеры',
+    subtitle: 'Вес, вода, сахар и свои метрики',
+    color: 'mint',
+    ready: true,
+    planned: ['Графики динамики показателей', 'Расчёт ИМТ и нормы воды по параметрам тела', 'Быстрые шаблоны замеров']
+  },
+  {
+    id: 'nutrition',
+    title: 'Питание',
+    subtitle: 'Калории, БЖУ, вода и рацион',
+    color: 'amber',
+    ready: false,
+    planned: ['Норма калорий и белка на основе пола, возраста, роста и веса', 'Быстрый дневник приёмов пищи и воды', 'Отметки кофеина и стимуляторов']
+  },
+  {
+    id: 'sport',
+    title: 'Спорт',
+    subtitle: 'Тренировки, активность и нагрузка',
+    color: 'mint',
+    ready: false,
+    planned: ['Журнал силовых и кардио-тренировок', 'Учёт длительности и регулярности', 'Влияние тренировок на сон и энергию']
+  },
+  {
+    id: 'mood',
+    title: 'Состояние',
+    subtitle: 'Настроение, энергия и стресс',
+    color: 'blue',
+    ready: false,
+    planned: ['Оценка настроения, энергии и стресса за день', 'Короткая заметка-итог дня', 'Поиск триггеров усталости и выгорания']
+  },
+  {
+    id: 'antihabits',
+    title: 'Антипривычки',
+    subtitle: 'Счётчик чистых дней и срывы',
+    color: 'purple',
+    ready: false,
+    planned: ['Таймер и счётчик чистых дней без вредных привычек', 'Фиксация триггеров срыва', 'Статистика устойчивости']
+  }
+];
+
+const DEFAULT_MODULES = {
+  finance: true,
+  auto: true,
+  sleep: true,
+  metrics: true,
+  nutrition: true,
+  sport: true,
+  mood: true,
+  antihabits: true
+};
+
 const DEFAULT_SETTINGS = {
   theme: 'dark',
   name: '',
@@ -26,7 +104,8 @@ const DEFAULT_SETTINGS = {
   age: '',
   height: '',
   weight: '',
-  hideNumbers: false
+  hideNumbers: false,
+  enabledModules: Object.assign({}, DEFAULT_MODULES)
 };
 
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -45,9 +124,11 @@ let state = {
 };
 
 let currentTab = 'today';
+let activeSphere = null;
 let selectedDate = todayStr();
 let finFilter = 'all';
 let bodySub = 'sleep';
+let analysisPeriod = 7;
 let toastTimer = null;
 
 const DB = {
@@ -77,6 +158,11 @@ const DB = {
     }
   }
 };
+
+function isModuleEnabled(id) {
+  const mods = (state.settings && state.settings.enabledModules) || DEFAULT_MODULES;
+  return mods[id] !== false;
+}
 
 function getTagById(id) {
   return TASK_TAGS.find(t => t.id === id) || null;
