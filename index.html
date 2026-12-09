@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?v=0.2">
+  <link rel="stylesheet" href="style.css?c=3">
 </head>
 <body>
 
@@ -39,7 +39,7 @@
       <div class="prog-top">
         <div>
           <h3 class="prog-title">Прогресс:</h3>
-          <div class="prog-desc">Оценка по задачам, привычкам и сну за день.</div>
+          <div class="prog-desc">Оценка по задачам, привычкам и здоровому сну за день.</div>
         </div>
         <div class="prog-big" id="prog-pct">0%</div>
       </div>
@@ -115,7 +115,7 @@
             <div class="tile-num" id="num-sleep">—</div>
             <div class="tile-pct" id="pct-sleep">0%</div>
           </div>
-          <div class="tile-of" id="of-sleep">из 8 ч</div>
+          <div class="tile-of" id="of-sleep">норма 7–9 ч</div>
           <div class="tile-foot" id="foot-sleep">ср. — за 7 дн.</div>
         </div>
       </div>
@@ -184,7 +184,7 @@
     </div>
   </div>
 
-  <!-- 2. ЗАДАЧИ (ПРОКАЧАННЫЙ БЛОК) -->
+  <!-- 2. ЗАДАЧИ -->
   <div id="view-tasks" class="view">
     <h2 class="sec-title">Задачи и привычки</h2>
     <div class="seg col-3">
@@ -193,20 +193,19 @@
       <button id="tm-matrix" onclick="setTasksMode('matrix')">Матрица</button>
     </div>
 
-    <!-- Режим ДЕНЬ -->
     <div id="tasks-panel-day">
       <div class="card smart-box">
         <div class="smart-row">
-          <input id="quick-task-input" type="text" placeholder="Новая задача (!1 завтра #авто вечером)" onkeydown="if(event.key==='Enter') addQuickTask()">
+          <input id="quick-task-input" type="text" placeholder="Новая задача (можно: завтра, вечером, #тег)" onkeydown="if(event.key==='Enter') addQuickTask()">
           <button class="smart-add-btn" onclick="addQuickTask()">+</button>
         </div>
         <div class="chip-bar">
-          <button class="chip c-1" id="chip-q1" onclick="setQuickQuadrant(1)">!1 Срочно</button>
-          <button class="chip c-2" id="chip-q2" onclick="setQuickQuadrant(2)">!2 Важно</button>
-          <button class="chip c-3" id="chip-q3" onclick="setQuickQuadrant(3)">!3 Мелкое</button>
+          <button class="chip c-1" id="chip-q1" onclick="setQuickQuadrant(1)">Срочно</button>
+          <button class="chip c-2" id="chip-q2" onclick="setQuickQuadrant(2)">Важно</button>
+          <button class="chip c-3" id="chip-q3" onclick="setQuickQuadrant(3)">Мелкое</button>
           <button class="chip" id="chip-period" onclick="toggleQuickPeriod()">☀️ Днём</button>
         </div>
-        <div class="smart-hint">Нажмите на задачу, чтобы открыть чек-лист, теги и таймер фокуса</div>
+        <div class="smart-hint">Нажмите на задачу, чтобы открыть чек-лист и таймер фокуса</div>
       </div>
 
       <div id="tasks-overdue" class="overdue-card" style="display:none"></div>
@@ -225,7 +224,6 @@
       </div>
     </div>
 
-    <!-- Режим ПРИВЫЧКИ -->
     <div id="tasks-panel-habits" style="display:none">
       <div class="card smart-box">
         <div class="row">
@@ -242,7 +240,6 @@
       <div id="habits-list"></div>
     </div>
 
-    <!-- Режим МАТРИЦА ЭЙЗЕНХАУЭРА -->
     <div id="tasks-panel-matrix" style="display:none">
       <div class="mx-grid" id="matrix-grid"></div>
     </div>
@@ -261,7 +258,7 @@
     <div class="card" id="fin-list"></div>
   </div>
 
-  <!-- 4. ТЕЛО (СОН И ЗАМЕРЫ) -->
+  <!-- 4. ТЕЛО -->
   <div id="view-body" class="view">
     <h2 class="sec-title">Сон и замеры</h2>
     <div class="seg">
@@ -295,11 +292,35 @@
         <label class="field-lbl" for="set-name">Имя на главном экране</label>
         <input id="set-name" type="text" placeholder="Автоматически из Telegram">
       </div>
-      <div class="field">
-        <label class="field-lbl" for="set-sleep">Цель сна (часов)</label>
-        <input id="set-sleep" type="number" step="0.5" inputmode="decimal">
+
+      <span class="field-lbl" style="margin-top:14px">Параметры тела (для анализа)</span>
+      <div class="row">
+        <div style="flex:1">
+          <label class="field-lbl" for="set-gender">Пол</label>
+          <select id="set-gender">
+            <option value="">Не указан</option>
+            <option value="male">Мужской</option>
+            <option value="female">Женский</option>
+          </select>
+        </div>
+        <div style="flex:1">
+          <label class="field-lbl" for="set-age">Возраст, лет</label>
+          <input id="set-age" type="number" inputmode="numeric" placeholder="Напр. 25">
+        </div>
       </div>
-      <div class="toggle-row" style="margin: 12px 0 14px">
+      <div class="row">
+        <div style="flex:1">
+          <label class="field-lbl" for="set-height">Рост, см</label>
+          <input id="set-height" type="number" inputmode="decimal" placeholder="Напр. 178">
+        </div>
+        <div style="flex:1">
+          <label class="field-lbl" for="set-weight">Вес, кг</label>
+          <input id="set-weight" type="number" step="0.1" inputmode="decimal" placeholder="Напр. 75">
+        </div>
+      </div>
+      <div class="item-sub" id="settings-sleep-hint" style="margin-bottom:12px">Норма здорового сна (взрослые): 7–9 ч</div>
+
+      <div class="toggle-row" style="margin: 8px 0 14px">
         <div>
           <div class="item-title" style="font-size:14px">Скрывать суммы (приватность)</div>
           <div class="item-sub">Заменяет деньги на •••• ₽</div>
@@ -315,7 +336,7 @@
           <div class="item-title" style="font-size:14px">Версия приложения</div>
           <div class="item-sub">Life Tracker</div>
         </div>
-        <span class="version-pill" id="app-version">v0.2</span>
+        <span class="version-pill" id="app-version">v0.1</span>
       </div>
       <span class="field-lbl">Есть идея или нашли баг?</span>
       <button class="btn-dev" onclick="openDevChat()">
@@ -402,14 +423,14 @@
 
       <div id="form-task">
         <div class="row">
-          <input id="task-text" type="text" placeholder="Задача (можно: !1 завтра #тег вечером)">
+          <input id="task-text" type="text" placeholder="Что нужно сделать?">
         </div>
         <div class="row">
           <select id="task-quadrant">
-            <option value="4">Обычная (Q4)</option>
-            <option value="1">Срочно и важно (Q1)</option>
-            <option value="2">Важно, не срочно (Q2)</option>
-            <option value="3">Срочно, мелкое (Q3)</option>
+            <option value="4">Обычная</option>
+            <option value="1">Срочно и важно</option>
+            <option value="2">Важно, не срочно</option>
+            <option value="3">Срочно, мелкое</option>
           </select>
           <select id="task-period">
             <option value="day">☀️ На день</option>
@@ -488,10 +509,10 @@
     </div>
   </div>
 
-  <script src="storage.js?v=0.2"></script>
-  <script src="tasks.js?v=0.2"></script>
-  <script src="finance.js?v=0.2"></script>
-  <script src="body.js?v=0.2"></script>
-  <script src="app.js?v=0.2"></script>
+  <script src="storage.js?c=3"></script>
+  <script src="tasks.js?c=3"></script>
+  <script src="finance.js?c=3"></script>
+  <script src="body.js?c=3"></script>
+  <script src="app.js?c=3"></script>
 </body>
 </html>
