@@ -195,6 +195,83 @@ body {
 .tile-of { font-size: 12px; color: var(--muted); margin-top: 2px; margin-bottom: 10px; position: relative; z-index: 1; }
 .tile-foot { font-size: 11px; color: var(--muted); line-height: 1.3; position: relative; z-index: 1; }
 
+/* --- СФЕРЫ (МОДУЛИ ЖИЗНИ) --- */
+.sphere-card {
+  position: relative; overflow: hidden;
+  background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+  padding: 15px 14px; display: flex; flex-direction: column; justify-content: space-between;
+  min-height: 138px; cursor: pointer; box-shadow: var(--shadow);
+}
+.sphere-card:active { transform: scale(0.98); }
+.sphere-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.sphere-ico {
+  width: 34px; height: 34px; border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--card-elev);
+}
+.sphere-ico svg { width: 18px; height: 18px; }
+.sphere-card.mint .sphere-ico { color: var(--mint); background: var(--mint-glow); }
+.sphere-card.amber .sphere-ico { color: var(--amber); background: var(--amber-glow); }
+.sphere-card.blue .sphere-ico { color: var(--blue); background: var(--blue-glow); }
+.sphere-card.purple .sphere-ico { color: var(--purple); background: var(--purple-glow); }
+.sphere-arr { color: var(--muted); font-size: 18px; font-weight: 600; }
+.sphere-name { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+.sphere-sub { font-size: 11px; color: var(--muted); line-height: 1.3; margin-bottom: 8px; }
+.sphere-val { font-size: 13px; font-weight: 700; color: var(--text-soft); }
+.sphere-val small { font-weight: 500; color: var(--muted); font-size: 11px; }
+.soon-pill {
+  display: inline-block; font-size: 10px; font-weight: 700;
+  padding: 3px 8px; border-radius: 99px;
+  background: var(--card-elev); color: var(--muted);
+}
+.soon-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+  background: var(--card-elev); color: var(--muted); margin-left: 6px; vertical-align: middle;
+}
+
+.sphere-bar {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+}
+.back-btn {
+  padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); font-size: 13px; font-weight: 700;
+  cursor: pointer; flex-shrink: 0;
+}
+.sphere-bar .sec-title { margin: 0; }
+.auto-split {
+  display: flex; justify-content: space-between; gap: 8px;
+  padding-top: 10px; border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--muted);
+}
+.auto-split b { color: var(--text); }
+
+/* --- АНАЛИЗ И ГРАФИКИ --- */
+.bar-chart {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  height: 130px; padding-top: 10px;
+}
+.bar-chart.days-7 { gap: 10px; }
+.bar-chart.days-30 { gap: 3px; }
+.bc-col {
+  flex: 1; height: 100%; display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end; gap: 6px; cursor: pointer;
+}
+.bc-bar-wrap {
+  width: 100%; flex: 1; display: flex; align-items: flex-end; justify-content: center;
+}
+.bc-bar {
+  width: 100%; max-width: 24px; border-radius: 6px;
+  background: var(--track); transition: height 0.25s ease;
+}
+.bc-bar.has { background: var(--mint); }
+.bc-lbl { font-size: 10px; font-weight: 600; color: var(--muted); height: 12px; line-height: 12px; }
+.chart-foot {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding-top: 12px; margin-top: 10px; border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--muted);
+}
+.chart-foot b { color: var(--mint); font-size: 14px; }
+
 .card {
   background: var(--card); border: 1px solid var(--border); border-radius: 22px;
   padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow);
@@ -242,7 +319,7 @@ body {
 }
 .seg button.active { background: var(--card-elev); color: var(--text); }
 
-/* --- ЗАДАЧИ (новая механика) --- */
+/* --- ЗАДАЧИ --- */
 .tasks-scroll-pad { padding-bottom: 74px; }
 
 .task-card {
@@ -263,7 +340,6 @@ body {
   font-size: 12px; font-weight: 600; color: var(--mint); margin-top: 5px;
 }
 
-/* Кнопка крестик для завершения задачи */
 .cross-btn {
   width: 26px; height: 26px; border-radius: 8px;
   border: 1.8px solid var(--border-strong);
@@ -292,7 +368,6 @@ body {
 }
 .check.checked { background: var(--mint); border-color: var(--mint); }
 
-/* Фиксированная синяя кнопка внизу экрана задач */
 .fab-task-wrap {
   position: fixed;
   left: 16px;
@@ -320,7 +395,6 @@ body {
 }
 .btn-blue-float:active { transform: scale(0.98); opacity: 0.92; }
 
-/* Выбор тегов в модалке */
 .tag-picker { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
 .tag-pick {
   display: inline-flex; align-items: center; gap: 6px;
@@ -433,7 +507,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
 .switch {
   width: 48px; height: 28px; border-radius: 99px; background: var(--track);
-  border: none; position: relative; cursor: pointer; transition: background 0.2s ease;
+  border: none; position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.2s ease;
 }
 .switch::after {
   content: ""; position: absolute; top: 3px; left: 3px;
@@ -483,7 +557,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .sheet-date { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .date-modal-scroll { max-height: 48vh; overflow-y: auto; margin-bottom: 14px; }
 
-/* Яркая заметная плашка сохранения */
 .toast {
   position: fixed;
   top: 16px;
