@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=5">
+  <link rel="stylesheet" href="style.css?c=6">
 </head>
 <body>
 
@@ -66,129 +66,7 @@
     <div class="home-hab-card" id="home-habits-list"></div>
 
     <h2 class="sec-title">Цифры</h2>
-    <div class="grid">
-      <div class="tile mint" onclick="switchTab('tasks')">
-        <div>
-          <div class="tile-head">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-            </svg>
-            <span>Задачи</span>
-          </div>
-          <div class="mini-track"><div class="mini-fill" id="bar-tasks"></div></div>
-        </div>
-        <div>
-          <div class="tile-row">
-            <div class="tile-num" id="num-tasks">0</div>
-            <div class="tile-pct" id="pct-tasks">0%</div>
-          </div>
-          <div class="tile-of" id="of-tasks">из 0 задач</div>
-          <div class="tile-foot" id="foot-tasks">привычки 0/0</div>
-        </div>
-      </div>
-
-      <div class="tile amber" onclick="switchTab('finance')">
-        <div>
-          <div class="tile-head">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
-            </svg>
-            <span>Расходы</span>
-          </div>
-          <div class="mini-track"><div class="mini-fill" id="bar-fin"></div></div>
-        </div>
-        <div>
-          <div class="tile-row">
-            <div class="tile-num" id="num-fin">0 ₽</div>
-            <div class="tile-pct" id="pct-fin"></div>
-          </div>
-          <div class="tile-of" id="of-fin">за выбранный день</div>
-          <div class="tile-foot" id="foot-fin">месяц: 0 ₽</div>
-        </div>
-      </div>
-
-      <div class="tile blue" onclick="switchTab('body', 'sleep')">
-        <div>
-          <div class="tile-head">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-            </svg>
-            <span>Сон</span>
-          </div>
-          <div class="mini-track"><div class="mini-fill" id="bar-sleep"></div></div>
-        </div>
-        <div>
-          <div class="tile-row">
-            <div class="tile-num" id="num-sleep">—</div>
-            <div class="tile-pct" id="pct-sleep">0%</div>
-          </div>
-          <div class="tile-of" id="of-sleep">норма 7–9 ч</div>
-          <div class="tile-foot" id="foot-sleep">ср. — за 7 дн.</div>
-        </div>
-      </div>
-
-      <div class="tile purple" onclick="switchTab('finance', 'car')">
-        <div>
-          <div class="tile-head">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2-4H8L6 10l-2.5 1.1C2.7 11.3 2 12.1 2 13v3c0 .6.4 1 1 1h2"/>
-              <circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>
-            </svg>
-            <span>Авто</span>
-          </div>
-          <div class="mini-track"><div class="mini-fill" id="bar-car"></div></div>
-        </div>
-        <div>
-          <div class="tile-row">
-            <div class="tile-num" id="num-car">0 ₽</div>
-            <div class="tile-pct" id="pct-car">0%</div>
-          </div>
-          <div class="tile-of">за этот месяц</div>
-          <div class="tile-foot" id="foot-car">доля от трат месяца</div>
-        </div>
-      </div>
-
-      <div class="tile amber" onclick="switchTab('finance', 'food')">
-        <div>
-          <div class="tile-head">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
-              <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
-            </svg>
-            <span>Питание</span>
-          </div>
-          <div class="mini-track"><div class="mini-fill" id="bar-food"></div></div>
-        </div>
-        <div>
-          <div class="tile-row">
-            <div class="tile-num" id="num-food">0 ₽</div>
-            <div class="tile-pct" id="pct-food">0%</div>
-          </div>
-          <div class="tile-of">за этот месяц</div>
-          <div class="tile-foot" id="foot-food">за день: 0 ₽</div>
-        </div>
-      </div>
-
-      <div class="tile mint" onclick="switchTab('body', 'metrics')">
-        <div>
-          <div class="tile-head">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-            </svg>
-            <span id="lbl-metric">Замеры</span>
-          </div>
-          <div class="mini-track"><div class="mini-fill" id="bar-metric"></div></div>
-        </div>
-        <div>
-          <div class="tile-row">
-            <div class="tile-num" id="num-metric">—</div>
-            <div class="tile-pct" id="unit-metric"></div>
-          </div>
-          <div class="tile-of" id="of-metric">ручной ввод</div>
-          <div class="tile-foot" id="foot-metric">всего записей: 0</div>
-        </div>
-      </div>
-    </div>
+    <div class="grid" id="home-tiles-grid"></div>
   </div>
 
   <!-- 2. ЗАДАЧИ -->
@@ -200,7 +78,6 @@
       <button id="tm-matrix" onclick="setTasksMode('matrix')">Матрица</button>
     </div>
 
-    <!-- Режим ДЕНЬ -->
     <div id="tasks-panel-day" class="tasks-scroll-pad">
       <div id="tasks-important-wrap" style="display:none">
         <div class="sub-sec imp">🔴 Важные задачи</div>
@@ -211,7 +88,6 @@
       <div id="tasks-day-list"></div>
     </div>
 
-    <!-- Режим ПРИВЫЧКИ -->
     <div id="tasks-panel-habits" style="display:none">
       <div class="card">
         <div class="row">
@@ -228,41 +104,105 @@
       <div id="habits-list"></div>
     </div>
 
-    <!-- Режим МАТРИЦА -->
     <div id="tasks-panel-matrix" class="tasks-scroll-pad" style="display:none">
       <div class="mx-filter-scroll" id="matrix-tag-filter"></div>
       <div class="mx-grid" id="matrix-grid"></div>
     </div>
   </div>
 
-  <!-- 3. ДЕНЬГИ И АВТО -->
-  <div id="view-finance" class="view">
-    <h2 class="sec-title">Деньги и авто</h2>
-    <button class="btn-primary" onclick="openQuickModal('finance')">+ Записать расход</button>
-    <div class="seg col-3">
-      <button id="ff-all" class="active" onclick="setFinFilter('all')">Все</button>
-      <button id="ff-car" onclick="setFinFilter('car')">Авто</button>
-      <button id="ff-food" onclick="setFinFilter('food')">Питание</button>
+  <!-- 3. СФЕРЫ (МОДУЛИ ЖИЗНИ) -->
+  <div id="view-spheres" class="view">
+    <!-- Главный хаб сфер -->
+    <div id="spheres-hub">
+      <div class="home-sec-head" style="margin-bottom:14px">
+        <h2 class="sec-title">Сферы жизни</h2>
+        <button class="link-btn" onclick="switchTab('settings')">Модули</button>
+      </div>
+      <div class="grid" id="spheres-grid"></div>
     </div>
-    <div class="card" id="fin-summary"></div>
-    <div class="card" id="fin-list"></div>
-  </div>
 
-  <!-- 4. ТЕЛО -->
-  <div id="view-body" class="view">
-    <h2 class="sec-title">Сон и замеры</h2>
-    <div class="seg">
-      <button id="bf-sleep" class="active" onclick="setBodySub('sleep')">Сон</button>
-      <button id="bf-metrics" onclick="setBodySub('metrics')">Свои замеры</button>
+    <!-- Подэкран: Финансы -->
+    <div id="sphere-sub-finance" class="sphere-sub" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title">Финансы</h2>
+      </div>
+      <button class="btn-primary" onclick="openQuickModal('finance')">+ Записать расход</button>
+      <div class="seg col-3">
+        <button id="ff-all" class="active" onclick="setFinFilter('all')">Все</button>
+        <button id="ff-food" onclick="setFinFilter('food')">Питание</button>
+        <button id="ff-other" onclick="setFinFilter('other')">Быт / прочее</button>
+      </div>
+      <div class="card" id="fin-summary"></div>
+      <div class="card" id="fin-list"></div>
     </div>
-    <div id="body-sleep">
+
+    <!-- Подэкран: Авто -->
+    <div id="sphere-sub-auto" class="sphere-sub" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title">Авто</h2>
+      </div>
+      <button class="btn-primary" onclick="openAutoExpenseModal()">+ Расход на авто</button>
+      <div class="card" id="auto-summary"></div>
+      <div class="card" id="auto-list"></div>
+    </div>
+
+    <!-- Подэкран: Сон -->
+    <div id="sphere-sub-sleep" class="sphere-sub" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title">Сон</h2>
+      </div>
       <button class="btn-primary" onclick="openQuickModal('sleep')">+ Записать сон</button>
+      <div class="card" id="sleep-norm-banner"></div>
       <div class="card" id="sleep-list"></div>
     </div>
-    <div id="body-metrics" style="display:none">
+
+    <!-- Подэкран: Замеры -->
+    <div id="sphere-sub-metrics" class="sphere-sub" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title">Замеры</h2>
+      </div>
       <button class="btn-primary" onclick="openQuickModal('metric')">+ Добавить замер</button>
       <div class="card" id="met-list"></div>
     </div>
+
+    <!-- Подэкран: Модули в разработке -->
+    <div id="sphere-sub-soon" class="sphere-sub" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title" id="soon-title">Модуль</h2>
+      </div>
+      <div class="card">
+        <div class="item-title" style="margin-bottom:4px">Модуль запланирован в разработке</div>
+        <div class="item-sub" id="soon-desc" style="margin-bottom:12px"></div>
+        <div id="soon-features"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. АНАЛИЗ -->
+  <div id="view-analysis" class="view">
+    <h2 class="sec-title">Анализ жизни</h2>
+    <div class="seg">
+      <button id="an-p7" class="active" onclick="setAnalysisPeriod(7)">7 дней</button>
+      <button id="an-p30" onclick="setAnalysisPeriod(30)">30 дней</button>
+    </div>
+
+    <div class="card">
+      <div class="item-title" style="font-size:15px;margin-bottom:2px">Динамика индекса дисциплины</div>
+      <div class="item-sub">Нажмите на столбик дня, чтобы открыть задачи</div>
+      <div class="bar-chart days-7" id="an-chart"></div>
+      <div class="chart-foot">
+        <div>Средний балл: <b id="an-chart-avg">0%</b></div>
+        <div>Лучший день: <b id="an-chart-best">0%</b></div>
+      </div>
+    </div>
+
+    <h2 class="sec-title">Наблюдения и связи</h2>
+    <div class="card" id="an-insights"></div>
   </div>
 
   <!-- 5. НАСТРОЙКИ -->
@@ -275,6 +215,11 @@
         <button id="th-dark" onclick="setTheme('dark')">Тёмная</button>
         <button id="th-light" onclick="setTheme('light')">Светлая</button>
       </div>
+    </div>
+
+    <div class="card">
+      <span class="field-lbl">Активные сферы жизни</span>
+      <div id="settings-modules-list"></div>
     </div>
 
     <div class="card">
@@ -361,7 +306,7 @@
     </button>
   </div>
 
-  <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+  <!-- НИЖНЯЯ НАВИГАЦИЯ (5 ВКЛАДОК ВАРИАНТА 1) -->
   <div class="nav-wrap">
     <nav class="nav">
       <button class="nav-btn active" data-tab="today" onclick="switchTab('today')">
@@ -377,17 +322,22 @@
         </svg>
         <span>Задачи</span>
       </button>
-      <button class="nav-btn" data-tab="finance" onclick="switchTab('finance')">
+      <button class="nav-btn" data-tab="spheres" onclick="switchTab('spheres')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
         </svg>
-        <span>Деньги</span>
+        <span>Сферы</span>
       </button>
-      <button class="nav-btn" data-tab="body" onclick="switchTab('body')">
+      <button class="nav-btn" data-tab="analysis" onclick="switchTab('analysis')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
         </svg>
-        <span>Тело</span>
+        <span>Анализ</span>
       </button>
       <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -444,7 +394,7 @@
     </div>
   </div>
 
-  <!-- ШТОРКА ЗАДАЧ НА ВЫБРАННУЮ ДАТУ (из календаря) -->
+  <!-- ШТОРКА ЗАДАЧ НА ВЫБРАННУЮ ДАТУ -->
   <div class="modal-bg" id="date-tasks-modal" onclick="if(event.target===this) closeDateTasksModal()">
     <div class="sheet">
       <div class="sheet-head">
@@ -516,10 +466,10 @@
     </div>
   </div>
 
-  <script src="storage.js?c=5"></script>
-  <script src="tasks.js?c=5"></script>
-  <script src="finance.js?c=5"></script>
-  <script src="body.js?c=5"></script>
-  <script src="app.js?c=5"></script>
+  <script src="storage.js?c=6"></script>
+  <script src="tasks.js?c=6"></script>
+  <script src="finance.js?c=6"></script>
+  <script src="body.js?c=6"></script>
+  <script src="app.js?c=6"></script>
 </body>
 </html>
