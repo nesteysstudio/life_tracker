@@ -38,6 +38,7 @@ function switchTab(tab, sub) {
   const navBtn = document.querySelector('.nav-btn[data-tab="' + tab + '"]');
   if (navBtn) navBtn.classList.add('active');
 
+  if (tab === 'tasks' && sub) setTasksMode(sub);
   if (tab === 'finance' && sub) setFinFilter(sub);
   if (tab === 'body' && sub) setBodySub(sub);
   if (tab === 'settings') fillSettingsForm();
@@ -63,9 +64,6 @@ function setFormType(type) {
 
 function fillSettingsForm() {
   document.getElementById('set-name').value = state.settings.name || '';
-  document.getElementById('set-focus').value = state.settings.focus || '';
-  document.getElementById('set-daily').value = state.settings.dailyBudget || 2000;
-  document.getElementById('set-monthly').value = state.budgetLimit || 50000;
   document.getElementById('set-sleep').value = state.settings.sleepGoal || 8;
   document.getElementById('sw-privacy').classList.toggle('on', !!state.settings.hideNumbers);
   applyTheme(state.settings.theme);
@@ -73,12 +71,7 @@ function fillSettingsForm() {
 
 function saveSettings() {
   state.settings.name = document.getElementById('set-name').value.trim();
-  state.settings.focus = document.getElementById('set-focus').value.trim() || DEFAULT_SETTINGS.focus;
-  const d = parseFloat(document.getElementById('set-daily').value);
-  const m = parseFloat(document.getElementById('set-monthly').value);
   const s = parseFloat(document.getElementById('set-sleep').value);
-  if (d > 0) state.settings.dailyBudget = d;
-  if (m > 0) state.budgetLimit = m;
   if (s > 0) state.settings.sleepGoal = s;
   saveAndRender();
   showToast('Настройки сохранены');
@@ -107,7 +100,7 @@ function restoreBackup() {
       return;
     }
     state = Object.assign({
-      tasks: [], finances: [], sleep: [], metrics: [], budgetLimit: 50000
+      tasks: [], habits: [], finances: [], sleep: [], metrics: []
     }, parsed);
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     applyTheme(state.settings.theme);
@@ -121,8 +114,9 @@ function restoreBackup() {
 }
 
 function clearAllData() {
-  if (!confirm('Удалить все задачи, расходы, сон и замеры?')) return;
+  if (!confirm('Удалить все задачи, привычки, расходы, сон и замеры?')) return;
   state.tasks = [];
+  state.habits = [];
   state.finances = [];
   state.sleep = [];
   state.metrics = [];
@@ -131,24 +125,27 @@ function clearAllData() {
 }
 
 function calcDayScore(dateKey) {
+  const parts = [];
+
   const dTasks = state.tasks.filter(t => t.date === dateKey);
-  const taskPct = dTasks.length ? (dTasks.filter(t => t.done).length / dTasks.length) * 100 : 0;
-
-  const dSleep = state.sleep.find(s => s.date === dateKey);
-  const sleepGoal = state.settings.sleepGoal || 8;
-  const sleepPct = dSleep ? Math.min(100, (dSleep.hours / sleepGoal) * 100) : 0;
-
-  const dFin = state.finances.filter(f => f.date === dateKey);
-  const dMet = state.metrics.filter(m => m.date === dateKey);
-  const dSpent = dFin.reduce((a, f) => a + f.amount, 0);
-  const dailyLim = state.settings.dailyBudget || 2000;
-
-  let ctrlPct = 0;
-  if (dMet.length > 0 || dFin.length > 0) {
-    ctrlPct = dSpent <= dailyLim ? 100 : 50;
+  if (dTasks.length > 0) {
+    parts.push((dTasks.filter(t => t.done).length / dTasks.length) * 100);
   }
 
-  return Math.round((taskPct + sleepPct + ctrlPct) / 3);
+  const schedHabits = state.habits.filter(h => isHabitScheduled(h, dateKey));
+  if (schedHabits.length > 0) {
+    const doneH = schedHabits.filter(h => h.logs && h.logs[dateKey]).length;
+    parts.push((doneH / schedHabits.length) * 100);
+  }
+
+  const dSleep = state.sleep.find(s => s.date === dateKey);
+  if (dSleep) {
+    const sleepGoal = state.settings.sleepGoal || 8;
+    parts.push(Math.min(100, (dSleep.hours / sleepGoal) * 100));
+  }
+
+  if (!parts.length) return 0;
+  return Math.round(parts.reduce((a, b) => a + b, 0) / parts.length);
 }
 
 function render() {
@@ -159,7 +156,6 @@ function render() {
   const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
   const displayName = state.settings.name || (tgUser && tgUser.first_name) || 'Дисциплина';
   document.getElementById('greet-name').textContent = displayName;
-  document.getElementById('focus-text').textContent = state.settings.focus || DEFAULT_SETTINGS.focus;
 
   const today = todayStr();
   document.getElementById('day-label').textContent = selectedDate === today ? 'Сегодня:' : 'Выбранный день:';
@@ -169,7 +165,8 @@ function render() {
   const stripDays = getLastNDays(6);
   document.getElementById('cal-strip').innerHTML = stripDays.map(key => {
     const d = parseDateKey(key);
-    const hasTask = state.tasks.some(t => t.date === key && t.done);
+    const hasTask = state.tasks.some(t => t.date === key && t.done) ||
+                    state.habits.some(hb => hb.logs && hb.logs[key]);
     const hasFin = state.finances.some(f => f.date === key);
     const hasSleep = state.sleep.some(s => s.date === key);
     return `
@@ -194,35 +191,38 @@ function render() {
   document.getElementById('prog-done').textContent = dayScore + '%';
   document.getElementById('prog-avg').textContent = avg7Score + '%';
 
+  // Плитка: Задачи + привычки + фокус
   const dTasks = state.tasks.filter(t => t.date === selectedDate);
   const dDone = dTasks.filter(t => t.done).length;
   const tPct = dTasks.length ? Math.round((dDone / dTasks.length) * 100) : 0;
-  const t7Days = last7.map(k => {
-    const list = state.tasks.filter(t => t.date === k);
-    return list.length ? (list.filter(t => t.done).length / list.length) * 100 : null;
-  }).filter(v => v !== null);
-  const t7Avg = t7Days.length ? Math.round(t7Days.reduce((a, b) => a + b, 0) / t7Days.length) : 0;
+  const focusTotal = dTasks.reduce((a, t) => a + (t.focusSec || 0), 0);
+  const schedH = state.habits.filter(hb => isHabitScheduled(hb, selectedDate));
+  const doneH = schedH.filter(hb => hb.logs && hb.logs[selectedDate]).length;
 
   document.getElementById('num-tasks').textContent = dDone;
   document.getElementById('pct-tasks').textContent = tPct + '%';
   document.getElementById('bar-tasks').style.width = tPct + '%';
   document.getElementById('of-tasks').textContent = 'из ' + dTasks.length + ' задач';
-  document.getElementById('foot-tasks').textContent = 'ср. ' + t7Avg + '% за 7 дн.';
+  const taskFoot = [];
+  if (schedH.length) taskFoot.push('привычки ' + doneH + '/' + schedH.length);
+  if (focusTotal >= 5) taskFoot.push('фокус ' + fmtFocusShort(focusTotal));
+  document.getElementById('foot-tasks').textContent = taskFoot.length ? taskFoot.join(' • ') : 'нажмите для плана';
 
+  // Плитка: Расходы (без лимитов — факт за день и месяц)
   const monthKey = selectedDate.slice(0, 7);
   const dFin = state.finances.filter(f => f.date === selectedDate);
   const mFin = state.finances.filter(f => (f.date || '').startsWith(monthKey));
   const dSpent = dFin.reduce((a, f) => a + f.amount, 0);
   const mSpent = mFin.reduce((a, f) => a + f.amount, 0);
-  const dailyLim = state.settings.dailyBudget || 2000;
-  const finPct = Math.min(100, Math.round((dSpent / dailyLim) * 100));
+  const dayShare = mSpent > 0 ? Math.min(100, Math.round((dSpent / mSpent) * 100)) : 0;
 
   document.getElementById('num-fin').textContent = fmtMoney(dSpent);
-  document.getElementById('pct-fin').textContent = Math.round((dSpent / dailyLim) * 100) + '%';
-  document.getElementById('bar-fin').style.width = finPct + '%';
-  document.getElementById('of-fin').textContent = 'из ' + fmtMoney(dailyLim);
+  document.getElementById('pct-fin').textContent = dSpent > 0 ? dayShare + '%' : '';
+  document.getElementById('bar-fin').style.width = dSpent > 0 ? Math.max(12, dayShare) + '%' : '0%';
+  document.getElementById('of-fin').textContent = 'за выбранный день';
   document.getElementById('foot-fin').textContent = 'месяц: ' + fmtMoney(mSpent);
 
+  // Плитка: Сон
   const dSleep = state.sleep.find(s => s.date === selectedDate);
   const sleepGoal = state.settings.sleepGoal || 8;
   const sHours = dSleep ? dSleep.hours : 0;
@@ -236,6 +236,7 @@ function render() {
   document.getElementById('of-sleep').textContent = 'из ' + sleepGoal + ' ч';
   document.getElementById('foot-sleep').textContent = s7Avg ? 'ср. ' + s7Avg + ' ч за 7 дн.' : 'нет записей за 7 дн.';
 
+  // Плитка: Авто
   const mCar = mFin.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
   const carShare = mSpent > 0 ? Math.round((mCar / mSpent) * 100) : 0;
   document.getElementById('num-car').textContent = fmtMoney(mCar);
@@ -243,6 +244,7 @@ function render() {
   document.getElementById('bar-car').style.width = carShare + '%';
   document.getElementById('foot-car').textContent = 'доля от трат месяца';
 
+  // Плитка: Питание
   const mFood = mFin.filter(f => f.category === 'Питание').reduce((a, f) => a + f.amount, 0);
   const dFood = dFin.filter(f => f.category === 'Питание').reduce((a, f) => a + f.amount, 0);
   const foodShare = mSpent > 0 ? Math.round((mFood / mSpent) * 100) : 0;
@@ -251,6 +253,7 @@ function render() {
   document.getElementById('bar-food').style.width = foodShare + '%';
   document.getElementById('foot-food').textContent = 'за день: ' + fmtMoney(dFood);
 
+  // Плитка: Замеры
   const dMet = state.metrics.find(m => m.date === selectedDate) || state.metrics[0];
   if (dMet) {
     document.getElementById('lbl-metric').textContent = dMet.name;
@@ -267,19 +270,18 @@ function render() {
   }
   document.getElementById('foot-metric').textContent = 'всего записей: ' + state.metrics.length;
 
-  renderTasksList();
+  renderTasksSection();
   renderFinanceList();
   renderBodyLists();
 }
 
-// Запуск приложения
 document.getElementById('app-version').textContent = 'v' + APP_VERSION;
 document.getElementById('dev-username').textContent = '@' + DEV_USERNAME;
 
 DB.load(saved => {
   if (saved) {
     state = Object.assign({
-      tasks: [], finances: [], sleep: [], metrics: [], budgetLimit: 50000
+      tasks: [], habits: [], finances: [], sleep: [], metrics: []
     }, saved);
     state.settings = Object.assign({}, DEFAULT_SETTINGS, saved.settings || {});
   }
