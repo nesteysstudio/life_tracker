@@ -1,3 +1,14 @@
+const SPHERE_ICONS = {
+  finance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+  auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2-4H8L6 10l-2.5 1.1C2.7 11.3 2 12.1 2 13v3c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+  sleep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+  metrics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
+  nutrition: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+  sport: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 9v6"/><path d="M20 9v6"/><path d="M2 10.5v3"/><path d="M22 10.5v3"/></svg>',
+  mood: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
+  antihabits: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
+};
+
 function applyTheme(theme) {
   const t = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', t);
@@ -21,6 +32,19 @@ function setTheme(theme) {
   showToast(theme === 'light' ? 'Светлая тема сохранена' : 'Тёмная тема сохранена');
 }
 
+function toggleModule(id) {
+  if (!state.settings.enabledModules) {
+    state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES);
+  }
+  const nextVal = !isModuleEnabled(id);
+  state.settings.enabledModules[id] = nextVal;
+  haptic('light');
+  saveAndRender();
+  renderSettingsModules();
+  const mod = MODULES_CATALOG.find(m => m.id === id);
+  showToast((mod ? mod.title : 'Модуль') + (nextVal ? ': включён' : ': скрыт'));
+}
+
 function togglePrivacy() {
   state.settings.hideNumbers = !state.settings.hideNumbers;
   const sw = document.getElementById('sw-privacy');
@@ -34,6 +58,47 @@ function selectDate(key) {
   render();
 }
 
+function openSphere(sphereId) {
+  activeSphere = sphereId || null;
+  const hub = document.getElementById('spheres-hub');
+  if (hub) hub.style.display = activeSphere ? 'none' : 'block';
+
+  document.querySelectorAll('.sphere-sub').forEach(el => {
+    el.style.display = 'none';
+  });
+
+  if (!activeSphere) {
+    renderSpheresHub();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  const readyIds = ['finance', 'auto', 'sleep', 'metrics'];
+  if (readyIds.includes(activeSphere)) {
+    const subEl = document.getElementById('sphere-sub-' + activeSphere);
+    if (subEl) subEl.style.display = 'block';
+    if (activeSphere === 'finance') renderFinanceList();
+    if (activeSphere === 'auto') renderAutoSphere();
+    if (activeSphere === 'sleep' || activeSphere === 'metrics') renderBodyLists();
+  } else {
+    const mod = MODULES_CATALOG.find(m => m.id === activeSphere);
+    const soonEl = document.getElementById('sphere-sub-soon');
+    if (soonEl && mod) {
+      soonEl.style.display = 'block';
+      document.getElementById('soon-title').textContent = mod.title;
+      document.getElementById('soon-desc').textContent = mod.subtitle;
+      document.getElementById('soon-features').innerHTML = mod.planned.map(txt => `
+        <div class="item">
+          <div class="item-main">
+            <div class="item-title" style="font-size:14px">• ${esc(txt)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
 function switchTab(tab, sub) {
   currentTab = tab;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -44,13 +109,21 @@ function switchTab(tab, sub) {
   if (navBtn) navBtn.classList.add('active');
 
   if (tab === 'tasks' && sub) setTasksMode(sub);
-  if (tab === 'finance' && sub) setFinFilter(sub);
-  if (tab === 'body' && sub) setBodySub(sub);
+  if (tab === 'spheres') openSphere(sub || null);
   if (tab === 'settings') fillSettingsForm();
 
   if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
   render();
   window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function setAnalysisPeriod(days) {
+  analysisPeriod = days;
+  const b7 = document.getElementById('an-p7');
+  const b30 = document.getElementById('an-p30');
+  if (b7) b7.classList.toggle('active', days === 7);
+  if (b30) b30.classList.toggle('active', days === 30);
+  renderAnalysis();
 }
 
 function openQuickModal(type) {
@@ -81,6 +154,26 @@ function setFormType(type) {
   });
 }
 
+function renderSettingsModules() {
+  const box = document.getElementById('settings-modules-list');
+  if (!box) return;
+  box.innerHTML = MODULES_CATALOG.map(mod => {
+    const on = isModuleEnabled(mod.id);
+    return `
+      <div class="toggle-row" style="padding:10px 0;border-bottom:1px solid var(--border)">
+        <div style="padding-right:10px">
+          <div class="item-title" style="font-size:14px">
+            ${esc(mod.title)}
+            ${mod.ready ? '' : '<span class="soon-badge">в планах</span>'}
+          </div>
+          <div class="item-sub">${esc(mod.subtitle)}</div>
+        </div>
+        <button class="switch ${on ? 'on' : ''}" onclick="toggleModule('${mod.id}')" aria-label="${esc(mod.title)}"></button>
+      </div>
+    `;
+  }).join('');
+}
+
 function fillSettingsForm() {
   document.getElementById('set-name').value = state.settings.name || '';
   document.getElementById('set-gender').value = state.settings.gender || '';
@@ -94,6 +187,7 @@ function fillSettingsForm() {
   if (hintEl) {
     hintEl.textContent = 'Норма здорового сна (' + norm.group + '): ' + norm.label;
   }
+  renderSettingsModules();
   applyTheme(state.settings.theme);
 }
 
@@ -151,6 +245,7 @@ function restoreBackup() {
     }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
+    state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsed.settings.enabledModules) || {});
     applyTheme(state.settings.theme);
     document.getElementById('backup-input').value = '';
     saveAndRender();
@@ -197,7 +292,6 @@ function calcDayScore(dateKey) {
   return Math.round(parts.reduce((a, b) => a + b, 0) / parts.length);
 }
 
-/* --- Цвета 3 кружочков календаря по тегам задач дня --- */
 function getCalendarDotColors(dateKey) {
   const dayTasks = state.tasks.filter(t => t.date === dateKey);
   if (!dayTasks.length) return [null, null, null];
@@ -214,7 +308,6 @@ function getCalendarDotColors(dateKey) {
   });
 
   const colors = [];
-  // Если есть задача с тегом «Важное» — первый круг ВСЕГДА красный
   if (uniqueTags.includes('important')) {
     const imp = getTagById('important');
     colors.push(imp ? imp.color : '#ef4444');
@@ -234,6 +327,295 @@ function getCalendarDotColors(dateKey) {
   return colors.slice(0, 3);
 }
 
+function renderHomeTiles() {
+  const grid = document.getElementById('home-tiles-grid');
+  if (!grid) return;
+
+  const monthKey = selectedDate.slice(0, 7);
+  const last7 = getLastNDays(7);
+  const tiles = [];
+
+  // 1. Задачи (всегда на главном)
+  const dTasks = state.tasks.filter(t => t.date === selectedDate);
+  const dDone = dTasks.filter(t => t.done).length;
+  const tPct = dTasks.length ? Math.round((dDone / dTasks.length) * 100) : 0;
+  const impActive = state.tasks.filter(t => !t.done && Array.isArray(t.tags) && t.tags.includes('important')).length;
+  const schedH = state.habits.filter(hb => isHabitScheduled(hb, selectedDate));
+  const doneH = schedH.filter(hb => hb.logs && hb.logs[selectedDate]).length;
+
+  tiles.push(`
+    <div class="tile mint" onclick="switchTab('tasks')">
+      <div>
+        <div class="tile-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          <span>Задачи</span>
+        </div>
+        <div class="mini-track"><div class="mini-fill" style="width:${tPct}%"></div></div>
+      </div>
+      <div>
+        <div class="tile-row">
+          <div class="tile-num">${dDone}</div>
+          <div class="tile-pct">${tPct}%</div>
+        </div>
+        <div class="tile-of">из ${dTasks.length} задач</div>
+        <div class="tile-foot">${impActive ? ('важных активных: ' + impActive) : ('привычки ' + doneH + '/' + schedH.length)}</div>
+      </div>
+    </div>
+  `);
+
+  const dFin = state.finances.filter(f => f.date === selectedDate);
+  const mFin = state.finances.filter(f => (f.date || '').startsWith(monthKey));
+  const dSpent = dFin.reduce((a, f) => a + f.amount, 0);
+  const mSpent = mFin.reduce((a, f) => a + f.amount, 0);
+
+  // 2. Финансы
+  if (isModuleEnabled('finance')) {
+    const dayShare = mSpent > 0 ? Math.min(100, Math.round((dSpent / mSpent) * 100)) : 0;
+    const barW = dSpent > 0 ? Math.max(12, dayShare) : 0;
+    tiles.push(`
+      <div class="tile amber" onclick="switchTab('spheres', 'finance')">
+        <div>
+          <div class="tile-head">${SPHERE_ICONS.finance}<span>Расходы</span></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${barW}%"></div></div>
+        </div>
+        <div>
+          <div class="tile-row">
+            <div class="tile-num">${fmtMoney(dSpent)}</div>
+            <div class="tile-pct">${dSpent > 0 ? dayShare + '%' : ''}</div>
+          </div>
+          <div class="tile-of">за выбранный день</div>
+          <div class="tile-foot">месяц: ${fmtMoney(mSpent)}</div>
+        </div>
+      </div>
+    `);
+  }
+
+  // 3. Сон
+  if (isModuleEnabled('sleep')) {
+    const dSleep = state.sleep.find(s => s.date === selectedDate);
+    const sleepNorm = getHealthySleepNorm(state.settings.age);
+    const sHours = dSleep ? dSleep.hours : 0;
+    const sPct = dSleep ? (sHours >= sleepNorm.min ? 100 : Math.round((sHours / sleepNorm.min) * 100)) : 0;
+    const s7 = state.sleep.filter(s => last7.includes(s.date));
+    const s7Avg = s7.length ? (s7.reduce((a, s) => a + s.hours, 0) / s7.length).toFixed(1) : null;
+
+    tiles.push(`
+      <div class="tile blue" onclick="switchTab('spheres', 'sleep')">
+        <div>
+          <div class="tile-head">${SPHERE_ICONS.sleep}<span>Сон</span></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${sPct}%"></div></div>
+        </div>
+        <div>
+          <div class="tile-row">
+            <div class="tile-num">${dSleep ? sHours + ' ч' : '—'}</div>
+            <div class="tile-pct">${dSleep ? (sHours > sleepNorm.max ? 'выше' : sPct + '%') : '0%'}</div>
+          </div>
+          <div class="tile-of">норма ${esc(sleepNorm.label)}</div>
+          <div class="tile-foot">${s7Avg ? 'ср. ' + s7Avg + ' ч за 7 дн.' : 'нет записей за 7 дн.'}</div>
+        </div>
+      </div>
+    `);
+  }
+
+  // 4. Авто
+  if (isModuleEnabled('auto')) {
+    const mCar = mFin.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
+    const carShare = mSpent > 0 ? Math.round((mCar / mSpent) * 100) : 0;
+    tiles.push(`
+      <div class="tile purple" onclick="switchTab('spheres', 'auto')">
+        <div>
+          <div class="tile-head">${SPHERE_ICONS.auto}<span>Авто</span></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${carShare}%"></div></div>
+        </div>
+        <div>
+          <div class="tile-row">
+            <div class="tile-num">${fmtMoney(mCar)}</div>
+            <div class="tile-pct">${carShare}%</div>
+          </div>
+          <div class="tile-of">за этот месяц</div>
+          <div class="tile-foot">доля от трат месяца</div>
+        </div>
+      </div>
+    `);
+  }
+
+  // 5. Замеры
+  if (isModuleEnabled('metrics')) {
+    const dMet = state.metrics.find(m => m.date === selectedDate) || state.metrics[0];
+    const lbl = dMet ? dMet.name : 'Замеры';
+    const num = dMet ? (state.settings.hideNumbers ? '•••' : dMet.value) : '—';
+    const unit = dMet ? (dMet.unit || '') : '';
+    const ofTxt = dMet ? prettyDate(dMet.date) : 'ручной ввод';
+    tiles.push(`
+      <div class="tile mint" onclick="switchTab('spheres', 'metrics')">
+        <div>
+          <div class="tile-head">${SPHERE_ICONS.metrics}<span>${esc(lbl)}</span></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${dMet ? 100 : 0}%"></div></div>
+        </div>
+        <div>
+          <div class="tile-row">
+            <div class="tile-num">${esc(String(num))}</div>
+            <div class="tile-pct">${esc(unit)}</div>
+          </div>
+          <div class="tile-of">${esc(ofTxt)}</div>
+          <div class="tile-foot">всего записей: ${state.metrics.length}</div>
+        </div>
+      </div>
+    `);
+  }
+
+  grid.innerHTML = tiles.join('');
+}
+
+function renderSpheresHub() {
+  const grid = document.getElementById('spheres-grid');
+  if (!grid) return;
+
+  const monthKey = selectedDate.slice(0, 7);
+  const mFin = state.finances.filter(f => (f.date || '').startsWith(monthKey));
+  const mSpent = mFin.reduce((a, f) => a + f.amount, 0);
+  const mCar = mFin.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
+  const lastSleep = state.sleep[0];
+  const lastMet = state.metrics[0];
+
+  const activeMods = MODULES_CATALOG.filter(m => isModuleEnabled(m.id));
+  if (!activeMods.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1">Все модули отключены. Включите нужные в Настройках.</div>';
+    return;
+  }
+
+  grid.innerHTML = activeMods.map(mod => {
+    let valHtml = '';
+    if (mod.id === 'finance') valHtml = fmtMoney(mSpent) + ' <small>за месяц</small>';
+    else if (mod.id === 'auto') valHtml = fmtMoney(mCar) + ' <small>за месяц</small>';
+    else if (mod.id === 'sleep') valHtml = lastSleep ? (lastSleep.hours + ' ч <small>' + prettyDate(lastSleep.date) + '</small>') : 'Нет записей';
+    else if (mod.id === 'metrics') valHtml = lastMet ? (lastMet.name + ': ' + (state.settings.hideNumbers ? '•••' : lastMet.value + ' ' + (lastMet.unit || ''))) : 'Нет замеров';
+    else valHtml = '<span class="soon-pill">Следующее обновление</span>';
+
+    return `
+      <div class="sphere-card ${mod.color}" onclick="openSphere('${mod.id}')">
+        <div class="sphere-top">
+          <div class="sphere-ico">${SPHERE_ICONS[mod.id] || ''}</div>
+          ${mod.ready ? '<span class="sphere-arr">›</span>' : ''}
+        </div>
+        <div>
+          <div class="sphere-name">${esc(mod.title)}</div>
+          <div class="sphere-sub">${esc(mod.subtitle)}</div>
+          <div class="sphere-val">${valHtml}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAnalysis() {
+  const days = getLastNDays(analysisPeriod);
+  const scores = days.map(k => ({ key: k, score: calcDayScore(k) }));
+  const activeScores = scores.filter(x => x.score > 0);
+  const avgScore = activeScores.length
+    ? Math.round(activeScores.reduce((a, x) => a + x.score, 0) / activeScores.length)
+    : 0;
+  const bestScore = scores.reduce((m, x) => Math.max(m, x.score), 0);
+
+  const avgEl = document.getElementById('an-chart-avg');
+  const bestEl = document.getElementById('an-chart-best');
+  if (avgEl) avgEl.textContent = avgScore + '%';
+  if (bestEl) bestEl.textContent = bestScore + '%';
+
+  const chartEl = document.getElementById('an-chart');
+  if (chartEl) {
+    chartEl.className = 'bar-chart ' + (analysisPeriod === 30 ? 'days-30' : 'days-7');
+    chartEl.innerHTML = scores.map(item => {
+      const d = parseDateKey(item.key);
+      const h = item.score > 0 ? Math.max(8, item.score) : 4;
+      const lbl = analysisPeriod === 7 ? WEEKDAYS[d.getDay()] : (d.getDate() % 5 === 0 || item.key === todayStr() ? d.getDate() : '');
+      return `
+        <div class="bc-col" onclick="openDateTasksModal('${item.key}')">
+          <div class="bc-bar-wrap">
+            <div class="bc-bar ${item.score > 0 ? 'has' : ''}" style="height:${h}%"></div>
+          </div>
+          <span class="bc-lbl">${lbl}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const insights = [];
+  const sleepMap = {};
+  state.sleep.forEach(s => { sleepMap[s.date] = s.hours; });
+  const norm = getHealthySleepNorm(state.settings.age);
+
+  const goodSleepTaskPcts = [];
+  const lowSleepTaskPcts = [];
+  const allDates = Array.from(new Set([
+    ...state.tasks.map(t => t.date),
+    ...state.sleep.map(s => s.date)
+  ]));
+
+  allDates.forEach(k => {
+    const dt = state.tasks.filter(t => t.date === k);
+    if (!dt.length || sleepMap[k] === undefined) return;
+    const pct = (dt.filter(t => t.done).length / dt.length) * 100;
+    if (sleepMap[k] >= norm.min) goodSleepTaskPcts.push(pct);
+    else lowSleepTaskPcts.push(pct);
+  });
+
+  if (goodSleepTaskPcts.length && lowSleepTaskPcts.length) {
+    const gAvg = Math.round(goodSleepTaskPcts.reduce((a, b) => a + b, 0) / goodSleepTaskPcts.length);
+    const lAvg = Math.round(lowSleepTaskPcts.reduce((a, b) => a + b, 0) / lowSleepTaskPcts.length);
+    insights.push({
+      title: 'Сон и продуктивность',
+      text: `В дни со сном от ${norm.min} ч вы закрываете ${gAvg}% задач против ${lAvg}% при недосыпе.`
+    });
+  } else {
+    insights.push({
+      title: 'Корреляция сна и задач',
+      text: `Записывайте сон и задачи параллельно — как только появятся дни с нормой (${norm.label}) и недосыпом, здесь появится сравнение.`
+    });
+  }
+
+  const pTasks = state.tasks.filter(t => days.includes(t.date));
+  const pDone = pTasks.filter(t => t.done).length;
+  if (pTasks.length) {
+    const rate = Math.round((pDone / pTasks.length) * 100);
+    insights.push({
+      title: `Дисциплина задач за ${analysisPeriod} дн.`,
+      text: `Выполнено ${pDone} из ${pTasks.length} запланированных задач (${rate}%).`
+    });
+  }
+
+  const monthKey = todayStr().slice(0, 7);
+  const mFin = state.finances.filter(f => (f.date || '').startsWith(monthKey));
+  if (mFin.length) {
+    const byCat = {};
+    let total = 0;
+    mFin.forEach(f => {
+      total += f.amount;
+      byCat[f.category] = (byCat[f.category] || 0) + f.amount;
+    });
+    const topCat = Object.keys(byCat).sort((a, b) => byCat[b] - byCat[a])[0];
+    const topPct = total > 0 ? Math.round((byCat[topCat] / total) * 100) : 0;
+    insights.push({
+      title: 'Главная статья расходов месяца',
+      text: `Категория «${topCat}» занимает ${topPct}% трат (${fmtMoney(byCat[topCat])} из ${fmtMoney(total)}).`
+    });
+  }
+
+  const insEl = document.getElementById('an-insights');
+  if (insEl) {
+    insEl.innerHTML = insights.map(item => `
+      <div class="item">
+        <div class="item-main">
+          <div class="item-title" style="font-size:14px">${esc(item.title)}</div>
+          <div class="item-sub" style="line-height:1.4">${esc(item.text)}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
 function renderDashboard() {
   const h = new Date().getHours();
   const greet = h < 6 ? 'Доброй ночи,' : h < 12 ? 'Доброе утро,' : h < 18 ? 'Добрый день,' : 'Добрый вечер,';
@@ -248,7 +630,6 @@ function renderDashboard() {
   document.getElementById('day-date').textContent = prettyDate(selectedDate);
   document.getElementById('btn-back-today').style.display = selectedDate === today ? 'none' : 'inline-block';
 
-  // Календарик 6 дней: 3 кружка по цветам тегов, клик открывает меню задач на дату
   const stripDays = getLastNDays(6);
   document.getElementById('cal-strip').innerHTML = stripDays.map(key => {
     const d = parseDateKey(key);
@@ -264,7 +645,6 @@ function renderDashboard() {
     `;
   }).join('');
 
-  // Прогресс дня
   const dayScore = calcDayScore(selectedDate);
   const last7 = getLastNDays(7);
   const avg7Score = Math.round(last7.reduce((acc, k) => acc + calcDayScore(k), 0) / 7);
@@ -274,7 +654,6 @@ function renderDashboard() {
   document.getElementById('prog-done').textContent = dayScore + '%';
   document.getElementById('prog-avg').textContent = avg7Score + '%';
 
-  // Привычки на главном экране (после прогресса)
   const schedH = state.habits.filter(hb => isHabitScheduled(hb, selectedDate));
   const doneH = schedH.filter(hb => hb.logs && hb.logs[selectedDate]).length;
   const homeHabList = document.getElementById('home-habits-list');
@@ -305,90 +684,17 @@ function renderDashboard() {
     }
   }
 
-  // Плитка: Задачи
-  const dTasks = state.tasks.filter(t => t.date === selectedDate);
-  const dDone = dTasks.filter(t => t.done).length;
-  const tPct = dTasks.length ? Math.round((dDone / dTasks.length) * 100) : 0;
-  const impActive = state.tasks.filter(t => !t.done && Array.isArray(t.tags) && t.tags.includes('important')).length;
-
-  document.getElementById('num-tasks').textContent = dDone;
-  document.getElementById('pct-tasks').textContent = tPct + '%';
-  document.getElementById('bar-tasks').style.width = tPct + '%';
-  document.getElementById('of-tasks').textContent = 'из ' + dTasks.length + ' задач';
-  document.getElementById('foot-tasks').textContent = impActive
-    ? ('важных активных: ' + impActive)
-    : ('привычки ' + doneH + '/' + schedH.length);
-
-  // Плитка: Расходы
-  const monthKey = selectedDate.slice(0, 7);
-  const dFin = state.finances.filter(f => f.date === selectedDate);
-  const mFin = state.finances.filter(f => (f.date || '').startsWith(monthKey));
-  const dSpent = dFin.reduce((a, f) => a + f.amount, 0);
-  const mSpent = mFin.reduce((a, f) => a + f.amount, 0);
-  const dayShare = mSpent > 0 ? Math.min(100, Math.round((dSpent / mSpent) * 100)) : 0;
-
-  document.getElementById('num-fin').textContent = fmtMoney(dSpent);
-  document.getElementById('pct-fin').textContent = dSpent > 0 ? dayShare + '%' : '';
-  document.getElementById('bar-fin').style.width = dSpent > 0 ? Math.max(12, dayShare) + '%' : '0%';
-  document.getElementById('of-fin').textContent = 'за выбранный день';
-  document.getElementById('foot-fin').textContent = 'месяц: ' + fmtMoney(mSpent);
-
-  // Плитка: Сон
-  const dSleep = state.sleep.find(s => s.date === selectedDate);
-  const sleepNorm = getHealthySleepNorm(state.settings.age);
-  const sHours = dSleep ? dSleep.hours : 0;
-  const sPct = dSleep
-    ? (sHours >= sleepNorm.min ? 100 : Math.round((sHours / sleepNorm.min) * 100))
-    : 0;
-  const s7 = state.sleep.filter(s => last7.includes(s.date));
-  const s7Avg = s7.length ? (s7.reduce((a, s) => a + s.hours, 0) / s7.length).toFixed(1) : null;
-
-  document.getElementById('num-sleep').textContent = dSleep ? sHours + ' ч' : '—';
-  document.getElementById('pct-sleep').textContent = dSleep ? (sHours > sleepNorm.max ? 'выше' : sPct + '%') : '0%';
-  document.getElementById('bar-sleep').style.width = sPct + '%';
-  document.getElementById('of-sleep').textContent = 'норма ' + sleepNorm.label;
-  document.getElementById('foot-sleep').textContent = s7Avg ? 'ср. ' + s7Avg + ' ч за 7 дн.' : 'нет записей за 7 дн.';
-
-  // Плитка: Авто
-  const mCar = mFin.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
-  const carShare = mSpent > 0 ? Math.round((mCar / mSpent) * 100) : 0;
-  document.getElementById('num-car').textContent = fmtMoney(mCar);
-  document.getElementById('pct-car').textContent = carShare + '%';
-  document.getElementById('bar-car').style.width = carShare + '%';
-  document.getElementById('foot-car').textContent = 'доля от трат месяца';
-
-  // Плитка: Питание
-  const mFood = mFin.filter(f => f.category === 'Питание').reduce((a, f) => a + f.amount, 0);
-  const dFood = dFin.filter(f => f.category === 'Питание').reduce((a, f) => a + f.amount, 0);
-  const foodShare = mSpent > 0 ? Math.round((mFood / mSpent) * 100) : 0;
-  document.getElementById('num-food').textContent = fmtMoney(mFood);
-  document.getElementById('pct-food').textContent = foodShare + '%';
-  document.getElementById('bar-food').style.width = foodShare + '%';
-  document.getElementById('foot-food').textContent = 'за день: ' + fmtMoney(dFood);
-
-  // Плитка: Замеры
-  const dMet = state.metrics.find(m => m.date === selectedDate) || state.metrics[0];
-  if (dMet) {
-    document.getElementById('lbl-metric').textContent = dMet.name;
-    document.getElementById('num-metric').textContent = state.settings.hideNumbers ? '•••' : dMet.value;
-    document.getElementById('unit-metric').textContent = dMet.unit || '';
-    document.getElementById('bar-metric').style.width = '100%';
-    document.getElementById('of-metric').textContent = prettyDate(dMet.date);
-  } else {
-    document.getElementById('lbl-metric').textContent = 'Замеры';
-    document.getElementById('num-metric').textContent = '—';
-    document.getElementById('unit-metric').textContent = '';
-    document.getElementById('bar-metric').style.width = '0%';
-    document.getElementById('of-metric').textContent = 'ручной ввод';
-  }
-  document.getElementById('foot-metric').textContent = 'всего записей: ' + state.metrics.length;
+  renderHomeTiles();
 }
 
 function render() {
   try { renderDashboard(); } catch (e) { console.error(e); }
   try { if (typeof renderTasksSection === 'function') renderTasksSection(); } catch (e) { console.error(e); }
+  try { renderSpheresHub(); } catch (e) { console.error(e); }
   try { if (typeof renderFinanceList === 'function') renderFinanceList(); } catch (e) { console.error(e); }
+  try { if (typeof renderAutoSphere === 'function') renderAutoSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderBodyLists === 'function') renderBodyLists(); } catch (e) { console.error(e); }
+  try { renderAnalysis(); } catch (e) { console.error(e); }
   try {
     const dm = document.getElementById('date-tasks-modal');
     if (dm && dm.classList.contains('open') && typeof renderDateTasksModal === 'function') {
@@ -407,6 +713,7 @@ DB.load(saved => {
     }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.settings = Object.assign({}, DEFAULT_SETTINGS, saved.settings || {});
+    state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (saved.settings && saved.settings.enabledModules) || {});
   }
   applyTheme(state.settings.theme);
   updateFloatingTaskBtn();
