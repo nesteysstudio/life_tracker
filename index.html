@@ -7,235 +7,616 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: var(--tg-theme-bg-color, #111318);
-      --card: var(--tg-theme-secondary-bg-color, #1c1f26);
-      --text: var(--tg-theme-text-color, #f2f4f8);
-      --hint: var(--tg-theme-hint-color, #8e96a4);
-      --accent: var(--tg-theme-button-color, #2ea6ff);
-      --accent-text: var(--tg-theme-button-text-color, #ffffff);
-      --danger: #e5484d;
-      --ok: #30a46c;
+      --bg: #0c0c0e;
+      --surface: #161618;
+      --surface-2: #1e1d1b;
+      --border: rgba(255, 255, 255, 0.06);
+      --gold: #dfc082;
+      --gold-dim: rgba(223, 192, 130, 0.35);
+      --gold-soft: rgba(223, 192, 130, 0.14);
+      --gold-track: #2b261e;
+      --text: #f3f3f5;
+      --muted: #8b8b93;
+      --danger: #e05252;
+      --ok: #50b878;
     }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0;
-      padding: 14px 14px calc(82px + env(safe-area-inset-bottom));
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 12px 16px calc(92px + env(safe-area-inset-bottom));
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
+      min-height: 100vh;
     }
-    h1 { font-size: 20px; margin: 0 0 12px; }
-    .summary {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 14px;
+
+    /* Переключатель месяца */
+    .month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin: 4px 0 18px;
     }
-    .stat {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 10px 8px;
+    .month-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 20px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .month-btn:active { color: var(--gold); }
+    .month-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      min-width: 150px;
       text-align: center;
     }
-    .stat-val { font-size: 16px; font-weight: 700; }
-    .stat-lbl { font-size: 11px; color: var(--hint); margin-top: 2px; }
+
+    /* Главная карточка (Hero) */
+    .hero {
+      background: linear-gradient(180deg, #1b1915 0%, #141311 100%);
+      border: 1px solid var(--gold-dim);
+      border-radius: 22px;
+      padding: 20px 18px 18px;
+      margin-bottom: 14px;
+    }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .hero-label {
+      font-size: 14px;
+      color: #c8c5be;
+    }
+    .icon-btn {
+      background: none;
+      border: none;
+      color: #c8c5be;
+      padding: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+    .hero-value {
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: -0.8px;
+      line-height: 1.1;
+      margin-bottom: 10px;
+    }
+    .hero-sub {
+      font-size: 14px;
+      color: #d6d4cf;
+      margin-bottom: 14px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: var(--gold-track);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--gold);
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .hero-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .edit-plan {
+      background: none;
+      border: none;
+      color: var(--gold);
+      font-size: 12px;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    /* Главная золотая кнопка */
+    .btn-gold {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 16px;
+      background: var(--gold);
+      color: #16130c;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .btn-gold:active { opacity: 0.88; transform: scale(0.99); }
+
+    /* Заголовок секции */
+    .sec-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 14px;
+      letter-spacing: -0.3px;
+    }
+
+    /* Сетка статистики 2 колонки */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 126px;
+      cursor: pointer;
+    }
+    .tile:active { border-color: var(--gold-dim); }
+    .tile-icon {
+      width: 24px;
+      height: 24px;
+      color: var(--gold);
+      margin-bottom: 14px;
+    }
+    .tile-label {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+    .tile-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.3px;
+      word-break: break-word;
+    }
+
+    /* Внутренние вкладки и списки */
+    .view { display: none; }
+    .view.active { display: block; }
 
     .card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
       margin-bottom: 12px;
-    }
-    .row { display: flex; gap: 8px; margin-bottom: 8px; }
-    input, select {
-      width: 100%;
-      padding: 11px 12px;
-      font-size: 16px;
-      border-radius: 10px;
-      border: 1px solid rgba(128,128,128,0.25);
-      background: var(--bg);
-      color: var(--text);
-      outline: none;
-    }
-    button.btn {
-      width: 100%;
-      padding: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      border: none;
-      border-radius: 10px;
-      background: var(--accent);
-      color: var(--accent-text);
-      cursor: pointer;
     }
     .item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(128,128,128,0.15);
+      gap: 12px;
+      padding: 12px 2px;
+      border-bottom: 1px solid var(--border);
     }
-    .item:last-child { border-bottom: none; }
+    .item:last-child { border-bottom: none; padding-bottom: 2px; }
+    .item:first-child { padding-top: 2px; }
     .item-main { flex: 1; min-width: 0; }
-    .item-title { font-size: 15px; word-break: break-word; }
-    .item-sub { font-size: 12px; color: var(--hint); margin-top: 2px; }
-    .done { text-decoration: line-through; color: var(--hint); }
-    .del {
-      background: transparent;
-      border: none;
-      color: var(--danger);
-      font-size: 18px;
-      padding: 4px 8px;
-      cursor: pointer;
+    .item-title { font-size: 15px; font-weight: 500; word-break: break-word; }
+    .item-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .done { text-decoration: line-through; color: var(--muted); }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      color: var(--gold);
+      margin-right: 6px;
+      font-weight: 600;
     }
     .check {
       width: 22px;
       height: 22px;
-      border-radius: 6px;
-      border: 2px solid var(--accent);
+      border-radius: 7px;
+      border: 1.8px solid var(--gold);
       background: transparent;
       flex-shrink: 0;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #16130c;
+      font-size: 14px;
+      font-weight: 800;
     }
-    .check.checked { background: var(--ok); border-color: var(--ok); }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(46,166,255,0.18);
-      color: var(--accent);
-      margin-right: 6px;
+    .check.checked { background: var(--gold); }
+    .del {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 20px;
+      padding: 4px 6px;
+      cursor: pointer;
     }
-    .empty { text-align: center; color: var(--hint); font-size: 14px; padding: 14px 0; }
-    .section { display: none; }
-    .section.active { display: block; }
+    .del:active { color: var(--danger); }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 18px 0;
+    }
 
+    /* Поля ввода */
+    .row { display: flex; gap: 8px; margin-bottom: 10px; }
+    input, select {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--gold-dim); }
+    input::placeholder { color: var(--muted); }
+
+    /* Нижняя панель навигации */
     .nav {
       position: fixed;
       left: 0; right: 0; bottom: 0;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      background: var(--card);
-      border-top: 1px solid rgba(128,128,128,0.2);
-      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(5, 1fr);
+      background: rgba(14, 14, 16, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+      z-index: 20;
     }
-    .nav button {
+    .nav-btn {
       background: none;
       border: none;
-      color: var(--hint);
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 7px 4px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 10px;
+    }
+    .nav-btn svg { width: 22px; height: 22px; }
+    .nav-btn.active {
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    /* Шторка добавления (Bottom Sheet) */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: flex-end;
+      z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .sheet {
+      width: 100%;
+      background: #17171a;
+      border-top: 1px solid var(--gold-dim);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .sheet-title { font-size: 18px; font-weight: 700; }
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .seg button {
+      padding: 9px 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
       font-size: 12px;
-      padding: 6px 2px;
+      font-weight: 600;
       cursor: pointer;
     }
-    .nav button.active { color: var(--accent); font-weight: 700; }
+    .seg button.active {
+      background: var(--gold-soft);
+      border-color: var(--gold-dim);
+      color: var(--gold);
+    }
   </style>
 </head>
 <body>
 
-  <h1 id="header">Центр дисциплины</h1>
+  <!-- Переключатель месяца -->
+  <div class="month-bar">
+    <button class="month-btn" onclick="shiftMonth(-1)">‹</button>
+    <div class="month-title" id="month-title">Декабрь 2026</div>
+    <button class="month-btn" onclick="shiftMonth(1)">›</button>
+  </div>
 
-  <div class="summary">
-    <div class="stat">
-      <div class="stat-val" id="sum-tasks">0%</div>
-      <div class="stat-lbl">Задачи</div>
+  <!-- 1. ГЛАВНАЯ (Дашборд) -->
+  <div id="view-home" class="view active">
+    <div class="hero">
+      <div class="hero-top">
+        <span class="hero-label">Расходы за месяц</span>
+        <button class="icon-btn" onclick="togglePrivacy()" aria-label="Скрыть цифры">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+      <div class="hero-value" id="hero-spent">0 ₽</div>
+      <div class="hero-sub" id="hero-sub">Дисциплина сегодня: 0% • Сон: —</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="hero-progress"></div>
+      </div>
+      <div class="hero-foot">
+        <span id="hero-plan-text">Лимит бюджета: 50 000 ₽ • 0%</span>
+        <button class="edit-plan" onclick="openBudgetModal()">Изменить</button>
+      </div>
     </div>
-    <div class="stat">
-      <div class="stat-val" id="sum-money">0 ₽</div>
-      <div class="stat-lbl">Траты сегодня</div>
-    </div>
-    <div class="stat">
-      <div class="stat-val" id="sum-sleep">—</div>
-      <div class="stat-lbl">Сон</div>
+
+    <button class="btn-gold" onclick="openQuickModal('finance')">
+      <span style="font-size:20px;line-height:1;">+</span> Новая запись
+    </button>
+
+    <h2 class="sec-title">Статистика жизни</h2>
+    <div class="grid">
+      <div class="tile" onclick="switchTab('finance')">
+        <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2-4H8L6 10l-2.5 1.1C2.7 11.3 2 12.1 2 13v3c0 .6.4 1 1 1h2"/>
+          <circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>
+        </svg>
+        <div>
+          <div class="tile-label">Расходы на авто</div>
+          <div class="tile-val" id="stat-car">0 ₽</div>
+        </div>
+      </div>
+
+      <div class="tile" onclick="switchTab('tasks')">
+        <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+        <div>
+          <div class="tile-label">Задачи за месяц</div>
+          <div class="tile-val" id="stat-tasks">0 / 0</div>
+        </div>
+      </div>
+
+      <div class="tile" onclick="switchTab('sleep')">
+        <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+        </svg>
+        <div>
+          <div class="tile-label">Средний сон</div>
+          <div class="tile-val" id="stat-sleep">—</div>
+        </div>
+      </div>
+
+      <div class="tile" onclick="switchTab('finance')">
+        <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
+          <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
+        </svg>
+        <div>
+          <div class="tile-label">Питание за месяц</div>
+          <div class="tile-val" id="stat-food">0 ₽</div>
+        </div>
+      </div>
+
+      <div class="tile" onclick="switchTab('metrics')">
+        <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+        <div>
+          <div class="tile-label" id="stat-metric-lbl">Последний замер</div>
+          <div class="tile-val" id="stat-metric">—</div>
+        </div>
+      </div>
+
+      <div class="tile" onclick="switchTab('tasks')">
+        <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
+        </svg>
+        <div>
+          <div class="tile-label">Дисциплина сегодня</div>
+          <div class="tile-val" id="stat-disc">0%</div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- 1. ЗАДАЧИ -->
-  <div id="tab-tasks" class="section active">
-    <div class="card">
-      <div class="row">
-        <input id="task-text" type="text" placeholder="Новая задача на сегодня...">
-      </div>
-      <button class="btn" onclick="addTask()">Добавить задачу</button>
-    </div>
+  <!-- 2. ЗАДАЧИ -->
+  <div id="view-tasks" class="view">
+    <button class="btn-gold" onclick="openQuickModal('task')">+ Добавить задачу</button>
+    <h2 class="sec-title">Задачи</h2>
     <div class="card" id="tasks-list"></div>
   </div>
 
-  <!-- 2. ДЕНЬГИ И АВТО -->
-  <div id="tab-finance" class="section">
-    <div class="card">
-      <div class="row">
-        <input id="fin-amount" type="number" inputmode="decimal" placeholder="Сумма, ₽">
-        <select id="fin-cat">
-          <option value="Авто: Бензин">Авто: Бензин</option>
-          <option value="Авто: ТО/Запчасти">Авто: ТО/Запчасти</option>
-          <option value="Питание">Питание</option>
-          <option value="Быт и прочее">Быт и прочее</option>
-        </select>
-      </div>
-      <div class="row">
-        <input id="fin-note" type="text" placeholder="Комментарий (напр. АИ-95 40л, пробег 85400)">
-      </div>
-      <button class="btn" onclick="addFinance()">Записать расход</button>
-    </div>
-    <div class="card">
-      <div class="item-sub" id="car-total">Всего на авто: 0 ₽</div>
-    </div>
+  <!-- 3. ДЕНЬГИ И АВТО -->
+  <div id="view-finance" class="view">
+    <button class="btn-gold" onclick="openQuickModal('finance')">+ Записать расход</button>
+    <h2 class="sec-title">Деньги и авто</h2>
     <div class="card" id="fin-list"></div>
   </div>
 
-  <!-- 3. СОН -->
-  <div id="tab-sleep" class="section">
-    <div class="card">
-      <div class="row">
-        <input id="sleep-hours" type="number" step="0.5" inputmode="decimal" placeholder="Часов сна (напр. 7.5)">
-        <select id="sleep-qual">
-          <option value="Отлично">Отлично</option>
-          <option value="Нормально">Нормально</option>
-          <option value="Плохо">Плохо</option>
-        </select>
-      </div>
-      <button class="btn" onclick="addSleep()">Записать сон</button>
-    </div>
+  <!-- 4. СОН -->
+  <div id="view-sleep" class="view">
+    <button class="btn-gold" onclick="openQuickModal('sleep')">+ Записать сон</button>
+    <h2 class="sec-title">История сна</h2>
     <div class="card" id="sleep-list"></div>
   </div>
 
-  <!-- 4. СВОИ ЗАМЕРЫ -->
-  <div id="tab-metrics" class="section">
-    <div class="card">
-      <div class="row">
-        <input id="met-name" type="text" placeholder="Показатель (Вода, Вес, Сахар...)">
-      </div>
-      <div class="row">
-        <input id="met-val" type="number" step="0.1" inputmode="decimal" placeholder="Значение">
-        <input id="met-unit" type="text" placeholder="Ед. (л, кг, ммоль/л)">
-      </div>
-      <button class="btn" onclick="addMetric()">Добавить замер</button>
-    </div>
+  <!-- 5. СВОИ ЗАМЕРЫ -->
+  <div id="view-metrics" class="view">
+    <button class="btn-gold" onclick="openQuickModal('metric')">+ Добавить замер</button>
+    <h2 class="sec-title">Свои замеры</h2>
     <div class="card" id="met-list"></div>
   </div>
 
+  <!-- Нижняя навигация -->
   <nav class="nav">
-    <button class="active" onclick="openTab('tasks', this)">Задачи</button>
-    <button onclick="openTab('finance', this)">Деньги/Авто</button>
-    <button onclick="openTab('sleep', this)">Сон</button>
-    <button onclick="openTab('metrics', this)">Замеры</button>
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      <span>Обзор</span>
+    </button>
+    <button class="nav-btn" data-tab="tasks" onclick="switchTab('tasks')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+      </svg>
+      <span>Задачи</span>
+    </button>
+    <button class="nav-btn" data-tab="finance" onclick="switchTab('finance')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+      </svg>
+      <span>Деньги</span>
+    </button>
+    <button class="nav-btn" data-tab="sleep" onclick="switchTab('sleep')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+      </svg>
+      <span>Сон</span>
+    </button>
+    <button class="nav-btn" data-tab="metrics" onclick="switchTab('metrics')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+      <span>Замеры</span>
+    </button>
   </nav>
+
+  <!-- Шторка: Новая запись -->
+  <div class="modal-bg" id="quick-modal" onclick="if(event.target===this) closeModal('quick-modal')">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">Новая запись</div>
+        <button class="del" onclick="closeModal('quick-modal')">×</button>
+      </div>
+      <div class="seg">
+        <button id="seg-finance" onclick="setFormType('finance')">Расход</button>
+        <button id="seg-task" onclick="setFormType('task')">Задача</button>
+        <button id="seg-sleep" onclick="setFormType('sleep')">Сон</button>
+        <button id="seg-metric" onclick="setFormType('metric')">Замер</button>
+      </div>
+
+      <div id="form-finance">
+        <div class="row">
+          <input id="fin-amount" type="number" inputmode="decimal" placeholder="Сумма, ₽">
+          <select id="fin-cat">
+            <option value="Авто: Бензин">Авто: Бензин</option>
+            <option value="Авто: ТО/Запчасти">Авто: ТО/Запчасти</option>
+            <option value="Питание">Питание</option>
+            <option value="Быт и прочее">Быт и прочее</option>
+          </select>
+        </div>
+        <div class="row">
+          <input id="fin-note" type="text" placeholder="Комментарий (напр. АИ-95 40л, пробег)">
+        </div>
+        <button class="btn-gold" style="margin-bottom:0" onclick="addFinance()">Сохранить расход</button>
+      </div>
+
+      <div id="form-task" style="display:none">
+        <div class="row">
+          <input id="task-text" type="text" placeholder="Что нужно сделать?">
+        </div>
+        <button class="btn-gold" style="margin-bottom:0" onclick="addTask()">Добавить задачу</button>
+      </div>
+
+      <div id="form-sleep" style="display:none">
+        <div class="row">
+          <input id="sleep-hours" type="number" step="0.5" inputmode="decimal" placeholder="Часов сна (напр. 7.5)">
+          <select id="sleep-qual">
+            <option value="Отлично">Отлично</option>
+            <option value="Нормально">Нормально</option>
+            <option value="Плохо">Плохо</option>
+          </select>
+        </div>
+        <button class="btn-gold" style="margin-bottom:0" onclick="addSleep()">Сохранить сон</button>
+      </div>
+
+      <div id="form-metric" style="display:none">
+        <div class="row">
+          <input id="met-name" type="text" placeholder="Показатель (Вода, Вес, Сахар...)">
+        </div>
+        <div class="row">
+          <input id="met-val" type="number" step="0.1" inputmode="decimal" placeholder="Значение">
+          <input id="met-unit" type="text" placeholder="Ед. (л, кг, ммоль/л)">
+        </div>
+        <button class="btn-gold" style="margin-bottom:0" onclick="addMetric()">Сохранить замер</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Шторка: Лимит бюджета -->
+  <div class="modal-bg" id="budget-modal" onclick="if(event.target===this) closeModal('budget-modal')">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">Лимит расходов на месяц</div>
+        <button class="del" onclick="closeModal('budget-modal')">×</button>
+      </div>
+      <div class="row">
+        <input id="budget-input" type="number" inputmode="numeric" placeholder="Например, 50000">
+      </div>
+      <button class="btn-gold" style="margin-bottom:0" onclick="saveBudget()">Сохранить лимит</button>
+    </div>
+  </div>
 
   <script>
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) {
       tg.ready();
       tg.expand();
-      const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (u && u.first_name) {
-        document.getElementById('header').textContent = u.first_name + ' • Дисциплина';
-      }
+      try {
+        tg.setHeaderColor('#0c0c0e');
+        tg.setBackgroundColor('#0c0c0e');
+      } catch (e) {}
     }
 
     const STORAGE_KEY = 'life_tracker_data_v1';
-    let state = { tasks: [], finances: [], sleep: [], metrics: [] };
+    const MONTHS = [
+      'Январь','Февраль','Март','Апрель','Май','Июнь',
+      'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'
+    ];
+
+    let state = { tasks: [], finances: [], sleep: [], metrics: [], budgetLimit: 50000 };
+    let monthOffset = 0;
+    let hideNumbers = false;
 
     const DB = {
       hasDeviceStorage() {
@@ -266,7 +647,35 @@
     };
 
     function todayStr() {
-      return new Date().toISOString().slice(0, 10);
+      const d = new Date();
+      return d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+    }
+
+    function getViewDate() {
+      const d = new Date();
+      return new Date(d.getFullYear(), d.getMonth() + monthOffset, 1);
+    }
+
+    function getMonthKey() {
+      const d = getViewDate();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+
+    function shiftMonth(delta) {
+      monthOffset += delta;
+      render();
+    }
+
+    function togglePrivacy() {
+      hideNumbers = !hideNumbers;
+      render();
+    }
+
+    function fmtMoney(n) {
+      if (hideNumbers) return '•••• ₽';
+      return Number(n || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽';
     }
 
     function esc(s) {
@@ -280,11 +689,43 @@
       render();
     }
 
-    function openTab(name, btn) {
-      document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.nav button').forEach(el => el.classList.remove('active'));
-      document.getElementById('tab-' + name).classList.add('active');
-      btn.classList.add('active');
+    function switchTab(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+      const btn = document.querySelector('.nav-btn[data-tab="' + name + '"]');
+      if (btn) btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function openQuickModal(type) {
+      setFormType(type || 'finance');
+      document.getElementById('quick-modal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function setFormType(type) {
+      ['finance', 'task', 'sleep', 'metric'].forEach(t => {
+        document.getElementById('form-' + t).style.display = (t === type) ? 'block' : 'none';
+        document.getElementById('seg-' + t).classList.toggle('active', t === type);
+      });
+    }
+
+    function openBudgetModal() {
+      document.getElementById('budget-input').value = state.budgetLimit || 50000;
+      document.getElementById('budget-modal').classList.add('open');
+    }
+
+    function saveBudget() {
+      const val = parseFloat(document.getElementById('budget-input').value);
+      if (val && val > 0) {
+        state.budgetLimit = val;
+        saveAndRender();
+      }
+      closeModal('budget-modal');
     }
 
     function addTask() {
@@ -293,17 +734,13 @@
       if (!text) return;
       state.tasks.unshift({ id: Date.now(), date: todayStr(), text, done: false });
       inp.value = '';
+      closeModal('quick-modal');
       saveAndRender();
     }
 
     function toggleTask(id) {
       const t = state.tasks.find(x => x.id === id);
       if (t) { t.done = !t.done; saveAndRender(); }
-    }
-
-    function delItem(list, id) {
-      state[list] = state[list].filter(x => x.id !== id);
-      saveAndRender();
     }
 
     function addFinance() {
@@ -321,6 +758,7 @@
       });
       document.getElementById('fin-amount').value = '';
       document.getElementById('fin-note').value = '';
+      closeModal('quick-modal');
       saveAndRender();
     }
 
@@ -328,14 +766,9 @@
       const hours = parseFloat(document.getElementById('sleep-hours').value);
       const quality = document.getElementById('sleep-qual').value;
       if (!hours || hours <= 0) return;
-      state.sleep.unshift({
-        id: Date.now(),
-        date: todayStr(),
-        hours,
-        quality,
-        source: 'manual'
-      });
+      state.sleep.unshift({ id: Date.now(), date: todayStr(), hours, quality, source: 'manual' });
       document.getElementById('sleep-hours').value = '';
+      closeModal('quick-modal');
       saveAndRender();
     }
 
@@ -344,72 +777,102 @@
       const val = parseFloat(document.getElementById('met-val').value);
       const unit = document.getElementById('met-unit').value.trim();
       if (!name || isNaN(val)) return;
-      state.metrics.unshift({
-        id: Date.now(),
-        date: todayStr(),
-        name,
-        value: val,
-        unit,
-        source: 'manual'
-      });
+      state.metrics.unshift({ id: Date.now(), date: todayStr(), name, value: val, unit, source: 'manual' });
       document.getElementById('met-val').value = '';
+      closeModal('quick-modal');
+      saveAndRender();
+    }
+
+    function delItem(list, id) {
+      state[list] = state[list].filter(x => x.id !== id);
       saveAndRender();
     }
 
     function render() {
+      const vd = getViewDate();
+      const mKey = getMonthKey();
       const today = todayStr();
 
-      // Сводка дня
+      document.getElementById('month-title').textContent = MONTHS[vd.getMonth()] + ' ' + vd.getFullYear();
+
+      // Фильтрация за выбранный месяц
+      const mFin = state.finances.filter(f => (f.date || '').startsWith(mKey));
+      const mTasks = state.tasks.filter(t => (t.date || '').startsWith(mKey));
+      const mSleep = state.sleep.filter(s => (s.date || '').startsWith(mKey));
+      const mMet = state.metrics.filter(m => (m.date || '').startsWith(mKey));
+
+      const totalSpent = mFin.reduce((a, f) => a + f.amount, 0);
+      const carSpent = mFin.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
+      const foodSpent = mFin.filter(f => f.category === 'Питание').reduce((a, f) => a + f.amount, 0);
+
       const todayTasks = state.tasks.filter(t => t.date === today);
-      const doneCount = todayTasks.filter(t => t.done).length;
-      const pct = todayTasks.length ? Math.round((doneCount / todayTasks.length) * 100) : 0;
-      document.getElementById('sum-tasks').textContent = pct + '%';
+      const todayDone = todayTasks.filter(t => t.done).length;
+      const discPct = todayTasks.length ? Math.round((todayDone / todayTasks.length) * 100) : 0;
 
-      const todayMoney = state.finances
-        .filter(f => f.date === today)
-        .reduce((acc, f) => acc + f.amount, 0);
-      document.getElementById('sum-money').textContent = todayMoney.toLocaleString('ru-RU') + ' ₽';
+      const avgSleep = mSleep.length
+        ? (mSleep.reduce((a, s) => a + s.hours, 0) / mSleep.length).toFixed(1)
+        : null;
+      const lastSleep = state.sleep[0];
 
-      const lastSleep = state.sleep.find(s => s.date === today) || state.sleep[0];
-      document.getElementById('sum-sleep').textContent = lastSleep ? lastSleep.hours + ' ч' : '—';
+      const limit = state.budgetLimit || 50000;
+      const budgetPct = Math.min(100, Math.round((totalSpent / limit) * 100));
 
-      // Задачи
+      // Главная карточка
+      document.getElementById('hero-spent').textContent = fmtMoney(totalSpent);
+      document.getElementById('hero-sub').textContent =
+        'Дисциплина сегодня: ' + discPct + '% • Сон: ' + (lastSleep ? lastSleep.hours + ' ч' : '—');
+      document.getElementById('hero-progress').style.width = budgetPct + '%';
+      document.getElementById('hero-plan-text').textContent =
+        'Лимит бюджета: ' + fmtMoney(limit) + ' • ' + budgetPct + '%';
+
+      // Плитки статистики
+      document.getElementById('stat-car').textContent = fmtMoney(carSpent);
+      document.getElementById('stat-tasks').textContent =
+        mTasks.filter(t => t.done).length + ' / ' + mTasks.length;
+      document.getElementById('stat-sleep').textContent = avgSleep ? avgSleep + ' ч' : '—';
+      document.getElementById('stat-food').textContent = fmtMoney(foodSpent);
+      document.getElementById('stat-disc').textContent = discPct + '%';
+
+      const lastMet = mMet[0] || state.metrics[0];
+      if (lastMet) {
+        document.getElementById('stat-metric-lbl').textContent = lastMet.name;
+        document.getElementById('stat-metric').textContent = hideNumbers
+          ? '•••'
+          : lastMet.value + (lastMet.unit ? ' ' + lastMet.unit : '');
+      } else {
+        document.getElementById('stat-metric-lbl').textContent = 'Последний замер';
+        document.getElementById('stat-metric').textContent = '—';
+      }
+
+      // Списки во вкладках
       const tEl = document.getElementById('tasks-list');
-      tEl.innerHTML = state.tasks.length ? state.tasks.map(t => `
+      tEl.innerHTML = mTasks.length ? mTasks.map(t => `
         <div class="item">
-          <button class="check ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})"></button>
+          <button class="check ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</button>
           <div class="item-main">
             <div class="item-title ${t.done ? 'done' : ''}">${esc(t.text)}</div>
             <div class="item-sub">${esc(t.date)}</div>
           </div>
           <button class="del" onclick="delItem('tasks', ${t.id})">×</button>
         </div>
-      `).join('') : '<div class="empty">Задач пока нет</div>';
-
-      // Деньги и авто
-      const carSum = state.finances
-        .filter(f => f.isCar)
-        .reduce((acc, f) => acc + f.amount, 0);
-      document.getElementById('car-total').textContent =
-        'Всего расходов на авто: ' + carSum.toLocaleString('ru-RU') + ' ₽';
+      `).join('') : '<div class="empty">Задач за этот месяц нет</div>';
 
       const fEl = document.getElementById('fin-list');
-      fEl.innerHTML = state.finances.length ? state.finances.map(f => `
+      fEl.innerHTML = mFin.length ? mFin.map(f => `
         <div class="item">
           <div class="item-main">
             <div class="item-title">
               <span class="badge">${esc(f.category)}</span>
-              <b>${f.amount.toLocaleString('ru-RU')} ₽</b>
+              <b>${fmtMoney(f.amount)}</b>
             </div>
             <div class="item-sub">${esc(f.date)}${f.note ? ' • ' + esc(f.note) : ''}</div>
           </div>
           <button class="del" onclick="delItem('finances', ${f.id})">×</button>
         </div>
-      `).join('') : '<div class="empty">Расходов пока нет</div>';
+      `).join('') : '<div class="empty">Расходов за этот месяц нет</div>';
 
-      // Сон
       const sEl = document.getElementById('sleep-list');
-      sEl.innerHTML = state.sleep.length ? state.sleep.map(s => `
+      sEl.innerHTML = mSleep.length ? mSleep.map(s => `
         <div class="item">
           <div class="item-main">
             <div class="item-title"><b>${s.hours} ч</b> — ${esc(s.quality)}</div>
@@ -417,24 +880,23 @@
           </div>
           <button class="del" onclick="delItem('sleep', ${s.id})">×</button>
         </div>
-      `).join('') : '<div class="empty">Записей сна пока нет</div>';
+      `).join('') : '<div class="empty">Записей сна за этот месяц нет</div>';
 
-      // Замеры
       const mEl = document.getElementById('met-list');
-      mEl.innerHTML = state.metrics.length ? state.metrics.map(m => `
+      mEl.innerHTML = mMet.length ? mMet.map(m => `
         <div class="item">
           <div class="item-main">
-            <div class="item-title">${esc(m.name)}: <b>${m.value} ${esc(m.unit)}</b></div>
+            <div class="item-title">${esc(m.name)}: <b>${hideNumbers ? '•••' : m.value + ' ' + esc(m.unit)}</b></div>
             <div class="item-sub">${esc(m.date)}</div>
           </div>
           <button class="del" onclick="delItem('metrics', ${m.id})">×</button>
         </div>
-      `).join('') : '<div class="empty">Замеров пока нет</div>';
+      `).join('') : '<div class="empty">Замеров за этот месяц нет</div>';
     }
 
     DB.load(saved => {
       if (saved) {
-        state = Object.assign({ tasks: [], finances: [], sleep: [], metrics: [] }, saved);
+        state = Object.assign({ tasks: [], finances: [], sleep: [], metrics: [], budgetLimit: 50000 }, saved);
       }
       render();
     });
