@@ -1,222 +1,218 @@
 let tasksMode = 'day'; // 'day' | 'habits' | 'matrix'
-let expandedTaskId = null;
-let quickDraft = { quadrant: 4, period: 'day' };
+let matrixTagFilter = 'all';
+
+let tmSelectedTags = [];
+let tmTimeMode = 'all_day'; // 'all_day' | 'time'
 
 const QUADRANTS = {
-  1: { short: 'Срочно', label: 'Срочно и важно', hint: 'Сделать сейчас', color: 'danger' },
-  2: { short: 'Важно', label: 'Важно, не срочно', hint: 'Запланировать', color: 'amber' },
-  3: { short: 'Мелкое', label: 'Срочно, мелкое', hint: 'Быстро закрыть', color: 'blue' },
-  4: { short: 'Обычная', label: 'Обычные / Потом', hint: 'Если есть время', color: 'muted' }
+  1: { label: 'Срочно и важно',    hint: 'Теги: Важное + Срочно', preset: ['important', 'urgent'] },
+  2: { label: 'Важно, не срочно',  hint: 'Тег: Важное',           preset: ['important'] },
+  3: { label: 'Срочно, мелкое',    hint: 'Тег: Срочно',           preset: ['urgent'] },
+  4: { label: 'Обычные / Прочие',  hint: 'Без Важное и Срочно',   preset: [] }
 };
+
+const TRASH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+
+function updateFloatingTaskBtn() {
+  const wrap = document.getElementById('fab-task-wrap');
+  if (!wrap) return;
+  const show = (currentTab === 'tasks') && (tasksMode === 'day' || tasksMode === 'matrix');
+  wrap.classList.toggle('visible', show);
+}
 
 function setTasksMode(mode) {
   tasksMode = mode;
   ['day', 'habits', 'matrix'].forEach(m => {
-    document.getElementById('tm-' + m).classList.toggle('active', m === mode);
-    document.getElementById('tasks-panel-' + m).style.display = (m === mode) ? 'block' : 'none';
+    const btn = document.getElementById('tm-' + m);
+    const panel = document.getElementById('tasks-panel-' + m);
+    if (btn) btn.classList.toggle('active', m === mode);
+    if (panel) panel.style.display = (m === mode) ? 'block' : 'none';
   });
+  updateFloatingTaskBtn();
   renderTasksSection();
 }
 
-/* --- Умный парсер текста (даты, вечер, #тег) --- */
-function parseSmartTask(rawText, defaults) {
-  let text = String(rawText || '').trim();
-  let quadrant = defaults.quadrant || 4;
-  let period = defaults.period || 'day';
-  let date = defaults.date || selectedDate;
-  let tag = defaults.tag || '';
-
-  const tagMatch = text.match(/(?:^|\s)#([а-яА-ЯёЁa-zA-Z0-9_-]+)/);
-  if (tagMatch) {
-    tag = tagMatch[1];
-    text = text.replace(tagMatch[0], ' ');
-  }
-
-  if (/(?:^|\s)завтра(?=\s|$)/i.test(text)) {
-    date = shiftDateKey(todayStr(), 1);
-    text = text.replace(/(?:^|\s)завтра(?=\s|$)/i, ' ');
-  } else if (/(?:^|\s)сегодня(?=\s|$)/i.test(text)) {
-    date = todayStr();
-    text = text.replace(/(?:^|\s)сегодня(?=\s|$)/i, ' ');
-  }
-
-  if (/(?:^|\s)вечером(?=\s|$)/i.test(text)) {
-    period = 'evening';
-    text = text.replace(/(?:^|\s)вечером(?=\s|$)/i, ' ');
-  }
-
-  text = text.replace(/\s+/g, ' ').trim();
-  return { text, quadrant, period, date, tag };
+function setMatrixTagFilter(tagId) {
+  matrixTagFilter = tagId;
+  renderMatrix();
 }
 
-function setQuickQuadrant(q) {
-  quickDraft.quadrant = (quickDraft.quadrant === q) ? 4 : q;
-  updateQuickChips();
+/* --- Модальное окно создания задачи --- */
+function openTaskModal(opts) {
+  const o = opts || {};
+  const qm = document.getElementById('quick-modal');
+  if (qm) qm.classList.remove('open');
+  const dm = document.getElementById('date-tasks-modal');
+  if (dm) dm.classList.remove('open');
+
+  const dateVal = o.date || selectedDate || todayStr();
+  document.getElementById('tm-title').value = '';
+  document.getElementById('tm-date').value = dateVal;
+  document.getElementById('tm-time').value = '12:00';
+
+  tmTimeMode = 'all_day';
+  setTmTimeMode('all_day');
+
+  tmSelectedTags = Array.isArray(o.presetTags) ? o.presetTags.slice() : [];
+  renderTmTagPicker();
+
+  document.getElementById('task-modal').classList.add('open');
 }
 
-function toggleQuickPeriod() {
-  quickDraft.period = quickDraft.period === 'evening' ? 'day' : 'evening';
-  updateQuickChips();
-}
-
-function updateQuickChips() {
-  [1, 2, 3].forEach(q => {
-    const el = document.getElementById('chip-q' + q);
-    if (el) el.classList.toggle('active', quickDraft.quadrant === q);
-  });
-  const pEl = document.getElementById('chip-period');
-  if (pEl) {
-    pEl.classList.toggle('active', quickDraft.period === 'evening');
-    pEl.textContent = quickDraft.period === 'evening' ? '🌙 На вечер' : '☀️ Днём';
+function closeTaskModal() {
+  if (document.activeElement) {
+    try { document.activeElement.blur(); } catch (e) {}
   }
+  document.getElementById('task-modal').classList.remove('open');
 }
 
-function createTaskObj(parsed) {
-  return {
+function setTmDateQuick(delta) {
+  document.getElementById('tm-date').value = shiftDateKey(todayStr(), delta);
+}
+
+function setTmTimeMode(mode) {
+  tmTimeMode = mode;
+  document.getElementById('tmt-all').classList.toggle('active', mode === 'all_day');
+  document.getElementById('tmt-exact').classList.toggle('active', mode === 'time');
+  document.getElementById('tm-time-wrap').style.display = (mode === 'time') ? 'block' : 'none';
+}
+
+function toggleTmTag(tagId) {
+  if (tmSelectedTags.includes(tagId)) {
+    tmSelectedTags = tmSelectedTags.filter(x => x !== tagId);
+  } else {
+    tmSelectedTags.push(tagId);
+  }
+  renderTmTagPicker();
+}
+
+function renderTmTagPicker() {
+  const box = document.getElementById('tm-tags-picker');
+  if (!box) return;
+  box.innerHTML = TASK_TAGS.map(tag => {
+    const active = tmSelectedTags.includes(tag.id);
+    const style = active
+      ? `background:${tag.bg};border-color:${tag.color};color:${tag.color};`
+      : '';
+    return `
+      <button type="button" class="tag-pick ${active ? 'active' : ''}" style="${style}" onclick="toggleTmTag('${tag.id}')">
+        <span class="tag-dot" style="background:${tag.color}"></span>
+        <span>${esc(tag.label)}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function createTaskFromModal() {
+  const titleInp = document.getElementById('tm-title');
+  const text = titleInp.value.trim();
+  if (!text) {
+    showToast('Введите название задачи');
+    return;
+  }
+  const date = document.getElementById('tm-date').value || selectedDate || todayStr();
+  const timeValue = (tmTimeMode === 'time') ? (document.getElementById('tm-time').value || '') : '';
+
+  const task = {
     id: Date.now() + Math.floor(Math.random() * 1000),
-    date: parsed.date,
-    text: parsed.text,
+    date: date,
+    text: text,
     done: false,
-    quadrant: parsed.quadrant,
-    period: parsed.period,
-    tag: parsed.tag,
-    subtasks: [],
-    focusSec: 0
+    tags: tmSelectedTags.slice(),
+    timeMode: tmTimeMode,
+    timeValue: timeValue,
+    completedAt: '',
+    completedDate: ''
   };
-}
 
-function addQuickTask() {
-  const inp = document.getElementById('quick-task-input');
-  const parsed = parseSmartTask(inp.value, {
-    quadrant: quickDraft.quadrant,
-    period: quickDraft.period,
-    date: selectedDate
-  });
-  if (!parsed.text) return;
-
-  state.tasks.unshift(createTaskObj(parsed));
-  inp.value = '';
-  quickDraft = { quadrant: 4, period: 'day' };
-  updateQuickChips();
-  haptic('light');
+  state.tasks.unshift(task);
+  closeTaskModal();
+  haptic('success');
   saveAndRender();
-  showToast(parsed.date === selectedDate ? 'Задача добавлена' : 'Добавлено на ' + prettyDate(parsed.date));
-}
-
-function addTask() {
-  const inp = document.getElementById('task-text');
-  const qEl = document.getElementById('task-quadrant');
-  const pEl = document.getElementById('task-period');
-  const tEl = document.getElementById('task-tag');
-
-  const parsed = parseSmartTask(inp.value, {
-    quadrant: qEl ? Number(qEl.value) : 4,
-    period: pEl ? pEl.value : 'day',
-    tag: tEl ? tEl.value.trim().replace(/^#/, '') : '',
-    date: selectedDate
-  });
-  if (!parsed.text) return;
-
-  state.tasks.unshift(createTaskObj(parsed));
-  inp.value = '';
-  if (tEl) tEl.value = '';
-  if (qEl) qEl.value = '4';
-  if (pEl) pEl.value = 'day';
-  closeModal();
-  haptic('light');
-  saveAndRender();
-  showToast('Задача добавлена');
+  showToast('Данные сохранены — задача создана');
 }
 
 function openMatrixAdd(q) {
-  openQuickModal('task');
-  const qEl = document.getElementById('task-quadrant');
-  if (qEl) qEl.value = String(q);
+  const info = QUADRANTS[q] || QUADRANTS[4];
+  openTaskModal({ date: selectedDate, presetTags: info.preset });
 }
 
+/* --- Завершение задачи (крестик -> зачёркивание и время завершения) --- */
 function toggleTask(id) {
   const t = state.tasks.find(x => x.id === id);
   if (!t) return;
   t.done = !t.done;
-  haptic(t.done ? 'success' : 'light');
-  saveAndRender();
-}
-
-function toggleExpandTask(id) {
-  expandedTaskId = (expandedTaskId === id) ? null : id;
-  renderTasksSection();
-}
-
-function toggleTaskPeriod(id) {
-  const t = state.tasks.find(x => x.id === id);
-  if (!t) return;
-  t.period = (t.period === 'evening') ? 'day' : 'evening';
-  saveAndRender();
-}
-
-function moveTaskToDate(id, newDate) {
-  const t = state.tasks.find(x => x.id === id);
-  if (!t) return;
-  t.date = newDate;
-  saveAndRender();
-  showToast('Перенесено на ' + prettyDate(newDate));
-}
-
-function moveAllOverdueToday() {
-  const today = todayStr();
-  let count = 0;
-  state.tasks.forEach(t => {
-    if (!t.done && t.date < today) {
-      t.date = today;
-      count++;
-    }
-  });
-  if (count > 0) {
+  if (t.done) {
+    t.completedAt = nowTimeStr();
+    t.completedDate = todayStr();
     haptic('success');
     saveAndRender();
-    showToast('Перенесено задач: ' + count);
+    showToast('Задача завершена в ' + t.completedAt);
+  } else {
+    t.completedAt = '';
+    t.completedDate = '';
+    haptic('light');
+    saveAndRender();
+    showToast('Задача возвращена в список');
   }
 }
 
-function setTaskQuadrant(id, q) {
-  const t = state.tasks.find(x => x.id === id);
-  if (!t) return;
-  t.quadrant = q;
-  saveAndRender();
+/* --- Карточка задачи --- */
+function renderTagsBadges(tags) {
+  if (!Array.isArray(tags) || !tags.length) return '';
+  return tags.map(id => {
+    const tag = getTagById(id);
+    if (!tag) return '';
+    return `<span class="tag-pill" style="color:${tag.color};background:${tag.bg};border-color:${tag.color}33">${esc(tag.label)}</span>`;
+  }).join('');
 }
 
-/* --- Подзадачи (чек-листы) --- */
-function addSubtask(taskId) {
-  const inp = document.getElementById('sub-inp-' + taskId);
-  if (!inp) return;
-  const text = inp.value.trim();
-  if (!text) return;
-  const t = state.tasks.find(x => x.id === taskId);
-  if (!t) return;
-  if (!Array.isArray(t.subtasks)) t.subtasks = [];
-  t.subtasks.push({ id: Date.now(), text, done: false });
-  inp.value = '';
-  saveAndRender();
+function renderTaskCard(t, showDateBadge) {
+  const tags = Array.isArray(t.tags) ? t.tags : [];
+  const isImp = tags.includes('important');
+  const firstTag = isImp ? getTagById('important') : (tags.length ? getTagById(tags[0]) : null);
+  const accentColor = firstTag ? firstTag.color : 'var(--border-strong)';
+
+  const timeLabel = (t.timeMode === 'time' && t.timeValue) ? ('🕒 ' + esc(t.timeValue)) : 'Весь день';
+  const datePart = showDateBadge ? (' • ' + esc(prettyDate(t.date))) : '';
+
+  let bottomHtml = '';
+  if (t.done) {
+    const compTime = t.completedAt || 'ранее';
+    bottomHtml = `<div class="task-completed-note">Задача завершена в ${esc(compTime)}</div>`;
+  } else {
+    const tagsHtml = renderTagsBadges(tags);
+    bottomHtml = `
+      <div class="task-meta-line">${timeLabel}${datePart}</div>
+      ${tagsHtml ? `<div class="task-tags-row">${tagsHtml}</div>` : ''}
+    `;
+  }
+
+  return `
+    <div class="task-card ${t.done ? 'is-done' : ''}" style="border-left-color:${t.done ? 'var(--mint)' : accentColor}">
+      <div class="task-row">
+        <button class="cross-btn ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})" aria-label="Выполнить">✕</button>
+        <div class="item-main">
+          <div class="item-title ${t.done ? 'done' : ''}">${esc(t.text)}</div>
+          ${bottomHtml}
+        </div>
+        <button class="trash-btn" onclick="delItem('tasks', ${t.id})" aria-label="Удалить">${TRASH_SVG}</button>
+      </div>
+    </div>
+  `;
 }
 
-function toggleSubtask(taskId, subId) {
-  const t = state.tasks.find(x => x.id === taskId);
-  if (!t || !Array.isArray(t.subtasks)) return;
-  const s = t.subtasks.find(x => x.id === subId);
-  if (!s) return;
-  s.done = !s.done;
-  haptic('light');
-  saveAndRender();
+function sortTasksList(list) {
+  return list.slice().sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    const ta = (a.timeMode === 'time' && a.timeValue) ? a.timeValue : '99:99';
+    const tb = (b.timeMode === 'time' && b.timeValue) ? b.timeValue : '99:99';
+    return ta.localeCompare(tb);
+  });
 }
 
-function delSubtask(taskId, subId) {
-  const t = state.tasks.find(x => x.id === taskId);
-  if (!t || !Array.isArray(t.subtasks)) return;
-  t.subtasks = t.subtasks.filter(x => x.id !== subId);
-  saveAndRender();
-}
-
-/* --- Привычки и серии дней --- */
+/* --- Привычки --- */
 function isHabitScheduled(habit, dateKey) {
   if (habit.freq === 'weekdays') {
     const wd = parseDateKey(dateKey).getDay();
@@ -237,7 +233,7 @@ function getHabitStreak(habit) {
     if (logs[cursor]) {
       streak++;
     } else if (habit.freq === 'weekdays' && isWeekend) {
-      // выходной не ломает будничную серию
+      // выходной не прерывает будничную серию
     } else {
       break;
     }
@@ -250,7 +246,10 @@ function addHabit() {
   const inp = document.getElementById('habit-input');
   const freq = document.getElementById('habit-freq').value;
   const title = inp.value.trim();
-  if (!title) return;
+  if (!title) {
+    showToast('Введите название привычки');
+    return;
+  }
   state.habits.unshift({
     id: Date.now(),
     title,
@@ -258,9 +257,12 @@ function addHabit() {
     logs: {}
   });
   inp.value = '';
-  haptic('light');
+  if (document.activeElement) {
+    try { document.activeElement.blur(); } catch (e) {}
+  }
+  haptic('success');
   saveAndRender();
-  showToast('Привычка добавлена');
+  showToast('Данные сохранены — привычка добавлена');
 }
 
 function toggleHabitLog(id, dateKey) {
@@ -269,275 +271,78 @@ function toggleHabitLog(id, dateKey) {
   if (!h.logs) h.logs = {};
   if (h.logs[dateKey]) {
     delete h.logs[dateKey];
+    haptic('light');
+    saveAndRender();
+    showToast('Отметка привычки снята');
   } else {
     h.logs[dateKey] = true;
     haptic('success');
+    saveAndRender();
+    showToast('Привычка выполнена');
   }
-  saveAndRender();
 }
 
-/* --- Таймер фокуса (Помодоро + Секундомер) --- */
-let focusTimer = {
-  taskId: null,
-  mode: 'pomo25',
-  durationSec: 1500,
-  elapsedBeforePause: 0,
-  startedAt: null,
-  intervalId: null
-};
-
-function fmtFocusShort(sec) {
-  if (!sec || sec < 1) return '';
-  if (sec < 60) return sec + 'с';
-  const m = Math.round(sec / 60);
-  if (m < 60) return m + 'м';
-  const h = Math.floor(m / 60);
-  const rm = m % 60;
-  return rm ? (h + 'ч ' + rm + 'м') : (h + 'ч');
+/* --- Шторка задач выбранной даты (по нажатию в календаре) --- */
+function openDateTasksModal(dateKey) {
+  selectedDate = dateKey;
+  render();
+  renderDateTasksModal();
+  document.getElementById('date-tasks-modal').classList.add('open');
 }
 
-function fmtClock(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  const mm = String(Math.floor(s / 60)).padStart(2, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return mm + ':' + ss;
+function closeDateTasksModal() {
+  document.getElementById('date-tasks-modal').classList.remove('open');
 }
 
-function getTimerElapsed() {
-  const live = focusTimer.startedAt ? Math.floor((Date.now() - focusTimer.startedAt) / 1000) : 0;
-  return focusTimer.elapsedBeforePause + live;
-}
+function renderDateTasksModal() {
+  const titleEl = document.getElementById('date-modal-title');
+  const listEl = document.getElementById('date-modal-list');
+  if (!titleEl || !listEl) return;
 
-function openFocusTimer(taskId) {
-  focusTimer.taskId = taskId || null;
-  const task = state.tasks.find(x => x.id === taskId);
-  document.getElementById('focus-task-name').textContent = task ? task.text : 'Свободная сессия фокуса';
-  updateFocusUI();
-  document.getElementById('focus-modal').classList.add('open');
-}
-
-function closeFocusModal() {
-  document.getElementById('focus-modal').classList.remove('open');
-}
-
-function setFocusMode(mode) {
-  if (focusTimer.startedAt) toggleFocusRun();
-  focusTimer.mode = mode;
-  focusTimer.elapsedBeforePause = 0;
-  focusTimer.durationSec = mode === 'pomo25' ? 1500 : mode === 'pomo15' ? 900 : mode === 'break5' ? 300 : 0;
-  updateFocusUI();
-}
-
-function toggleFocusRun() {
-  if (focusTimer.startedAt) {
-    focusTimer.elapsedBeforePause = getTimerElapsed();
-    focusTimer.startedAt = null;
-    clearInterval(focusTimer.intervalId);
-    focusTimer.intervalId = null;
-  } else {
-    focusTimer.startedAt = Date.now();
-    focusTimer.intervalId = setInterval(tickFocus, 500);
-    haptic('light');
-  }
-  updateFocusUI();
-}
-
-function resetFocusTimer() {
-  if (focusTimer.intervalId) clearInterval(focusTimer.intervalId);
-  focusTimer.intervalId = null;
-  focusTimer.startedAt = null;
-  focusTimer.elapsedBeforePause = 0;
-  updateFocusUI();
-}
-
-function finishFocusSession() {
-  const elapsed = getTimerElapsed();
-  if (focusTimer.intervalId) clearInterval(focusTimer.intervalId);
-  focusTimer.intervalId = null;
-  focusTimer.startedAt = null;
-  focusTimer.elapsedBeforePause = 0;
-
-  if (focusTimer.taskId && focusTimer.mode !== 'break5' && elapsed >= 5) {
-    const t = state.tasks.find(x => x.id === focusTimer.taskId);
-    if (t) {
-      t.focusSec = (t.focusSec || 0) + elapsed;
-      haptic('success');
-      saveAndRender();
-      showToast('Записано в фокус: +' + fmtFocusShort(elapsed));
-    }
-  }
-  updateFocusUI();
-  closeFocusModal();
-}
-
-function tickFocus() {
-  const elapsed = getTimerElapsed();
-  if (focusTimer.mode !== 'stopwatch' && elapsed >= focusTimer.durationSec) {
-    finishFocusSession();
-    showToast(focusTimer.mode === 'break5' ? 'Перерыв окончен!' : 'Сессия фокуса завершена!');
-    return;
-  }
-  updateFocusUI();
-}
-
-function updateFocusUI() {
-  const elapsed = getTimerElapsed();
-  const display = focusTimer.mode === 'stopwatch'
-    ? fmtClock(elapsed)
-    : fmtClock(Math.max(0, focusTimer.durationSec - elapsed));
-
-  const dEl = document.getElementById('focus-display');
-  if (dEl) dEl.textContent = display;
-
-  const btn = document.getElementById('focus-start-btn');
-  if (btn) btn.textContent = focusTimer.startedAt ? 'Пауза' : (elapsed > 0 ? 'Продолжить' : 'Старт');
-
-  ['pomo25', 'pomo15', 'break5', 'stopwatch'].forEach(m => {
-    const el = document.getElementById('fm-' + m);
-    if (el) el.classList.toggle('active', focusTimer.mode === m);
+  titleEl.textContent = 'Задачи на ' + prettyDate(selectedDate);
+  const dayTasks = state.tasks.filter(t => t.date === selectedDate);
+  const sorted = dayTasks.slice().sort((a, b) => {
+    const aImp = (a.tags || []).includes('important') ? 0 : 1;
+    const bImp = (b.tags || []).includes('important') ? 0 : 1;
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    if (aImp !== bImp) return aImp - bImp;
+    const ta = (a.timeMode === 'time' && a.timeValue) ? a.timeValue : '99:99';
+    const tb = (b.timeMode === 'time' && b.timeValue) ? b.timeValue : '99:99';
+    return ta.localeCompare(tb);
   });
+
+  listEl.innerHTML = sorted.length
+    ? sorted.map(t => renderTaskCard(t, false)).join('')
+    : '<div class="empty">На эту дату задач пока нет</div>';
 }
 
-/* --- Отрисовка карточки задачи --- */
-function renderTaskCard(t) {
-  const q = t.quadrant || 4;
-  const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
-  const subDone = subs.filter(s => s.done).length;
-  const isExp = expandedTaskId === t.id;
-  const tomorrow = shiftDateKey(todayStr(), 1);
+/* --- Отрисовка раздела Задачи --- */
+function renderMatrix() {
+  const filterEl = document.getElementById('matrix-tag-filter');
+  if (filterEl) {
+    filterEl.innerHTML = `
+      <button class="chip ${matrixTagFilter === 'all' ? 'active' : ''}" onclick="setMatrixTagFilter('all')">Все теги</button>
+      ${TASK_TAGS.map(tag => {
+        const act = matrixTagFilter === tag.id;
+        const st = act ? `color:${tag.color};border-color:${tag.color};background:${tag.bg};` : '';
+        return `<button class="chip ${act ? 'active' : ''}" style="${st}" onclick="setMatrixTagFilter('${tag.id}')">
+          <span class="tag-dot" style="background:${tag.color}"></span> ${esc(tag.label)}
+        </button>`;
+      }).join('')}
+    `;
+  }
 
-  const metaParts = [];
-  if (t.tag) metaParts.push('<span class="t-tag">#' + esc(t.tag) + '</span>');
-  if (subs.length) metaParts.push('<span>✓ ' + subDone + '/' + subs.length + '</span>');
-  if (t.focusSec >= 5) metaParts.push('<span class="t-focus">⏱ ' + fmtFocusShort(t.focusSec) + '</span>');
-  if (t.date !== selectedDate) metaParts.push('<span>' + esc(prettyDate(t.date)) + '</span>');
-
-  return `
-    <div class="task-card q-${q} ${isExp ? 'expanded' : ''}">
-      <div class="task-row">
-        <button class="check p-${q} ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</button>
-        <div class="item-main" onclick="toggleExpandTask(${t.id})">
-          <div class="item-title ${t.done ? 'done' : ''}">${esc(t.text)}</div>
-          ${metaParts.length ? '<div class="task-meta">' + metaParts.join(' · ') + '</div>' : ''}
-        </div>
-        ${!t.done ? `<button class="play-btn" onclick="openFocusTimer(${t.id})" aria-label="Фокус">▶</button>` : ''}
-        <button class="del" onclick="delItem('tasks', ${t.id})">×</button>
-      </div>
-      ${isExp ? `
-        <div class="task-drawer">
-          <div class="sub-list">
-            ${subs.map(s => `
-              <div class="sub-item">
-                <button class="sub-check ${s.done ? 'checked' : ''}" onclick="toggleSubtask(${t.id}, ${s.id})">${s.done ? '✓' : ''}</button>
-                <span class="sub-text ${s.done ? 'done' : ''}">${esc(s.text)}</span>
-                <button class="sub-del" onclick="delSubtask(${t.id}, ${s.id})">×</button>
-              </div>
-            `).join('')}
-          </div>
-          <div class="sub-add">
-            <input id="sub-inp-${t.id}" type="text" placeholder="Добавить шаг (подзадачу)..." onkeydown="if(event.key==='Enter') addSubtask(${t.id})">
-            <button onclick="addSubtask(${t.id})">+</button>
-          </div>
-          <div class="drawer-actions">
-            <button class="pill-act" onclick="openFocusTimer(${t.id})">▶ Фокус</button>
-            <button class="pill-act" onclick="toggleTaskPeriod(${t.id})">${t.period === 'evening' ? '☀️ На день' : '🌙 На вечер'}</button>
-            <button class="pill-act" onclick="moveTaskToDate(${t.id}, '${tomorrow}')">→ Завтра</button>
-          </div>
-          <div class="drawer-q">
-            ${[1, 2, 3, 4].map(n => `
-              <button class="q-pill q-${n} ${q === n ? 'active' : ''}" onclick="setTaskQuadrant(${t.id}, ${n})">${QUADRANTS[n].short}</button>
-            `).join('')}
-          </div>
-        </div>
-      ` : ''}
-    </div>
-  `;
-}
-
-function renderTasksSection() {
-  updateQuickChips();
   const today = todayStr();
-
-  const overdue = state.tasks.filter(t => !t.done && t.date < today);
-  const ovEl = document.getElementById('tasks-overdue');
-  if (overdue.length) {
-    ovEl.style.display = 'block';
-    ovEl.innerHTML = `
-      <div class="overdue-head">
-        <span>Просрочено: ${overdue.length}</span>
-        <button onclick="moveAllOverdueToday()">Перенести на сегодня</button>
-      </div>
-      ${overdue.map(renderTaskCard).join('')}
-    `;
-  } else {
-    ovEl.style.display = 'none';
-    ovEl.innerHTML = '';
+  let pool = state.tasks.filter(t => !t.done || t.completedDate === today || t.date === selectedDate);
+  if (matrixTagFilter !== 'all') {
+    pool = pool.filter(t => Array.isArray(t.tags) && t.tags.includes(matrixTagFilter));
   }
 
-  const dayAll = state.tasks
-    .filter(t => t.date === selectedDate)
-    .sort((a, b) => (a.quadrant || 4) - (b.quadrant || 4));
+  const gridEl = document.getElementById('matrix-grid');
+  if (!gridEl) return;
 
-  const dayActive = dayAll.filter(t => !t.done && t.period !== 'evening');
-  const eveActive = dayAll.filter(t => !t.done && t.period === 'evening');
-  const doneList = dayAll.filter(t => t.done);
-
-  document.getElementById('tasks-day-list').innerHTML = dayActive.length
-    ? dayActive.map(renderTaskCard).join('')
-    : '<div class="empty">На день задач нет — добавьте выше</div>';
-
-  const eveWrap = document.getElementById('tasks-evening-wrap');
-  if (eveActive.length) {
-    eveWrap.style.display = 'block';
-    document.getElementById('tasks-evening-list').innerHTML = eveActive.map(renderTaskCard).join('');
-  } else {
-    eveWrap.style.display = 'none';
-  }
-
-  const doneWrap = document.getElementById('tasks-done-wrap');
-  if (doneList.length) {
-    doneWrap.style.display = 'block';
-    document.getElementById('tasks-done-title').textContent = 'Выполнено (' + doneList.length + ')';
-    document.getElementById('tasks-done-list').innerHTML = doneList.map(renderTaskCard).join('');
-  } else {
-    doneWrap.style.display = 'none';
-  }
-
-  const last7 = getLastNDays(7);
-  const habEl = document.getElementById('habits-list');
-  habEl.innerHTML = state.habits.length ? state.habits.map(h => {
-    const streak = getHabitStreak(h);
-    const doneSel = !!(h.logs && h.logs[selectedDate]);
-    return `
-      <div class="habit-card">
-        <div class="habit-top">
-          <button class="check ${doneSel ? 'checked' : ''}" onclick="toggleHabitLog(${h.id}, '${selectedDate}')">${doneSel ? '✓' : ''}</button>
-          <div class="item-main">
-            <div class="item-title ${doneSel ? 'done' : ''}">${esc(h.title)}</div>
-            <div class="item-sub">${h.freq === 'weekdays' ? 'По будням' : 'Каждый день'}</div>
-          </div>
-          <span class="streak-pill ${streak > 0 ? 'hot' : ''}">🔥 ${streak}</span>
-          <button class="del" onclick="delItem('habits', ${h.id})">×</button>
-        </div>
-        <div class="habit-days">
-          ${last7.map(k => {
-            const d = parseDateKey(k);
-            const ok = !!(h.logs && h.logs[k]);
-            return `
-              <button class="h-dot ${ok ? 'ok' : ''} ${k === selectedDate ? 'sel' : ''}" onclick="toggleHabitLog(${h.id}, '${k}')">
-                <span>${WEEKDAYS[d.getDay()]}</span>
-                <b>${d.getDate()}</b>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  }).join('') : '<div class="empty">Привычек пока нет. Добавьте регулярное действие выше — например, «Зарядка» или «2л воды».</div>';
-
-  const activeAll = state.tasks.filter(t => !t.done);
-  document.getElementById('matrix-grid').innerHTML = [1, 2, 3, 4].map(q => {
-    const list = activeAll.filter(t => (t.quadrant || 4) === q);
+  gridEl.innerHTML = [1, 2, 3, 4].map(q => {
+    const list = sortTasksList(pool.filter(t => getTaskQuadrant(t) === q));
     const info = QUADRANTS[q];
     return `
       <div class="mx-box q-${q}">
@@ -549,14 +354,110 @@ function renderTasksSection() {
           <button class="mx-add" onclick="openMatrixAdd(${q})">+</button>
         </div>
         <div class="mx-list">
-          ${list.length ? list.map(t => `
-            <div class="mx-item">
-              <button class="sub-check p-${q}" onclick="toggleTask(${t.id})"></button>
-              <span class="mx-text" onclick="setTasksMode('day'); selectDate('${t.date}'); toggleExpandTask(${t.id})">${esc(t.text)}</span>
-            </div>
-          `).join('') : '<div class="mx-empty">Пусто</div>'}
+          ${list.length ? list.map(t => {
+            const tagsHtml = renderTagsBadges(t.tags);
+            const timeLabel = (t.timeMode === 'time' && t.timeValue) ? ('🕒 ' + esc(t.timeValue)) : 'Весь день';
+            return `
+              <div class="mx-item">
+                <button class="cross-btn sm ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})">✕</button>
+                <div class="item-main">
+                  <div class="mx-text ${t.done ? 'done' : ''}">${esc(t.text)}</div>
+                  ${t.done
+                    ? `<div class="task-completed-note" style="margin-top:3px">Задача завершена в ${esc(t.completedAt || 'ранее')}</div>`
+                    : `<div class="task-meta-line">${timeLabel} • ${esc(prettyDate(t.date))}</div>
+                       ${tagsHtml ? `<div class="task-tags-row">${tagsHtml}</div>` : ''}`
+                  }
+                </div>
+                <button class="trash-btn" onclick="delItem('tasks', ${t.id})" aria-label="Удалить">${TRASH_SVG}</button>
+              </div>
+            `;
+          }).join('') : '<div class="mx-empty">Пусто</div>'}
         </div>
       </div>
     `;
   }).join('');
+}
+
+function renderTasksSection() {
+  const today = todayStr();
+
+  // 1. Вкладка ДЕНЬ: сверху важные (независимо от даты), ниже ежедневные на выбранный день
+  const importantTasks = sortTasksList(
+    state.tasks.filter(t => {
+      const isImp = Array.isArray(t.tags) && t.tags.includes('important');
+      if (!isImp) return false;
+      return !t.done || t.date === selectedDate || t.completedDate === today;
+    })
+  );
+
+  const dailyTasks = sortTasksList(
+    state.tasks.filter(t => {
+      const isImp = Array.isArray(t.tags) && t.tags.includes('important');
+      return !isImp && t.date === selectedDate;
+    })
+  );
+
+  const impWrap = document.getElementById('tasks-important-wrap');
+  const impList = document.getElementById('tasks-important-list');
+  if (impWrap && impList) {
+    if (importantTasks.length) {
+      impWrap.style.display = 'block';
+      impList.innerHTML = importantTasks.map(t => renderTaskCard(t, t.date !== selectedDate)).join('');
+    } else {
+      impWrap.style.display = 'none';
+      impList.innerHTML = '';
+    }
+  }
+
+  const dayTitle = document.getElementById('tasks-day-title');
+  if (dayTitle) {
+    dayTitle.textContent = (selectedDate === today)
+      ? 'Задачи на сегодня'
+      : ('Задачи на ' + prettyDate(selectedDate));
+  }
+
+  const dayList = document.getElementById('tasks-day-list');
+  if (dayList) {
+    dayList.innerHTML = dailyTasks.length
+      ? dailyTasks.map(t => renderTaskCard(t, false)).join('')
+      : '<div class="empty">Обычных задач на этот день нет — нажмите «Создать задачу» внизу</div>';
+  }
+
+  // 2. Вкладка ПРИВЫЧКИ
+  const last7 = getLastNDays(7);
+  const habEl = document.getElementById('habits-list');
+  if (habEl) {
+    habEl.innerHTML = state.habits.length ? state.habits.map(h => {
+      const streak = getHabitStreak(h);
+      const doneSel = !!(h.logs && h.logs[selectedDate]);
+      return `
+        <div class="habit-card">
+          <div class="habit-top">
+            <button class="check ${doneSel ? 'checked' : ''}" onclick="toggleHabitLog(${h.id}, '${selectedDate}')">${doneSel ? '✓' : ''}</button>
+            <div class="item-main">
+              <div class="item-title ${doneSel ? 'done' : ''}">${esc(h.title)}</div>
+              <div class="item-sub">${h.freq === 'weekdays' ? 'По будням' : 'Каждый день'}</div>
+            </div>
+            <span class="streak-pill ${streak > 0 ? 'hot' : ''}">🔥 ${streak}</span>
+            <button class="trash-btn" onclick="delItem('habits', ${h.id})" aria-label="Удалить">${TRASH_SVG}</button>
+          </div>
+          <div class="habit-days">
+            ${last7.map(k => {
+              const d = parseDateKey(k);
+              const ok = !!(h.logs && h.logs[k]);
+              return `
+                <button class="h-dot ${ok ? 'ok' : ''} ${k === selectedDate ? 'sel' : ''}" onclick="toggleHabitLog(${h.id}, '${k}')">
+                  <span>${WEEKDAYS[d.getDay()]}</span>
+                  <b>${d.getDate()}</b>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }).join('') : '<div class="empty">Привычек пока нет. Добавьте регулярное действие выше — например, «Зарядка» или «2л воды».</div>';
+  }
+
+  // 3. Вкладка МАТРИЦА
+  renderMatrix();
 }
