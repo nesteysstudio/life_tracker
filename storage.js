@@ -1,4 +1,4 @@
-const APP_VERSION = '0.2';
+const APP_VERSION = '0.1';
 const DEV_USERNAME = 'danyagalitsky';
 const STORAGE_KEY = 'life_tracker_data_v1';
 
@@ -46,7 +46,7 @@ const DEFAULT_WALLETS = [
 ];
 
 const MODULES_CATALOG = [
-  { id: 'finance',    title: 'Финансы',      subtitle: 'Доходы, расходы и бюджет от дохода', color: 'amber',  ready: true,  planned: [] },
+  { id: 'finance',    title: 'Финансы',      subtitle: 'Доходы, расходы, долги и бюджет',    color: 'amber',  ready: true,  planned: [] },
   { id: 'auto',       title: 'Авто',         subtitle: 'Гараж, топливо, ТО и пробег',       color: 'purple', ready: true,  planned: [] },
   { id: 'sleep',      title: 'Сон',          subtitle: 'Режим, качество и норма по возрасту', color: 'blue',   ready: true,  planned: [] },
   { id: 'metrics',    title: 'Замеры',       subtitle: 'Вес, вода, сахар и свои метрики',     color: 'mint',   ready: true,  planned: [] },
@@ -85,6 +85,7 @@ let state = {
   finances: [],
   finGoals: [],
   finRecurring: [],
+  finDebts: [],
   sleep: [],
   metrics: [],
   settings: Object.assign({}, DEFAULT_SETTINGS)
