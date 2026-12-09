@@ -1,8 +1,10 @@
 function applyTheme(theme) {
   const t = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', t);
-  document.getElementById('th-dark').classList.toggle('active', t === 'dark');
-  document.getElementById('th-light').classList.toggle('active', t === 'light');
+  const dBtn = document.getElementById('th-dark');
+  const lBtn = document.getElementById('th-light');
+  if (dBtn) dBtn.classList.toggle('active', t === 'dark');
+  if (lBtn) lBtn.classList.toggle('active', t === 'light');
   if (tg) {
     const hex = t === 'light' ? '#f2f4f8' : '#0c0e14';
     try {
@@ -15,15 +17,16 @@ function applyTheme(theme) {
 function setTheme(theme) {
   state.settings.theme = theme;
   applyTheme(theme);
-  DB.save(state);
-  showToast(theme === 'light' ? 'Светлая тема' : 'Тёмная тема');
+  saveAndRender();
+  showToast(theme === 'light' ? 'Светлая тема сохранена' : 'Тёмная тема сохранена');
 }
 
 function togglePrivacy() {
   state.settings.hideNumbers = !state.settings.hideNumbers;
-  document.getElementById('sw-privacy').classList.toggle('on', state.settings.hideNumbers);
-  DB.save(state);
-  render();
+  const sw = document.getElementById('sw-privacy');
+  if (sw) sw.classList.toggle('on', state.settings.hideNumbers);
+  saveAndRender();
+  showToast(state.settings.hideNumbers ? 'Суммы скрыты' : 'Суммы показаны');
 }
 
 function selectDate(key) {
@@ -32,9 +35,11 @@ function selectDate(key) {
 }
 
 function switchTab(tab, sub) {
+  currentTab = tab;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('view-' + tab).classList.add('active');
+  const target = document.getElementById('view-' + tab);
+  if (target) target.classList.add('active');
   const navBtn = document.querySelector('.nav-btn[data-tab="' + tab + '"]');
   if (navBtn) navBtn.classList.add('active');
 
@@ -42,23 +47,37 @@ function switchTab(tab, sub) {
   if (tab === 'finance' && sub) setFinFilter(sub);
   if (tab === 'body' && sub) setBodySub(sub);
   if (tab === 'settings') fillSettingsForm();
+
+  if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
+  render();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function openQuickModal(type) {
-  setFormType(type || 'task');
-  document.getElementById('modal-date-lbl').textContent = 'Дата: ' + prettyDate(selectedDate);
+  if (type === 'task') {
+    openTaskModal({ date: selectedDate });
+    return;
+  }
+  setFormType(type || 'finance');
+  const lbl = document.getElementById('modal-date-lbl');
+  if (lbl) lbl.textContent = 'Дата: ' + prettyDate(selectedDate);
   document.getElementById('quick-modal').classList.add('open');
 }
 
 function closeModal() {
-  document.getElementById('quick-modal').classList.remove('open');
+  if (document.activeElement) {
+    try { document.activeElement.blur(); } catch (e) {}
+  }
+  const qm = document.getElementById('quick-modal');
+  if (qm) qm.classList.remove('open');
 }
 
 function setFormType(type) {
-  ['task', 'finance', 'sleep', 'metric'].forEach(t => {
-    document.getElementById('form-' + t).style.display = (t === type) ? 'block' : 'none';
-    document.getElementById('seg-' + t).classList.toggle('active', t === type);
+  ['finance', 'sleep', 'metric'].forEach(t => {
+    const f = document.getElementById('form-' + t);
+    const s = document.getElementById('seg-' + t);
+    if (f) f.style.display = (t === type) ? 'block' : 'none';
+    if (s) s.classList.toggle('active', t === type);
   });
 }
 
@@ -79,6 +98,9 @@ function fillSettingsForm() {
 }
 
 function saveSettings() {
+  if (document.activeElement) {
+    try { document.activeElement.blur(); } catch (e) {}
+  }
   state.settings.name = document.getElementById('set-name').value.trim();
   state.settings.gender = document.getElementById('set-gender').value;
 
@@ -91,8 +113,15 @@ function saveSettings() {
   state.settings.weight = (weight > 0 && weight < 400) ? weight : '';
 
   fillSettingsForm();
+  haptic('success');
   saveAndRender();
-  showToast('Настройки сохранены');
+  showToast('Данные сохранены');
+
+  const btn = document.getElementById('btn-save-settings');
+  if (btn) {
+    btn.textContent = '✓ Данные сохранены';
+    setTimeout(() => { btn.textContent = 'Сохранить настройки'; }, 1800);
+  }
 }
 
 function copyBackup() {
@@ -120,6 +149,7 @@ function restoreBackup() {
     state = Object.assign({
       tasks: [], habits: [], finances: [], sleep: [], metrics: []
     }, parsed);
+    state.tasks = (state.tasks || []).map(migrateTask);
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     applyTheme(state.settings.theme);
     document.getElementById('backup-input').value = '';
@@ -167,7 +197,44 @@ function calcDayScore(dateKey) {
   return Math.round(parts.reduce((a, b) => a + b, 0) / parts.length);
 }
 
-function render() {
+/* --- Цвета 3 кружочков календаря по тегам задач дня --- */
+function getCalendarDotColors(dateKey) {
+  const dayTasks = state.tasks.filter(t => t.date === dateKey);
+  if (!dayTasks.length) return [null, null, null];
+
+  const uniqueTags = [];
+  let hasUntagged = false;
+
+  dayTasks.forEach(t => {
+    const tags = Array.isArray(t.tags) ? t.tags : [];
+    if (!tags.length) hasUntagged = true;
+    tags.forEach(id => {
+      if (!uniqueTags.includes(id)) uniqueTags.push(id);
+    });
+  });
+
+  const colors = [];
+  // Если есть задача с тегом «Важное» — первый круг ВСЕГДА красный
+  if (uniqueTags.includes('important')) {
+    const imp = getTagById('important');
+    colors.push(imp ? imp.color : '#ef4444');
+  }
+
+  uniqueTags.forEach(id => {
+    if (id === 'important' || colors.length >= 3) return;
+    const tag = getTagById(id);
+    if (tag) colors.push(tag.color);
+  });
+
+  if (hasUntagged && colors.length < 3) {
+    colors.push('var(--text-soft)');
+  }
+
+  while (colors.length < 3) colors.push(null);
+  return colors.slice(0, 3);
+}
+
+function renderDashboard() {
   const h = new Date().getHours();
   const greet = h < 6 ? 'Доброй ночи,' : h < 12 ? 'Доброе утро,' : h < 18 ? 'Добрый день,' : 'Добрый вечер,';
   document.getElementById('greet-time').textContent = greet;
@@ -181,26 +248,23 @@ function render() {
   document.getElementById('day-date').textContent = prettyDate(selectedDate);
   document.getElementById('btn-back-today').style.display = selectedDate === today ? 'none' : 'inline-block';
 
+  // Календарик 6 дней: 3 кружка по цветам тегов, клик открывает меню задач на дату
   const stripDays = getLastNDays(6);
   document.getElementById('cal-strip').innerHTML = stripDays.map(key => {
     const d = parseDateKey(key);
-    const hasTask = state.tasks.some(t => t.date === key && t.done) ||
-                    state.habits.some(hb => hb.logs && hb.logs[key]);
-    const hasFin = state.finances.some(f => f.date === key);
-    const hasSleep = state.sleep.some(s => s.date === key);
+    const dotColors = getCalendarDotColors(key);
     return `
-      <button class="cal-day ${key === selectedDate ? 'active' : ''}" onclick="selectDate('${key}')">
+      <button class="cal-day ${key === selectedDate ? 'active' : ''}" onclick="openDateTasksModal('${key}')">
         <span class="cal-wd">${WEEKDAYS[d.getDay()]}</span>
         <span class="cal-num">${d.getDate()}</span>
         <span class="cal-dots">
-          <span class="dot ${hasTask ? 'mint' : ''}"></span>
-          <span class="dot ${hasFin ? 'amber' : ''}"></span>
-          <span class="dot ${hasSleep ? 'blue' : ''}"></span>
+          ${dotColors.map(c => `<span class="dot" ${c ? `style="background:${c}"` : ''}></span>`).join('')}
         </span>
       </button>
     `;
   }).join('');
 
+  // Прогресс дня
   const dayScore = calcDayScore(selectedDate);
   const last7 = getLastNDays(7);
   const avg7Score = Math.round(last7.reduce((acc, k) => acc + calcDayScore(k), 0) / 7);
@@ -210,22 +274,50 @@ function render() {
   document.getElementById('prog-done').textContent = dayScore + '%';
   document.getElementById('prog-avg').textContent = avg7Score + '%';
 
+  // Привычки на главном экране (после прогресса)
+  const schedH = state.habits.filter(hb => isHabitScheduled(hb, selectedDate));
+  const doneH = schedH.filter(hb => hb.logs && hb.logs[selectedDate]).length;
+  const homeHabList = document.getElementById('home-habits-list');
+  const homeHabCount = document.getElementById('home-habits-count');
+  if (homeHabCount) {
+    homeHabCount.textContent = schedH.length ? (doneH + ' / ' + schedH.length) : '';
+  }
+  if (homeHabList) {
+    if (schedH.length) {
+      homeHabList.innerHTML = schedH.map(hb => {
+        const done = !!(hb.logs && hb.logs[selectedDate]);
+        const streak = getHabitStreak(hb);
+        return `
+          <div class="home-hab-row" onclick="toggleHabitLog(${hb.id}, '${selectedDate}')">
+            <span class="check ${done ? 'checked' : ''}">${done ? '✓' : ''}</span>
+            <span class="home-hab-title ${done ? 'done' : ''}">${esc(hb.title)}</span>
+            <span class="streak-pill ${streak > 0 ? 'hot' : ''}">🔥 ${streak}</span>
+          </div>
+        `;
+      }).join('');
+    } else {
+      homeHabList.innerHTML = `
+        <div class="home-hab-empty">
+          <span>Привычек на этот день нет</span>
+          <button onclick="switchTab('tasks', 'habits')">+ Добавить</button>
+        </div>
+      `;
+    }
+  }
+
   // Плитка: Задачи
   const dTasks = state.tasks.filter(t => t.date === selectedDate);
   const dDone = dTasks.filter(t => t.done).length;
   const tPct = dTasks.length ? Math.round((dDone / dTasks.length) * 100) : 0;
-  const focusTotal = dTasks.reduce((a, t) => a + (t.focusSec || 0), 0);
-  const schedH = state.habits.filter(hb => isHabitScheduled(hb, selectedDate));
-  const doneH = schedH.filter(hb => hb.logs && hb.logs[selectedDate]).length;
+  const impActive = state.tasks.filter(t => !t.done && Array.isArray(t.tags) && t.tags.includes('important')).length;
 
   document.getElementById('num-tasks').textContent = dDone;
   document.getElementById('pct-tasks').textContent = tPct + '%';
   document.getElementById('bar-tasks').style.width = tPct + '%';
   document.getElementById('of-tasks').textContent = 'из ' + dTasks.length + ' задач';
-  const taskFoot = [];
-  if (schedH.length) taskFoot.push('привычки ' + doneH + '/' + schedH.length);
-  if (focusTotal >= 5) taskFoot.push('фокус ' + fmtFocusShort(focusTotal));
-  document.getElementById('foot-tasks').textContent = taskFoot.length ? taskFoot.join(' • ') : 'нажмите для плана';
+  document.getElementById('foot-tasks').textContent = impActive
+    ? ('важных активных: ' + impActive)
+    : ('привычки ' + doneH + '/' + schedH.length);
 
   // Плитка: Расходы
   const monthKey = selectedDate.slice(0, 7);
@@ -241,7 +333,7 @@ function render() {
   document.getElementById('of-fin').textContent = 'за выбранный день';
   document.getElementById('foot-fin').textContent = 'месяц: ' + fmtMoney(mSpent);
 
-  // Плитка: Сон (по норме здорового сна для возраста)
+  // Плитка: Сон
   const dSleep = state.sleep.find(s => s.date === selectedDate);
   const sleepNorm = getHealthySleepNorm(state.settings.age);
   const sHours = dSleep ? dSleep.hours : 0;
@@ -290,10 +382,19 @@ function render() {
     document.getElementById('of-metric').textContent = 'ручной ввод';
   }
   document.getElementById('foot-metric').textContent = 'всего записей: ' + state.metrics.length;
+}
 
-  renderTasksSection();
-  renderFinanceList();
-  renderBodyLists();
+function render() {
+  try { renderDashboard(); } catch (e) { console.error(e); }
+  try { if (typeof renderTasksSection === 'function') renderTasksSection(); } catch (e) { console.error(e); }
+  try { if (typeof renderFinanceList === 'function') renderFinanceList(); } catch (e) { console.error(e); }
+  try { if (typeof renderBodyLists === 'function') renderBodyLists(); } catch (e) { console.error(e); }
+  try {
+    const dm = document.getElementById('date-tasks-modal');
+    if (dm && dm.classList.contains('open') && typeof renderDateTasksModal === 'function') {
+      renderDateTasksModal();
+    }
+  } catch (e) { console.error(e); }
 }
 
 document.getElementById('app-version').textContent = 'v' + APP_VERSION;
@@ -304,8 +405,10 @@ DB.load(saved => {
     state = Object.assign({
       tasks: [], habits: [], finances: [], sleep: [], metrics: []
     }, saved);
+    state.tasks = (state.tasks || []).map(migrateTask);
     state.settings = Object.assign({}, DEFAULT_SETTINGS, saved.settings || {});
   }
   applyTheme(state.settings.theme);
+  updateFloatingTaskBtn();
   render();
 });
