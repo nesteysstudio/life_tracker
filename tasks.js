@@ -1,6 +1,7 @@
 let tasksMode = 'day'; // 'day' | 'habits' | 'matrix'
 let matrixTagFilter = 'all';
 
+let editingTaskId = null;
 let tmSelectedTags = [];
 let tmTimeMode = 'all_day'; // 'all_day' | 'time'
 
@@ -11,6 +12,7 @@ const QUADRANTS = {
   4: { label: 'Обычные / Прочие',  hint: 'Без Важное и Срочно',   preset: [] }
 };
 
+const EDIT_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 const TRASH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
 
 function updateFloatingTaskBtn() {
@@ -37,15 +39,19 @@ function setMatrixTagFilter(tagId) {
   renderMatrix();
 }
 
-/* --- Модальное окно создания задачи --- */
+/* --- Модальное окно создания / редактирования задачи --- */
 function openTaskModal(opts) {
   const o = opts || {};
+  editingTaskId = null;
+
   const qm = document.getElementById('quick-modal');
   if (qm) qm.classList.remove('open');
   const dm = document.getElementById('date-tasks-modal');
   if (dm) dm.classList.remove('open');
 
   const dateVal = o.date || selectedDate || todayStr();
+  document.getElementById('tm-modal-title').textContent = 'Новая задача';
+  document.getElementById('tm-submit-btn').textContent = 'Создать задачу';
   document.getElementById('tm-title').value = '';
   document.getElementById('tm-date').value = dateVal;
   document.getElementById('tm-time').value = '12:00';
@@ -59,7 +65,34 @@ function openTaskModal(opts) {
   document.getElementById('task-modal').classList.add('open');
 }
 
+function openEditTaskModal(id) {
+  const t = state.tasks.find(x => x.id === id);
+  if (!t) return;
+
+  editingTaskId = id;
+
+  const qm = document.getElementById('quick-modal');
+  if (qm) qm.classList.remove('open');
+  const dm = document.getElementById('date-tasks-modal');
+  if (dm) dm.classList.remove('open');
+
+  document.getElementById('tm-modal-title').textContent = 'Редактировать задачу';
+  document.getElementById('tm-submit-btn').textContent = 'Сохранить изменения';
+  document.getElementById('tm-title').value = t.text || '';
+  document.getElementById('tm-date').value = t.date || selectedDate || todayStr();
+  document.getElementById('tm-time').value = t.timeValue || '12:00';
+
+  tmTimeMode = (t.timeMode === 'time') ? 'time' : 'all_day';
+  setTmTimeMode(tmTimeMode);
+
+  tmSelectedTags = Array.isArray(t.tags) ? t.tags.slice() : [];
+  renderTmTagPicker();
+
+  document.getElementById('task-modal').classList.add('open');
+}
+
 function closeTaskModal() {
+  editingTaskId = null;
   if (document.activeElement) {
     try { document.activeElement.blur(); } catch (e) {}
   }
@@ -103,7 +136,7 @@ function renderTmTagPicker() {
   }).join('');
 }
 
-function createTaskFromModal() {
+function saveTaskFromModal() {
   const titleInp = document.getElementById('tm-title');
   const text = titleInp.value.trim();
   if (!text) {
@@ -112,6 +145,22 @@ function createTaskFromModal() {
   }
   const date = document.getElementById('tm-date').value || selectedDate || todayStr();
   const timeValue = (tmTimeMode === 'time') ? (document.getElementById('tm-time').value || '') : '';
+
+  if (editingTaskId !== null) {
+    const t = state.tasks.find(x => x.id === editingTaskId);
+    if (t) {
+      t.text = text;
+      t.date = date;
+      t.tags = tmSelectedTags.slice();
+      t.timeMode = tmTimeMode;
+      t.timeValue = timeValue;
+    }
+    closeTaskModal();
+    haptic('success');
+    saveAndRender();
+    showToast('Данные сохранены — задача обновлена');
+    return;
+  }
 
   const task = {
     id: Date.now() + Math.floor(Math.random() * 1000),
@@ -192,11 +241,14 @@ function renderTaskCard(t, showDateBadge) {
     <div class="task-card ${t.done ? 'is-done' : ''}" style="border-left-color:${t.done ? 'var(--mint)' : accentColor}">
       <div class="task-row">
         <button class="cross-btn ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})" aria-label="Выполнить">✕</button>
-        <div class="item-main">
+        <div class="item-main" style="cursor:pointer" onclick="openEditTaskModal(${t.id})">
           <div class="item-title ${t.done ? 'done' : ''}">${esc(t.text)}</div>
           ${bottomHtml}
         </div>
-        <button class="trash-btn" onclick="delItem('tasks', ${t.id})" aria-label="Удалить">${TRASH_SVG}</button>
+        <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
+          <button class="trash-btn" onclick="openEditTaskModal(${t.id})" aria-label="Редактировать">${EDIT_SVG}</button>
+          <button class="trash-btn" onclick="delItem('tasks', ${t.id})" aria-label="Удалить">${TRASH_SVG}</button>
+        </div>
       </div>
     </div>
   `;
@@ -360,7 +412,7 @@ function renderMatrix() {
             return `
               <div class="mx-item">
                 <button class="cross-btn sm ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})">✕</button>
-                <div class="item-main">
+                <div class="item-main" style="cursor:pointer" onclick="openEditTaskModal(${t.id})">
                   <div class="mx-text ${t.done ? 'done' : ''}">${esc(t.text)}</div>
                   ${t.done
                     ? `<div class="task-completed-note" style="margin-top:3px">Задача завершена в ${esc(t.completedAt || 'ранее')}</div>`
@@ -368,7 +420,10 @@ function renderMatrix() {
                        ${tagsHtml ? `<div class="task-tags-row">${tagsHtml}</div>` : ''}`
                   }
                 </div>
-                <button class="trash-btn" onclick="delItem('tasks', ${t.id})" aria-label="Удалить">${TRASH_SVG}</button>
+                <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
+                  <button class="trash-btn" onclick="openEditTaskModal(${t.id})" aria-label="Редактировать">${EDIT_SVG}</button>
+                  <button class="trash-btn" onclick="delItem('tasks', ${t.id})" aria-label="Удалить">${TRASH_SVG}</button>
+                </div>
               </div>
             `;
           }).join('') : '<div class="mx-empty">Пусто</div>'}
@@ -381,7 +436,6 @@ function renderMatrix() {
 function renderTasksSection() {
   const today = todayStr();
 
-  // 1. Вкладка ДЕНЬ: сверху важные (независимо от даты), ниже ежедневные на выбранный день
   const importantTasks = sortTasksList(
     state.tasks.filter(t => {
       const isImp = Array.isArray(t.tags) && t.tags.includes('important');
@@ -423,7 +477,6 @@ function renderTasksSection() {
       : '<div class="empty">Обычных задач на этот день нет — нажмите «Создать задачу» внизу</div>';
   }
 
-  // 2. Вкладка ПРИВЫЧКИ
   const last7 = getLastNDays(7);
   const habEl = document.getElementById('habits-list');
   if (habEl) {
@@ -458,6 +511,5 @@ function renderTasksSection() {
     }).join('') : '<div class="empty">Привычек пока нет. Добавьте регулярное действие выше — например, «Зарядка» или «2л воды».</div>';
   }
 
-  // 3. Вкладка МАТРИЦА
   renderMatrix();
 }
