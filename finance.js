@@ -1,5 +1,8 @@
 let editingFinId = null;
-let fmOpType = 'expense'; // 'expense' | 'income' | 'transfer'
+let editingDebtId = null;
+let fmOpType = 'expense'; // 'expense' | 'income' | 'transfer' | 'debt'
+let fmDebtDir = 'lent';   // 'lent' (дал в долг) | 'borrowed' (взял в долг)
+let finCatFilter = null;
 
 function updateFloatingFinBtn() {
   const wrap = document.getElementById('fab-fin-wrap');
@@ -9,10 +12,30 @@ function updateFloatingFinBtn() {
 
 function setFinFilter(f) {
   finFilter = f;
-  ['all', 'expense', 'income', 'food'].forEach(k => {
+  if (f !== 'expense') finCatFilter = null;
+  ['all', 'expense', 'income', 'transfer'].forEach(k => {
     const btn = document.getElementById('ff-' + k);
     if (btn) btn.classList.toggle('active', k === f);
   });
+  renderFinanceList();
+}
+
+function toggleFinCatFilter(catName) {
+  if (finCatFilter === catName) {
+    finCatFilter = null;
+  } else {
+    finCatFilter = catName;
+    finFilter = 'expense';
+    ['all', 'expense', 'income', 'transfer'].forEach(k => {
+      const btn = document.getElementById('ff-' + k);
+      if (btn) btn.classList.toggle('active', k === 'expense');
+    });
+  }
+  renderFinanceList();
+}
+
+function clearFinCatFilter() {
+  finCatFilter = null;
   renderFinanceList();
 }
 
@@ -31,6 +54,17 @@ function getWalletBalances() {
       bal[w] = (bal[w] || 0) - amt;
     }
   });
+
+  (state.finDebts || []).forEach(d => {
+    const w = d.walletId || 'card';
+    const outstanding = Math.max(0, Number(d.amount || 0) - Number(d.returnedAmount || 0));
+    if (d.direction === 'borrowed') {
+      bal[w] = (bal[w] || 0) + outstanding;
+    } else {
+      bal[w] = (bal[w] || 0) - outstanding;
+    }
+  });
+
   return bal;
 }
 
@@ -44,6 +78,18 @@ function getDaysLeftInMonth(dateKey) {
   return Math.max(1, lastDay - d.getDate() + 1);
 }
 
+function getDebtDueInfo(dueDate) {
+  if (!dueDate) return { text: 'Без срока', cls: '' };
+  const today = parseDateKey(todayStr());
+  const due = parseDateKey(dueDate);
+  const diffDays = Math.round((due - today) / 86400000);
+  if (diffDays < 0) return { text: 'Просрочено на ' + Math.abs(diffDays) + ' дн.', cls: 'overdue' };
+  if (diffDays === 0) return { text: 'Срок сегодня', cls: 'soon' };
+  if (diffDays === 1) return { text: 'Срок завтра', cls: 'soon' };
+  if (diffDays <= 3) return { text: 'Осталось ' + diffDays + ' дн.', cls: 'soon' };
+  return { text: 'До ' + prettyDate(dueDate) + ' (' + diffDays + ' дн.)', cls: '' };
+}
+
 function populateFmCategories(type, selectedCat) {
   const sel = document.getElementById('fm-cat');
   if (!sel) return;
@@ -55,34 +101,79 @@ function populateFmCategories(type, selectedCat) {
   if (selectedCat) sel.value = selectedCat;
 }
 
+function setFmDebtDir(dir) {
+  fmDebtDir = (dir === 'borrowed') ? 'borrowed' : 'lent';
+  const bLent = document.getElementById('dd-lent');
+  const bBor = document.getElementById('dd-borrowed');
+  if (bLent) bLent.classList.toggle('active', fmDebtDir === 'lent');
+  if (bBor) bBor.classList.toggle('active', fmDebtDir === 'borrowed');
+
+  const pLbl = document.getElementById('fm-person-lbl');
+  const pInp = document.getElementById('fm-person');
+  const wLbl = document.getElementById('fm-wallet-lbl');
+  if (pLbl) pLbl.textContent = fmDebtDir === 'lent' ? 'Кому заняли' : 'У кого заняли';
+  if (pInp) pInp.placeholder = fmDebtDir === 'lent' ? 'Имя (напр. Алексей)' : 'Имя (напр. Дмитрий)';
+  if (wLbl && fmOpType === 'debt') {
+    wLbl.textContent = fmDebtDir === 'lent' ? 'С какого счёта' : 'На какой счёт';
+  }
+}
+
+function setFmDueQuick(days) {
+  const inp = document.getElementById('fm-due-date');
+  if (inp) inp.value = shiftDateKey(todayStr(), days);
+}
+
 function setFmOpType(type) {
   fmOpType = type;
-  ['expense', 'income', 'transfer'].forEach(t => {
+  ['expense', 'income', 'transfer', 'debt'].forEach(t => {
     const b = document.getElementById('ft-' + t);
     if (b) b.classList.toggle('active', t === type);
   });
-  document.getElementById('fm-cat-wrap').style.display = (type === 'transfer') ? 'none' : 'block';
-  document.getElementById('fm-to-wallet-wrap').style.display = (type === 'transfer') ? 'block' : 'none';
-  if (type !== 'transfer') populateFmCategories(type);
+
+  const isDebt = (type === 'debt');
+  const isTransfer = (type === 'transfer');
+
+  document.getElementById('fm-debt-dir-wrap').style.display = isDebt ? 'block' : 'none';
+  document.getElementById('fm-person-wrap').style.display = isDebt ? 'block' : 'none';
+  document.getElementById('fm-due-wrap').style.display = isDebt ? 'block' : 'none';
+  document.getElementById('fm-cat-wrap').style.display = (!isDebt && !isTransfer) ? 'block' : 'none';
+  document.getElementById('fm-to-wallet-wrap').style.display = isTransfer ? 'block' : 'none';
+
+  const dLbl = document.getElementById('fm-date-lbl');
+  if (dLbl) dLbl.textContent = isDebt ? 'Дата выдачи' : 'Дата';
+
+  const wLbl = document.getElementById('fm-wallet-lbl');
+  if (wLbl) {
+    if (isDebt) wLbl.textContent = fmDebtDir === 'lent' ? 'С какого счёта' : 'На какой счёт';
+    else if (isTransfer) wLbl.textContent = 'Откуда';
+    else wLbl.textContent = 'Счёт';
+  }
+
+  if (!isDebt && !isTransfer) populateFmCategories(type);
+  if (isDebt) setFmDebtDir(fmDebtDir);
 }
 
 function openFinanceModal(opts) {
   const o = opts || {};
   editingFinId = null;
+  editingDebtId = null;
   const qm = document.getElementById('quick-modal');
   if (qm) qm.classList.remove('open');
 
-  document.getElementById('fm-modal-title').textContent = 'Новая операция';
-  document.getElementById('fm-submit-btn').textContent = 'Сохранить операцию';
+  const startType = o.type || 'expense';
+  document.getElementById('fm-modal-title').textContent = startType === 'debt' ? 'Новый долг' : 'Новая операция';
+  document.getElementById('fm-submit-btn').textContent = startType === 'debt' ? 'Сохранить долг' : 'Сохранить операцию';
   document.getElementById('fm-amount').value = '';
   document.getElementById('fm-date').value = o.date || selectedDate || todayStr();
+  document.getElementById('fm-due-date').value = shiftDateKey(todayStr(), 7);
+  document.getElementById('fm-person').value = '';
   document.getElementById('fm-wallet').value = 'card';
   document.getElementById('fm-to-wallet').value = 'savings';
   document.getElementById('fm-note').value = '';
 
-  const startType = o.type || 'expense';
+  fmDebtDir = o.direction || 'lent';
   setFmOpType(startType);
-  if (o.category && startType !== 'transfer') {
+  if (o.category && startType !== 'transfer' && startType !== 'debt') {
     populateFmCategories(startType, o.category);
   }
   document.getElementById('finance-modal').classList.add('open');
@@ -92,6 +183,7 @@ function openEditFinanceModal(id) {
   const f = state.finances.find(x => x.id === id);
   if (!f) return;
   editingFinId = id;
+  editingDebtId = null;
 
   document.getElementById('fm-modal-title').textContent = 'Редактировать операцию';
   document.getElementById('fm-submit-btn').textContent = 'Сохранить изменения';
@@ -102,20 +194,35 @@ function openEditFinanceModal(id) {
   document.getElementById('fm-note').value = f.note || '';
 
   const type = f.type || 'expense';
-  fmOpType = type;
-  ['expense', 'income', 'transfer'].forEach(t => {
-    const b = document.getElementById('ft-' + t);
-    if (b) b.classList.toggle('active', t === type);
-  });
-  document.getElementById('fm-cat-wrap').style.display = (type === 'transfer') ? 'none' : 'block';
-  document.getElementById('fm-to-wallet-wrap').style.display = (type === 'transfer') ? 'block' : 'none';
-  if (type !== 'transfer') populateFmCategories(type, f.category);
+  setFmOpType(type);
+  if (type !== 'transfer' && type !== 'debt') populateFmCategories(type, f.category);
 
+  document.getElementById('finance-modal').classList.add('open');
+}
+
+function openEditDebtModal(id) {
+  const d = (state.finDebts || []).find(x => x.id === id);
+  if (!d) return;
+  editingDebtId = id;
+  editingFinId = null;
+
+  document.getElementById('fm-modal-title').textContent = 'Редактировать долг';
+  document.getElementById('fm-submit-btn').textContent = 'Сохранить изменения';
+  document.getElementById('fm-amount').value = d.amount || '';
+  document.getElementById('fm-date').value = d.date || todayStr();
+  document.getElementById('fm-due-date').value = d.dueDate || '';
+  document.getElementById('fm-person').value = d.person || '';
+  document.getElementById('fm-wallet').value = d.walletId || 'card';
+  document.getElementById('fm-note').value = d.note || '';
+
+  fmDebtDir = d.direction || 'lent';
+  setFmOpType('debt');
   document.getElementById('finance-modal').classList.add('open');
 }
 
 function closeFinanceModal() {
   editingFinId = null;
+  editingDebtId = null;
   if (document.activeElement) {
     try { document.activeElement.blur(); } catch (e) {}
   }
@@ -125,14 +232,69 @@ function closeFinanceModal() {
 function saveFinanceFromModal() {
   const amount = parseFloat(document.getElementById('fm-amount').value);
   if (!amount || amount <= 0) {
-    showToast('Укажите сумму операции');
+    showToast('Укажите сумму');
     return;
   }
   const date = document.getElementById('fm-date').value || selectedDate || todayStr();
   const walletId = document.getElementById('fm-wallet').value || 'card';
+  const note = document.getElementById('fm-note').value.trim();
+
+  if (fmOpType === 'debt') {
+    const person = document.getElementById('fm-person').value.trim();
+    const dueDate = document.getElementById('fm-due-date').value || '';
+    if (!person) {
+      showToast('Укажите имя человека');
+      return;
+    }
+    if (!Array.isArray(state.finDebts)) state.finDebts = [];
+
+    if (editingDebtId !== null) {
+      const item = state.finDebts.find(x => x.id === editingDebtId);
+      if (item) {
+        item.direction = fmDebtDir;
+        item.person = person;
+        item.amount = amount;
+        item.date = date;
+        item.dueDate = dueDate;
+        item.walletId = walletId;
+        item.note = note;
+        if ((item.returnedAmount || 0) >= amount) {
+          item.returnedAmount = amount;
+          item.closed = true;
+        } else {
+          item.closed = false;
+        }
+      }
+      closeFinanceModal();
+      haptic('success');
+      saveAndRender();
+      showToast('Данные сохранены — долг обновлён');
+      return;
+    }
+
+    state.finDebts.unshift({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      direction: fmDebtDir,
+      person,
+      amount,
+      returnedAmount: 0,
+      date,
+      dueDate,
+      walletId,
+      note,
+      closed: false,
+      closedDate: ''
+    });
+
+    closeFinanceModal();
+    haptic('success');
+    saveAndRender();
+    showToast('Данные сохранены — долг записан');
+    return;
+  }
+
   const toWalletId = document.getElementById('fm-to-wallet').value || 'savings';
   const category = (fmOpType === 'transfer') ? 'Перевод' : document.getElementById('fm-cat').value;
-  const note = document.getElementById('fm-note').value.trim();
 
   if (fmOpType === 'transfer' && walletId === toWalletId) {
     showToast('Выберите разные счета для перевода');
@@ -174,6 +336,45 @@ function saveFinanceFromModal() {
   haptic('success');
   saveAndRender();
   showToast('Данные сохранены — операция добавлена');
+}
+
+function settleDebtFull(id) {
+  const d = (state.finDebts || []).find(x => x.id === id);
+  if (!d) return;
+  d.returnedAmount = d.amount;
+  d.closed = true;
+  d.closedDate = todayStr();
+  haptic('success');
+  saveAndRender();
+  showToast('Долг закрыт');
+}
+
+function settleDebtPartial(id) {
+  const d = (state.finDebts || []).find(x => x.id === id);
+  if (!d) return;
+  const rem = Math.max(0, d.amount - (d.returnedAmount || 0));
+  const raw = prompt('Сколько вернули (' + d.person + '), ₽? Остаток: ' + rem, String(rem));
+  const add = parseFloat(raw);
+  if (!add || add <= 0) return;
+  d.returnedAmount = Math.min(d.amount, (d.returnedAmount || 0) + add);
+  if (d.returnedAmount >= d.amount) {
+    d.closed = true;
+    d.closedDate = todayStr();
+  }
+  haptic('success');
+  saveAndRender();
+  showToast(d.closed ? 'Долг полностью закрыт' : 'Внесён возврат ' + fmtMoney(add));
+}
+
+function reopenDebt(id) {
+  const d = (state.finDebts || []).find(x => x.id === id);
+  if (!d) return;
+  d.closed = false;
+  d.closedDate = '';
+  if ((d.returnedAmount || 0) >= d.amount) d.returnedAmount = 0;
+  haptic('light');
+  saveAndRender();
+  showToast('Долг снова активен');
 }
 
 function openAutoExpenseModal() {
@@ -288,6 +489,78 @@ function toggleRecurringPaid(id) {
   }
 }
 
+function renderDebtsBlock() {
+  const dWrap = document.getElementById('fin-debts-wrap');
+  if (!dWrap) return;
+
+  const allDebts = state.finDebts || [];
+  const activeDebts = allDebts.filter(d => !d.closed);
+  const closedDebts = allDebts.filter(d => d.closed);
+
+  const lentSum = activeDebts
+    .filter(d => d.direction !== 'borrowed')
+    .reduce((a, d) => a + Math.max(0, d.amount - (d.returnedAmount || 0)), 0);
+  const borrowedSum = activeDebts
+    .filter(d => d.direction === 'borrowed')
+    .reduce((a, d) => a + Math.max(0, d.amount - (d.returnedAmount || 0)), 0);
+
+  dWrap.innerHTML = `
+    <div class="card">
+      <div class="home-sec-head" style="margin-bottom:8px">
+        <div class="item-title" style="font-size:15px">Долги и займы</div>
+        <button class="link-btn" onclick="openFinanceModal({ type: 'debt', direction: 'lent' })">+ Долг</button>
+      </div>
+      ${activeDebts.length ? `
+        <div class="debt-totals">
+          <div><span>Мне должны:</span> <b style="color:var(--mint)">${fmtMoney(lentSum)}</b></div>
+          <div><span>Я должен:</span> <b style="color:var(--amber)">${fmtMoney(borrowedSum)}</b></div>
+        </div>
+      ` : ''}
+      ${activeDebts.length ? activeDebts.map(d => {
+        const isBor = d.direction === 'borrowed';
+        const returned = Number(d.returnedAmount || 0);
+        const rem = Math.max(0, d.amount - returned);
+        const due = getDebtDueInfo(d.dueDate);
+        return `
+          <div class="debt-item">
+            <div class="item" style="padding:2px 0 6px;border-bottom:none">
+              <div class="item-main" style="cursor:pointer" onclick="openEditDebtModal(${d.id})">
+                <div class="item-title" style="font-size:14px">
+                  <span class="badge ${isBor ? '' : 'inc'}">${isBor ? 'Я должен' : 'Мне должны'}</span>
+                  ${esc(d.person)} — <b>${fmtMoney(rem)}</b>
+                </div>
+                <div class="item-sub">
+                  <span class="debt-due ${due.cls}">${esc(due.text)}</span>${returned > 0 ? ' • возвращено ' + fmtMoney(returned) + ' из ' + fmtMoney(d.amount) : ''}${d.note ? ' • ' + esc(d.note) : ''}
+                </div>
+              </div>
+              <button class="del" onclick="delItem('finDebts', ${d.id})">×</button>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="qdate-btn" style="color:var(--mint)" onclick="settleDebtFull(${d.id})">✓ ${isBor ? 'Вернул' : 'Вернули'}</button>
+              <button class="qdate-btn" onclick="settleDebtPartial(${d.id})">Часть</button>
+            </div>
+          </div>
+        `;
+      }).join('') : '<div class="item-sub">Активных долгов нет</div>'}
+
+      ${closedDebts.length ? `
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+          <div class="item-sub" style="margin-bottom:4px">Закрытые (${closedDebts.length})</div>
+          ${closedDebts.slice(0, 5).map(d => `
+            <div class="item" style="padding:7px 0">
+              <div class="item-main" style="cursor:pointer" onclick="reopenDebt(${d.id})">
+                <div class="item-title done" style="font-size:13px">${esc(d.person)} — ${fmtMoney(d.amount)}</div>
+                <div class="item-sub">✓ Закрыт${d.closedDate ? ' ' + prettyDate(d.closedDate) : ''} (нажмите, чтобы вернуть)</div>
+              </div>
+              <button class="del" onclick="delItem('finDebts', ${d.id})">×</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
 function renderFinanceList() {
   const heroEl = document.getElementById('fin-hero-card');
   if (!heroEl) return;
@@ -396,16 +669,20 @@ function renderFinanceList() {
     if (expOps.length) {
       const map = {};
       expOps.forEach(f => { map[f.category] = (map[f.category] || 0) + f.amount; });
-      const sortedCats = Object.keys(map).sort((a, b) => map[b] - map[a]).slice(0, 5);
+      const sortedCats = Object.keys(map).sort((a, b) => map[b] - map[a]).slice(0, 6);
       cWrap.innerHTML = `
         <div class="card">
-          <div class="item-title" style="font-size:15px;margin-bottom:10px">Структура расходов месяца</div>
+          <div class="home-sec-head" style="margin-bottom:10px">
+            <div class="item-title" style="font-size:15px">Структура расходов месяца</div>
+            <span class="item-sub">нажмите для фильтра</span>
+          </div>
           ${sortedCats.map(cat => {
             const val = map[cat];
             const pct = mExpense > 0 ? Math.round((val / mExpense) * 100) : 0;
             const col = getExpenseMeta(cat).color;
+            const active = finCatFilter === cat;
             return `
-              <div class="bud-row">
+              <div class="bud-row clickable ${active ? 'active' : ''}" onclick="toggleFinCatFilter('${esc(cat)}')">
                 <div class="bud-top">
                   <span>${esc(cat)}</span>
                   <b>${fmtMoney(val)} <small style="color:var(--muted)">(${pct}%)</small></b>
@@ -422,6 +699,8 @@ function renderFinanceList() {
       cWrap.innerHTML = '';
     }
   }
+
+  renderDebtsBlock();
 
   const gWrap = document.getElementById('fin-goals-wrap');
   if (gWrap) {
@@ -476,17 +755,28 @@ function renderFinanceList() {
   let list = mOps.slice();
   if (finFilter === 'expense') list = list.filter(f => f.type === 'expense');
   if (finFilter === 'income') list = list.filter(f => f.type === 'income');
-  if (finFilter === 'food') list = list.filter(f => f.type === 'expense' && f.category === 'Питание');
+  if (finFilter === 'transfer') list = list.filter(f => f.type === 'transfer');
+  if (finCatFilter) list = list.filter(f => f.type === 'expense' && f.category === finCatFilter);
 
   const listEl = document.getElementById('fin-list');
   if (listEl) {
-    listEl.innerHTML = list.length ? list.map(f => {
+    const catBanner = finCatFilter ? `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid var(--border)">
+        <span class="item-sub">Категория: <b style="color:var(--text)">${esc(finCatFilter)}</b></span>
+        <button class="qdate-btn" onclick="clearFinCatFilter()">Сбросить ✕</button>
+      </div>
+    ` : '';
+
+    const rowsHtml = list.length ? list.map(f => {
       const isInc = f.type === 'income';
       const isTr = f.type === 'transfer';
       const sign = isInc ? '+' : isTr ? '⇄ ' : '−';
       const cls = isInc ? 'inc' : isTr ? 'tr' : '';
       const wObj = DEFAULT_WALLETS.find(w => w.id === (f.walletId || 'card'));
-      const wTxt = wObj ? (' • ' + wObj.name) : '';
+      const toObj = isTr ? DEFAULT_WALLETS.find(w => w.id === (f.toWalletId || 'savings')) : null;
+      const wTxt = isTr && wObj && toObj
+        ? (' • ' + wObj.name + ' → ' + toObj.name)
+        : (wObj ? (' • ' + wObj.name) : '');
       return `
         <div class="item">
           <div class="item-main" style="cursor:pointer" onclick="openEditFinanceModal(${f.id})">
@@ -499,7 +789,9 @@ function renderFinanceList() {
           <button class="del" onclick="delItem('finances', ${f.id})">×</button>
         </div>
       `;
-    }).join('') : '<div class="empty">Операций за этот месяц пока нет</div>';
+    }).join('') : '<div class="empty">Операций по выбранному фильтру нет</div>';
+
+    listEl.innerHTML = catBanner + rowsHtml;
   }
 }
 
