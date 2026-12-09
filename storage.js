@@ -11,8 +11,6 @@ const WEEKDAYS = ['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'];
 const DEFAULT_SETTINGS = {
   theme: 'dark',
   name: '',
-  focus: 'контроль задач, сна и расходов',
-  dailyBudget: 2000,
   sleepGoal: 8,
   hideNumbers: false
 };
@@ -25,15 +23,14 @@ if (tg) {
 
 let state = {
   tasks: [],
+  habits: [],
   finances: [],
   sleep: [],
   metrics: [],
-  budgetLimit: 50000,
   settings: Object.assign({}, DEFAULT_SETTINGS)
 };
 
 let selectedDate = todayStr();
-let taskFilter = 'day';
 let finFilter = 'all';
 let bodySub = 'sleep';
 
@@ -80,6 +77,12 @@ function parseDateKey(key) {
   return new Date(p[0], p[1] - 1, p[2]);
 }
 
+function shiftDateKey(key, deltaDays) {
+  const d = parseDateKey(key);
+  d.setDate(d.getDate() + deltaDays);
+  return formatDateKey(d);
+}
+
 function prettyDate(key) {
   const d = parseDateKey(key);
   return d.getDate() + ' ' + MONTHS_GEN[d.getMonth()] + ' ' + d.getFullYear();
@@ -112,6 +115,15 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+function haptic(type) {
+  try {
+    if (tg && tg.HapticFeedback) {
+      if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+      else tg.HapticFeedback.impactOccurred('light');
+    }
+  } catch (e) {}
 }
 
 function delItem(list, id) {
