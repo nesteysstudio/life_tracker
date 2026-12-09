@@ -213,7 +213,7 @@ function restoreBackup() {
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed.tasks) || !Array.isArray(parsed.finances)) return showToast('Неверный формат копии');
-    state = Object.assign({ tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], sleep: [], metrics: [] }, parsed);
+    state = Object.assign({ tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [], sleep: [], metrics: [] }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
@@ -227,8 +227,8 @@ function restoreBackup() {
 }
 
 function clearAllData() {
-  if (!confirm('Удалить все задачи, привычки, расходы, сон и замеры?')) return;
-  state.tasks = []; state.habits = []; state.finances = []; state.finGoals = []; state.finRecurring = []; state.sleep = []; state.metrics = [];
+  if (!confirm('Удалить все задачи, привычки, расходы, долги, сон и замеры?')) return;
+  state.tasks = []; state.habits = []; state.finances = []; state.finGoals = []; state.finRecurring = []; state.finDebts = []; state.sleep = []; state.metrics = [];
   saveAndRender();
   showToast('Все записи очищены');
 }
@@ -491,6 +491,18 @@ function renderAnalysis() {
     insights.push({ title: 'Норма сбережений месяца', text: saveRate >= 0 ? `Вы сохраняете ${saveRate}% от доходов месяца (${fmtMoney(incSum - expSum)}).` : `Расходы превысили доходы месяца на ${fmtMoney(expSum - incSum)}.` });
   }
 
+  const activeDebts = (state.finDebts || []).filter(d => !d.closed);
+  if (activeDebts.length) {
+    const lent = activeDebts.filter(d => d.direction !== 'borrowed').reduce((a, d) => a + Math.max(0, d.amount - (d.returnedAmount || 0)), 0);
+    const bor = activeDebts.filter(d => d.direction === 'borrowed').reduce((a, d) => a + Math.max(0, d.amount - (d.returnedAmount || 0)), 0);
+    const parts = [];
+    if (lent > 0) parts.push('вам должны ' + fmtMoney(lent));
+    if (bor > 0) parts.push('вы должны ' + fmtMoney(bor));
+    if (parts.length) {
+      insights.push({ title: 'Активные долги и займы', text: 'Сейчас ' + parts.join(', ') + '.' });
+    }
+  }
+
   const insEl = document.getElementById('an-insights');
   if (insEl) {
     insEl.innerHTML = insights.map(item => `
@@ -558,7 +570,7 @@ document.getElementById('dev-username').textContent = '@' + DEV_USERNAME;
 
 DB.load(saved => {
   if (saved) {
-    state = Object.assign({ tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], sleep: [], metrics: [] }, saved);
+    state = Object.assign({ tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [], sleep: [], metrics: [] }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
     state.settings = Object.assign({}, DEFAULT_SETTINGS, saved.settings || {});
