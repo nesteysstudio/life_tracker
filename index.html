@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=6">
+  <link rel="stylesheet" href="style.css?c=8">
 </head>
 <body>
 
@@ -18,7 +18,7 @@
         <div class="greet-sub" id="greet-time">Добрый день,</div>
         <h1 class="greet-name" id="greet-name">Профиль</h1>
       </div>
-      <button class="fab-circle" onclick="openQuickModal('finance')" aria-label="Новая запись">
+      <button class="fab-circle" onclick="openFinanceModal({ date: selectedDate })" aria-label="Новая операция">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
         </svg>
@@ -43,22 +43,13 @@
         </div>
         <div class="prog-big" id="prog-pct">0%</div>
       </div>
-      <div class="bar-track">
-        <div class="bar-fill" id="prog-bar" style="background: var(--mint);"></div>
-      </div>
+      <div class="bar-track"><div class="bar-fill" id="prog-bar" style="background: var(--mint);"></div></div>
       <div class="prog-foot">
-        <div>
-          <div class="pf-val" id="prog-done">0%</div>
-          <div class="pf-lbl">выполнено</div>
-        </div>
-        <div>
-          <div class="pf-val soft" id="prog-avg">0%</div>
-          <div class="pf-lbl">среднее за 7 дн.</div>
-        </div>
+        <div><div class="pf-val" id="prog-done">0%</div><div class="pf-lbl">выполнено</div></div>
+        <div><div class="pf-val soft" id="prog-avg">0%</div><div class="pf-lbl">среднее за 7 дн.</div></div>
       </div>
     </div>
 
-    <!-- ПРИВЫЧКИ НА ГЛАВНОМ ЭКРАНЕ -->
     <div class="home-sec-head">
       <h2 class="sec-title">Привычки <span class="count-pill" id="home-habits-count"></span></h2>
       <button class="link-btn" onclick="switchTab('tasks', 'habits')">Все →</button>
@@ -83,16 +74,13 @@
         <div class="sub-sec imp">🔴 Важные задачи</div>
         <div id="tasks-important-list"></div>
       </div>
-
       <div class="sub-sec" id="tasks-day-title">Задачи на сегодня</div>
       <div id="tasks-day-list"></div>
     </div>
 
     <div id="tasks-panel-habits" style="display:none">
       <div class="card">
-        <div class="row">
-          <input id="habit-input" type="text" placeholder="Новая привычка (напр. Зарядка, 2л воды)" onkeydown="if(event.key==='Enter') addHabit()">
-        </div>
+        <div class="row"><input id="habit-input" type="text" placeholder="Новая привычка (напр. Зарядка, 2л воды)" onkeydown="if(event.key==='Enter') addHabit()"></div>
         <div class="row" style="margin-bottom:0">
           <select id="habit-freq">
             <option value="daily">Каждый день</option>
@@ -110,9 +98,8 @@
     </div>
   </div>
 
-  <!-- 3. СФЕРЫ (МОДУЛИ ЖИЗНИ) -->
+  <!-- 3. СФЕРЫ -->
   <div id="view-spheres" class="view">
-    <!-- Главный хаб сфер -->
     <div id="spheres-hub">
       <div class="home-sec-head" style="margin-bottom:14px">
         <h2 class="sec-title">Сферы жизни</h2>
@@ -121,23 +108,28 @@
       <div class="grid" id="spheres-grid"></div>
     </div>
 
-    <!-- Подэкран: Финансы -->
-    <div id="sphere-sub-finance" class="sphere-sub" style="display:none">
+    <!-- Финансы -->
+    <div id="sphere-sub-finance" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
         <h2 class="sec-title">Финансы</h2>
       </div>
-      <button class="btn-primary" onclick="openQuickModal('finance')">+ Записать расход</button>
-      <div class="seg col-3">
+      <div class="card" id="fin-hero-card"></div>
+      <div id="fin-wallets-wrap"></div>
+      <div id="fin-budget-wrap"></div>
+      <div id="fin-cats-wrap"></div>
+      <div id="fin-goals-wrap"></div>
+
+      <div class="seg col-4">
         <button id="ff-all" class="active" onclick="setFinFilter('all')">Все</button>
+        <button id="ff-expense" onclick="setFinFilter('expense')">Расходы</button>
+        <button id="ff-income" onclick="setFinFilter('income')">Доходы</button>
         <button id="ff-food" onclick="setFinFilter('food')">Питание</button>
-        <button id="ff-other" onclick="setFinFilter('other')">Быт / прочее</button>
       </div>
-      <div class="card" id="fin-summary"></div>
       <div class="card" id="fin-list"></div>
     </div>
 
-    <!-- Подэкран: Авто -->
+    <!-- Авто -->
     <div id="sphere-sub-auto" class="sphere-sub" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -148,7 +140,7 @@
       <div class="card" id="auto-list"></div>
     </div>
 
-    <!-- Подэкран: Сон -->
+    <!-- Сон -->
     <div id="sphere-sub-sleep" class="sphere-sub" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -159,7 +151,7 @@
       <div class="card" id="sleep-list"></div>
     </div>
 
-    <!-- Подэкран: Замеры -->
+    <!-- Замеры -->
     <div id="sphere-sub-metrics" class="sphere-sub" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -169,7 +161,7 @@
       <div class="card" id="met-list"></div>
     </div>
 
-    <!-- Подэкран: Модули в разработке -->
+    <!-- В планах -->
     <div id="sphere-sub-soon" class="sphere-sub" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -190,7 +182,6 @@
       <button id="an-p7" class="active" onclick="setAnalysisPeriod(7)">7 дней</button>
       <button id="an-p30" onclick="setAnalysisPeriod(30)">30 дней</button>
     </div>
-
     <div class="card">
       <div class="item-title" style="font-size:15px;margin-bottom:2px">Динамика индекса дисциплины</div>
       <div class="item-sub">Нажмите на столбик дня, чтобы открыть задачи</div>
@@ -200,7 +191,6 @@
         <div>Лучший день: <b id="an-chart-best">0%</b></div>
       </div>
     </div>
-
     <h2 class="sec-title">Наблюдения и связи</h2>
     <div class="card" id="an-insights"></div>
   </div>
@@ -227,16 +217,11 @@
         <label class="field-lbl" for="set-name">Имя на главном экране</label>
         <input id="set-name" type="text" placeholder="Автоматически из Telegram">
       </div>
-
       <span class="field-lbl" style="margin-top:14px">Параметры тела (для анализа)</span>
       <div class="row">
         <div style="flex:1">
           <label class="field-lbl" for="set-gender">Пол</label>
-          <select id="set-gender">
-            <option value="">Не указан</option>
-            <option value="male">Мужской</option>
-            <option value="female">Женский</option>
-          </select>
+          <select id="set-gender"><option value="">Не указан</option><option value="male">Мужской</option><option value="female">Женский</option></select>
         </div>
         <div style="flex:1">
           <label class="field-lbl" for="set-age">Возраст, лет</label>
@@ -267,103 +252,63 @@
 
     <div class="card">
       <div class="about-row">
-        <div>
-          <div class="item-title" style="font-size:14px">Версия приложения</div>
-          <div class="item-sub">Life Tracker</div>
-        </div>
+        <div><div class="item-title" style="font-size:14px">Версия приложения</div><div class="item-sub">Life Tracker</div></div>
         <span class="version-pill" id="app-version">v0.1</span>
       </div>
       <span class="field-lbl">Есть идея или нашли баг?</span>
       <button class="btn-dev" onclick="openDevChat()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-        </svg>
         <span>Написать разработчику (<span id="dev-username">@danyagalitsky</span>)</span>
       </button>
     </div>
 
     <div class="card">
-      <span class="field-lbl">Резервная копия (данные хранятся на устройстве)</span>
-      <div class="field">
-        <button class="btn-ghost" onclick="copyBackup()">Скопировать бэкап (JSON)</button>
-      </div>
-      <div class="field">
-        <textarea id="backup-input" rows="3" placeholder="Вставьте сюда скопированный JSON для восстановления..."></textarea>
-      </div>
-      <div class="field">
-        <button class="btn-ghost" onclick="restoreBackup()">Восстановить из текста</button>
-      </div>
-      <div class="field" style="margin-top:16px">
-        <button class="btn-danger" onclick="clearAllData()">Сбросить все записи</button>
-      </div>
+      <span class="field-lbl">Резервная копия</span>
+      <div class="field"><button class="btn-ghost" onclick="copyBackup()">Скопировать бэкап (JSON)</button></div>
+      <div class="field"><textarea id="backup-input" rows="3" placeholder="Вставьте сюда скопированный JSON..."></textarea></div>
+      <div class="field"><button class="btn-ghost" onclick="restoreBackup()">Восстановить из текста</button></div>
+      <div class="field" style="margin-top:16px"><button class="btn-danger" onclick="clearAllData()">Сбросить все записи</button></div>
     </div>
   </div>
 
-  <!-- ФИКСИРОВАННАЯ СИНЯЯ КНОПКА СОЗДАТЬ ЗАДАЧУ -->
+  <!-- ФИКСИРОВАННЫЕ КНОПКИ СНИЗУ -->
   <div class="fab-task-wrap" id="fab-task-wrap">
-    <button class="btn-blue-float" onclick="openTaskModal({ date: selectedDate })">
-      <span style="font-size:20px;line-height:1;">+</span> Создать задачу
-    </button>
+    <button class="btn-blue-float" onclick="openTaskModal({ date: selectedDate })">+ Создать задачу</button>
+  </div>
+  <div class="fab-task-wrap" id="fab-fin-wrap">
+    <button class="btn-blue-float" onclick="openFinanceModal({ date: selectedDate })">+ Новая операция</button>
   </div>
 
-  <!-- НИЖНЯЯ НАВИГАЦИЯ (5 ВКЛАДОК ВАРИАНТА 1) -->
+  <!-- НИЖНЯЯ НАВИГАЦИЯ -->
   <div class="nav-wrap">
     <nav class="nav">
       <button class="nav-btn active" data-tab="today" onclick="switchTab('today')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-          <polyline points="9 22 9 12 15 12 15 22"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         <span>Сегодня</span>
       </button>
       <button class="nav-btn" data-tab="tasks" onclick="switchTab('tasks')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span>Задачи</span>
       </button>
       <button class="nav-btn" data-tab="spheres" onclick="switchTab('spheres')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-          <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-          <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-          <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
         <span>Сферы</span>
       </button>
       <button class="nav-btn" data-tab="analysis" onclick="switchTab('analysis')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="20" x2="18" y2="10"/>
-          <line x1="12" y1="20" x2="12" y2="4"/>
-          <line x1="6" y1="20" x2="6" y2="14"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         <span>Анализ</span>
       </button>
       <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
-          <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
-          <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
-          <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
-        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
         <span>Настройки</span>
       </button>
     </nav>
   </div>
 
-  <!-- ШТОРКА СОЗДАНИЯ / РЕДАКТИРОВАНИЯ ЗАДАЧИ -->
+  <!-- ШТОРКА ЗАДАЧ -->
   <div class="modal-bg" id="task-modal" onclick="if(event.target===this) closeTaskModal()">
     <div class="sheet">
-      <div class="sheet-head">
-        <div class="sheet-title" id="tm-modal-title">Новая задача</div>
-        <button class="del" onclick="closeTaskModal()">×</button>
-      </div>
-
-      <div class="field">
-        <label class="field-lbl" for="tm-title">Название задачи</label>
-        <input id="tm-title" type="text" placeholder="Что нужно сделать?" onkeydown="if(event.key==='Enter') saveTaskFromModal()">
-      </div>
-
+      <div class="sheet-head"><div class="sheet-title" id="tm-modal-title">Новая задача</div><button class="del" onclick="closeTaskModal()">×</button></div>
+      <div class="field"><label class="field-lbl" for="tm-title">Название задачи</label><input id="tm-title" type="text" placeholder="Что нужно сделать?" onkeydown="if(event.key==='Enter') saveTaskFromModal()"></div>
       <div class="field">
         <label class="field-lbl" for="tm-date">Дата</label>
         <input id="tm-date" type="date">
@@ -373,90 +318,114 @@
           <button type="button" class="qdate-btn" onclick="setTmDateQuick(2)">Послезавтра</button>
         </div>
       </div>
-
       <div class="field">
         <span class="field-lbl">Время выполнения</span>
         <div class="seg" style="margin-bottom:8px">
           <button type="button" id="tmt-all" class="active" onclick="setTmTimeMode('all_day')">Весь день</button>
           <button type="button" id="tmt-exact" onclick="setTmTimeMode('time')">Ко времени</button>
         </div>
-        <div id="tm-time-wrap" style="display:none">
-          <input id="tm-time" type="time" value="12:00">
-        </div>
+        <div id="tm-time-wrap" style="display:none"><input id="tm-time" type="time" value="12:00"></div>
       </div>
-
-      <div class="field">
-        <span class="field-lbl">Теги (можно выбрать несколько)</span>
-        <div class="tag-picker" id="tm-tags-picker"></div>
-      </div>
-
+      <div class="field"><span class="field-lbl">Теги</span><div class="tag-picker" id="tm-tags-picker"></div></div>
       <button class="btn-blue" id="tm-submit-btn" onclick="saveTaskFromModal()">Создать задачу</button>
     </div>
   </div>
 
-  <!-- ШТОРКА ЗАДАЧ НА ВЫБРАННУЮ ДАТУ -->
+  <!-- ШТОРКА ФИНАНСОВОЙ ОПЕРАЦИИ -->
+  <div class="modal-bg" id="finance-modal" onclick="if(event.target===this) closeFinanceModal()">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title" id="fm-modal-title">Новая операция</div><button class="del" onclick="closeFinanceModal()">×</button></div>
+      <div class="seg col-3">
+        <button type="button" id="ft-expense" class="active" onclick="setFmOpType('expense')">Расход</button>
+        <button type="button" id="ft-income" onclick="setFmOpType('income')">Доход</button>
+        <button type="button" id="ft-transfer" onclick="setFmOpType('transfer')">Перевод</button>
+      </div>
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="fm-amount">Сумма, ₽</label><input id="fm-amount" type="number" inputmode="decimal" placeholder="0"></div>
+        <div style="flex:1"><label class="field-lbl" for="fm-date">Дата</label><input id="fm-date" type="date"></div>
+      </div>
+      <div class="field" id="fm-cat-wrap"><label class="field-lbl" for="fm-cat">Категория</label><select id="fm-cat"></select></div>
+      <div class="row">
+        <div style="flex:1">
+          <label class="field-lbl" for="fm-wallet">Счёт</label>
+          <select id="fm-wallet"><option value="card">💳 Карта</option><option value="cash">💵 Наличные</option><option value="savings">🏦 Накопления</option></select>
+        </div>
+        <div style="flex:1;display:none" id="fm-to-wallet-wrap">
+          <label class="field-lbl" for="fm-to-wallet">Куда</label>
+          <select id="fm-to-wallet"><option value="savings">🏦 Накопления</option><option value="card">💳 Карта</option><option value="cash">💵 Наличные</option></select>
+        </div>
+      </div>
+      <div class="field"><label class="field-lbl" for="fm-note">Комментарий</label><input id="fm-note" type="text" placeholder="Необязательно"></div>
+      <button class="btn-blue" id="fm-submit-btn" onclick="saveFinanceFromModal()">Сохранить операцию</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКИ: ПРАВИЛО БЮДЖЕТА / ЦЕЛИ / РЕГУЛЯРНЫЕ -->
+  <div class="modal-bg" id="budget-rule-modal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">Правило бюджета от дохода (%)</div><button class="del" onclick="document.getElementById('budget-rule-modal').classList.remove('open')">×</button></div>
+      <div class="row">
+        <div><label class="field-lbl">Обязательные %</label><input id="br-needs" type="number" inputmode="numeric"></div>
+        <div><label class="field-lbl">Желания %</label><input id="br-wants" type="number" inputmode="numeric"></div>
+        <div><label class="field-lbl">Накопления %</label><input id="br-savings" type="number" inputmode="numeric"></div>
+      </div>
+      <button class="btn-blue" onclick="saveBudgetRule()">Сохранить правило</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="goal-modal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">Новая цель накопления</div><button class="del" onclick="document.getElementById('goal-modal').classList.remove('open')">×</button></div>
+      <div class="field"><label class="field-lbl">Название цели</label><input id="gm-title" type="text" placeholder="Напр. Подушка безопасности"></div>
+      <div class="row">
+        <div><label class="field-lbl">Нужная сумма, ₽</label><input id="gm-target" type="number" inputmode="decimal"></div>
+        <div><label class="field-lbl">Уже отложено, ₽</label><input id="gm-saved" type="number" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <button class="btn-blue" onclick="saveGoalFromModal()">Создать цель</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="rec-modal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">Обязательный платёж</div><button class="del" onclick="document.getElementById('rec-modal').classList.remove('open')">×</button></div>
+      <div class="field"><label class="field-lbl">Название</label><input id="rm-title" type="text" placeholder="Напр. Аренда, Интернет, Подписка"></div>
+      <div class="row">
+        <div><label class="field-lbl">Сумма, ₽</label><input id="rm-amount" type="number" inputmode="decimal"></div>
+        <div><label class="field-lbl">День месяца (1–31)</label><input id="rm-day" type="number" inputmode="numeric" value="10"></div>
+      </div>
+      <button class="btn-blue" onclick="saveRecurringFromModal()">Добавить платёж</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА ЗАДАЧ НА ДАТУ -->
   <div class="modal-bg" id="date-tasks-modal" onclick="if(event.target===this) closeDateTasksModal()">
     <div class="sheet">
-      <div class="sheet-head">
-        <div class="sheet-title" id="date-modal-title">Задачи на дату</div>
-        <button class="del" onclick="closeDateTasksModal()">×</button>
-      </div>
+      <div class="sheet-head"><div class="sheet-title" id="date-modal-title">Задачи на дату</div><button class="del" onclick="closeDateTasksModal()">×</button></div>
       <div class="date-modal-scroll" id="date-modal-list"></div>
       <button class="btn-blue" onclick="openTaskModal({ date: selectedDate })">+ Создать задачу на этот день</button>
     </div>
   </div>
 
-  <!-- ШТОРКА БЫСТРОЙ ЗАПИСИ -->
+  <!-- ШТОРКА СНА И ЗАМЕРОВ -->
   <div class="modal-bg" id="quick-modal" onclick="if(event.target===this) closeModal()">
     <div class="sheet">
       <div class="sheet-head">
-        <div>
-          <div class="sheet-title">Новая запись</div>
-          <div class="sheet-date" id="modal-date-lbl">Дата: сегодня</div>
-        </div>
+        <div><div class="sheet-title">Новая запись</div><div class="sheet-date" id="modal-date-lbl">Дата: сегодня</div></div>
         <button class="del" onclick="closeModal()">×</button>
       </div>
-
-      <button class="btn-blue" style="margin-bottom:12px" onclick="openTaskModal({ date: selectedDate })">+ Создать задачу</button>
-
-      <div class="seg col-3">
-        <button id="seg-finance" class="active" onclick="setFormType('finance')">Расход</button>
-        <button id="seg-sleep" onclick="setFormType('sleep')">Сон</button>
+      <div class="seg">
+        <button id="seg-sleep" class="active" onclick="setFormType('sleep')">Сон</button>
         <button id="seg-metric" onclick="setFormType('metric')">Замер</button>
       </div>
-
-      <div id="form-finance">
-        <div class="row">
-          <input id="fin-amount" type="number" inputmode="decimal" placeholder="Сумма, ₽">
-          <select id="fin-cat">
-            <option value="Авто: Бензин">Авто: Бензин</option>
-            <option value="Авто: ТО/Запчасти">Авто: ТО/Запчасти</option>
-            <option value="Питание">Питание</option>
-            <option value="Быт и прочее">Быт и прочее</option>
-          </select>
-        </div>
-        <div class="row">
-          <input id="fin-note" type="text" placeholder="Комментарий (напр. АИ-95 40л, пробег)">
-        </div>
-        <button class="btn-primary" style="margin-bottom:0" onclick="addFinance()">Сохранить расход</button>
-      </div>
-
-      <div id="form-sleep" style="display:none">
+      <div id="form-sleep">
         <div class="row">
           <input id="sleep-hours" type="number" step="0.5" inputmode="decimal" placeholder="Часов сна (напр. 7.5)">
-          <select id="sleep-qual">
-            <option value="Отлично">Отлично</option>
-            <option value="Нормально">Нормально</option>
-            <option value="Плохо">Плохо</option>
-          </select>
+          <select id="sleep-qual"><option value="Отлично">Отлично</option><option value="Нормально">Нормально</option><option value="Плохо">Плохо</option></select>
         </div>
         <button class="btn-primary" style="margin-bottom:0" onclick="addSleep()">Сохранить сон</button>
       </div>
-
       <div id="form-metric" style="display:none">
-        <div class="row">
-          <input id="met-name" type="text" placeholder="Показатель (Вода, Вес, Сахар...)">
-        </div>
+        <div class="row"><input id="met-name" type="text" placeholder="Показатель (Вода, Вес, Сахар...)"></div>
         <div class="row">
           <input id="met-val" type="number" step="0.1" inputmode="decimal" placeholder="Значение">
           <input id="met-unit" type="text" placeholder="Ед. (л, кг, ммоль/л)">
@@ -466,10 +435,10 @@
     </div>
   </div>
 
-  <script src="storage.js?c=6"></script>
-  <script src="tasks.js?c=6"></script>
-  <script src="finance.js?c=6"></script>
-  <script src="body.js?c=6"></script>
-  <script src="app.js?c=6"></script>
+  <script src="storage.js?c=8"></script>
+  <script src="tasks.js?c=8"></script>
+  <script src="finance.js?c=8"></script>
+  <script src="body.js?c=8"></script>
+  <script src="app.js?c=8"></script>
 </body>
 </html>
