@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=3">
+  <link rel="stylesheet" href="style.css?c=4">
 </head>
 <body>
 
-  <div class="toast" id="toast">Сохранено</div>
+  <div class="toast" id="toast">✓ Данные сохранены</div>
 
   <!-- 1. СЕГОДНЯ -->
   <div id="view-today" class="view active">
@@ -18,7 +18,7 @@
         <div class="greet-sub" id="greet-time">Добрый день,</div>
         <h1 class="greet-name" id="greet-name">Профиль</h1>
       </div>
-      <button class="fab-circle" onclick="openQuickModal('task')" aria-label="Новая запись">
+      <button class="fab-circle" onclick="openQuickModal('finance')" aria-label="Новая запись">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
         </svg>
@@ -58,6 +58,13 @@
       </div>
     </div>
 
+    <!-- ПРИВЫЧКИ НА ГЛАВНОМ ЭКРАНЕ -->
+    <div class="home-sec-head">
+      <h2 class="sec-title">Привычки <span class="count-pill" id="home-habits-count"></span></h2>
+      <button class="link-btn" onclick="switchTab('tasks', 'habits')">Все →</button>
+    </div>
+    <div class="home-hab-card" id="home-habits-list"></div>
+
     <h2 class="sec-title">Цифры</h2>
     <div class="grid">
       <div class="tile mint" onclick="switchTab('tasks')">
@@ -76,7 +83,7 @@
             <div class="tile-pct" id="pct-tasks">0%</div>
           </div>
           <div class="tile-of" id="of-tasks">из 0 задач</div>
-          <div class="tile-foot" id="foot-tasks">нажмите для плана</div>
+          <div class="tile-foot" id="foot-tasks">привычки 0/0</div>
         </div>
       </div>
 
@@ -193,39 +200,20 @@
       <button id="tm-matrix" onclick="setTasksMode('matrix')">Матрица</button>
     </div>
 
-    <div id="tasks-panel-day">
-      <div class="card smart-box">
-        <div class="smart-row">
-          <input id="quick-task-input" type="text" placeholder="Новая задача (можно: завтра, вечером, #тег)" onkeydown="if(event.key==='Enter') addQuickTask()">
-          <button class="smart-add-btn" onclick="addQuickTask()">+</button>
-        </div>
-        <div class="chip-bar">
-          <button class="chip c-1" id="chip-q1" onclick="setQuickQuadrant(1)">Срочно</button>
-          <button class="chip c-2" id="chip-q2" onclick="setQuickQuadrant(2)">Важно</button>
-          <button class="chip c-3" id="chip-q3" onclick="setQuickQuadrant(3)">Мелкое</button>
-          <button class="chip" id="chip-period" onclick="toggleQuickPeriod()">☀️ Днём</button>
-        </div>
-        <div class="smart-hint">Нажмите на задачу, чтобы открыть чек-лист и таймер фокуса</div>
+    <!-- Режим ДЕНЬ -->
+    <div id="tasks-panel-day" class="tasks-scroll-pad">
+      <div id="tasks-important-wrap" style="display:none">
+        <div class="sub-sec imp">🔴 Важные задачи</div>
+        <div id="tasks-important-list"></div>
       </div>
 
-      <div id="tasks-overdue" class="overdue-card" style="display:none"></div>
-
-      <div class="sub-sec">☀️ На день</div>
+      <div class="sub-sec" id="tasks-day-title">Задачи на сегодня</div>
       <div id="tasks-day-list"></div>
-
-      <div id="tasks-evening-wrap" style="display:none">
-        <div class="sub-sec">🌙 На вечер</div>
-        <div id="tasks-evening-list"></div>
-      </div>
-
-      <div id="tasks-done-wrap" style="display:none">
-        <div class="sub-sec" id="tasks-done-title">Выполнено</div>
-        <div id="tasks-done-list"></div>
-      </div>
     </div>
 
+    <!-- Режим ПРИВЫЧКИ -->
     <div id="tasks-panel-habits" style="display:none">
-      <div class="card smart-box">
+      <div class="card">
         <div class="row">
           <input id="habit-input" type="text" placeholder="Новая привычка (напр. Зарядка, 2л воды)" onkeydown="if(event.key==='Enter') addHabit()">
         </div>
@@ -240,7 +228,9 @@
       <div id="habits-list"></div>
     </div>
 
-    <div id="tasks-panel-matrix" style="display:none">
+    <!-- Режим МАТРИЦА -->
+    <div id="tasks-panel-matrix" class="tasks-scroll-pad" style="display:none">
+      <div class="mx-filter-scroll" id="matrix-tag-filter"></div>
       <div class="mx-grid" id="matrix-grid"></div>
     </div>
   </div>
@@ -327,7 +317,7 @@
         </div>
         <button class="switch" id="sw-privacy" onclick="togglePrivacy()"></button>
       </div>
-      <button class="btn-primary" style="margin-bottom:0" onclick="saveSettings()">Сохранить настройки</button>
+      <button class="btn-primary" id="btn-save-settings" style="margin-bottom:0" onclick="saveSettings()">Сохранить настройки</button>
     </div>
 
     <div class="card">
@@ -362,6 +352,13 @@
         <button class="btn-danger" onclick="clearAllData()">Сбросить все записи</button>
       </div>
     </div>
+  </div>
+
+  <!-- ФИКСИРОВАННАЯ СИНЯЯ КНОПКА СОЗДАТЬ ЗАДАЧУ -->
+  <div class="fab-task-wrap" id="fab-task-wrap">
+    <button class="btn-blue-float" onclick="openTaskModal({ date: selectedDate })">
+      <span style="font-size:20px;line-height:1;">+</span> Создать задачу
+    </button>
   </div>
 
   <!-- НИЖНЯЯ НАВИГАЦИЯ -->
@@ -404,7 +401,62 @@
     </nav>
   </div>
 
-  <!-- ШТОРКА НОВОЙ ЗАПИСИ -->
+  <!-- ШТОРКА СОЗДАНИЯ ЗАДАЧИ -->
+  <div class="modal-bg" id="task-modal" onclick="if(event.target===this) closeTaskModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">Новая задача</div>
+        <button class="del" onclick="closeTaskModal()">×</button>
+      </div>
+
+      <div class="field">
+        <label class="field-lbl" for="tm-title">Название задачи</label>
+        <input id="tm-title" type="text" placeholder="Что нужно сделать?" onkeydown="if(event.key==='Enter') createTaskFromModal()">
+      </div>
+
+      <div class="field">
+        <label class="field-lbl" for="tm-date">Дата</label>
+        <input id="tm-date" type="date">
+        <div class="quick-dates">
+          <button type="button" class="qdate-btn" onclick="setTmDateQuick(0)">Сегодня</button>
+          <button type="button" class="qdate-btn" onclick="setTmDateQuick(1)">Завтра</button>
+          <button type="button" class="qdate-btn" onclick="setTmDateQuick(2)">Послезавтра</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Время выполнения</span>
+        <div class="seg" style="margin-bottom:8px">
+          <button type="button" id="tmt-all" class="active" onclick="setTmTimeMode('all_day')">Весь день</button>
+          <button type="button" id="tmt-exact" onclick="setTmTimeMode('time')">Ко времени</button>
+        </div>
+        <div id="tm-time-wrap" style="display:none">
+          <input id="tm-time" type="time" value="12:00">
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Теги (можно выбрать несколько)</span>
+        <div class="tag-picker" id="tm-tags-picker"></div>
+      </div>
+
+      <button class="btn-blue" onclick="createTaskFromModal()">Создать задачу</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА ЗАДАЧ НА ВЫБРАННУЮ ДАТУ (из календаря) -->
+  <div class="modal-bg" id="date-tasks-modal" onclick="if(event.target===this) closeDateTasksModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title" id="date-modal-title">Задачи на дату</div>
+        <button class="del" onclick="closeDateTasksModal()">×</button>
+      </div>
+      <div class="date-modal-scroll" id="date-modal-list"></div>
+      <button class="btn-blue" onclick="openTaskModal({ date: selectedDate })">+ Создать задачу на этот день</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА БЫСТРОЙ ЗАПИСИ (Деньги / Сон / Замеры + переход к задаче) -->
   <div class="modal-bg" id="quick-modal" onclick="if(event.target===this) closeModal()">
     <div class="sheet">
       <div class="sheet-head">
@@ -414,36 +466,16 @@
         </div>
         <button class="del" onclick="closeModal()">×</button>
       </div>
-      <div class="seg col-4">
-        <button id="seg-task" onclick="setFormType('task')">Задача</button>
-        <button id="seg-finance" onclick="setFormType('finance')">Расход</button>
+
+      <button class="btn-blue" style="margin-bottom:12px" onclick="openTaskModal({ date: selectedDate })">+ Создать задачу</button>
+
+      <div class="seg col-3">
+        <button id="seg-finance" class="active" onclick="setFormType('finance')">Расход</button>
         <button id="seg-sleep" onclick="setFormType('sleep')">Сон</button>
         <button id="seg-metric" onclick="setFormType('metric')">Замер</button>
       </div>
 
-      <div id="form-task">
-        <div class="row">
-          <input id="task-text" type="text" placeholder="Что нужно сделать?">
-        </div>
-        <div class="row">
-          <select id="task-quadrant">
-            <option value="4">Обычная</option>
-            <option value="1">Срочно и важно</option>
-            <option value="2">Важно, не срочно</option>
-            <option value="3">Срочно, мелкое</option>
-          </select>
-          <select id="task-period">
-            <option value="day">☀️ На день</option>
-            <option value="evening">🌙 На вечер</option>
-          </select>
-        </div>
-        <div class="row">
-          <input id="task-tag" type="text" placeholder="Тег (необязательно, напр. авто)">
-        </div>
-        <button class="btn-primary" style="margin-bottom:0" onclick="addTask()">Добавить задачу</button>
-      </div>
-
-      <div id="form-finance" style="display:none">
+      <div id="form-finance">
         <div class="row">
           <input id="fin-amount" type="number" inputmode="decimal" placeholder="Сумма, ₽">
           <select id="fin-cat">
@@ -484,35 +516,10 @@
     </div>
   </div>
 
-  <!-- ШТОРКА ТАЙМЕРА ФОКУСА -->
-  <div class="modal-bg" id="focus-modal" onclick="if(event.target===this) closeFocusModal()">
-    <div class="sheet">
-      <div class="sheet-head">
-        <div>
-          <div class="sheet-title">Таймер фокуса</div>
-          <div class="sheet-date" id="focus-task-name">Свободная сессия</div>
-        </div>
-        <button class="del" onclick="closeFocusModal()">×</button>
-      </div>
-      <div class="seg col-4">
-        <button id="fm-pomo25" class="active" onclick="setFocusMode('pomo25')">25м</button>
-        <button id="fm-pomo15" onclick="setFocusMode('pomo15')">15м</button>
-        <button id="fm-break5" onclick="setFocusMode('break5')">Отдых</button>
-        <button id="fm-stopwatch" onclick="setFocusMode('stopwatch')">Секунд.</button>
-      </div>
-      <div class="focus-clock" id="focus-display">25:00</div>
-      <div class="row" style="margin-bottom:10px">
-        <button class="btn-primary" id="focus-start-btn" style="margin-bottom:0" onclick="toggleFocusRun()">Старт</button>
-        <button class="btn-ghost" style="width:auto;padding:12px 16px" onclick="resetFocusTimer()">Сброс</button>
-      </div>
-      <button class="btn-ghost" onclick="finishFocusSession()">Завершить и записать время</button>
-    </div>
-  </div>
-
-  <script src="storage.js?c=3"></script>
-  <script src="tasks.js?c=3"></script>
-  <script src="finance.js?c=3"></script>
-  <script src="body.js?c=3"></script>
-  <script src="app.js?c=3"></script>
+  <script src="storage.js?c=4"></script>
+  <script src="tasks.js?c=4"></script>
+  <script src="finance.js?c=4"></script>
+  <script src="body.js?c=4"></script>
+  <script src="app.js?c=4"></script>
 </body>
 </html>
