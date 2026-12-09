@@ -6,28 +6,17 @@ const MONTHS_GEN = [
   'января','февраля','марта','апреля','мая','июня',
   'июля','августа','сентября','октября','ноября','декабря'
 ];
-const MONTHS_SHORT = [
-  'янв','фев','мар','апр','май','июн',
-  'июл','авг','сен','окт','ноя','дек'
-];
 const WEEKDAYS = ['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'];
 
-const TASK_PRIORITIES = {
-  1: { id: 1, name: 'Важное', hint: 'Всегда наверху списка', color: 'danger' },
-  2: { id: 2, name: 'Срочно', hint: 'Ближайший дедлайн', color: 'amber' },
-  3: { id: 3, name: 'Обычная', hint: 'Плановая задача', color: 'blue' },
-  4: { id: 4, name: 'Потом', hint: 'Когда будет время', color: 'muted' }
-};
-
-const TASK_LABELS = [
-  { id: 'auto', name: 'Авто', icon: '🚗', color: 'purple' },
-  { id: 'work', name: 'Работа', icon: '💼', color: 'blue' },
-  { id: 'home', name: 'Быт', icon: '🏠', color: 'amber' },
-  { id: 'sport', name: 'Спорт', icon: '🏋️', color: 'mint' },
-  { id: 'health', name: 'Здоровье', icon: '💊', color: 'danger' },
-  { id: 'finance', name: 'Финансы', icon: '💰', color: 'amber' },
-  { id: 'study', name: 'Учёба', icon: '📚', color: 'blue' },
-  { id: 'idea', name: 'Идеи', icon: '💡', color: 'purple' }
+const TASK_TAGS = [
+  { id: 'important', label: 'Важное',   color: '#ef4444', bg: 'rgba(239, 68, 68, 0.16)' },
+  { id: 'urgent',    label: 'Срочно',   color: '#f97316', bg: 'rgba(249, 115, 22, 0.16)' },
+  { id: 'work',      label: 'Работа',   color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.16)' },
+  { id: 'car',       label: 'Авто',     color: '#a855f7', bg: 'rgba(168, 85, 247, 0.16)' },
+  { id: 'health',    label: 'Здоровье', color: '#22c55e', bg: 'rgba(34, 197, 94, 0.16)' },
+  { id: 'finance',   label: 'Финансы',  color: '#eab308', bg: 'rgba(234, 179, 8, 0.16)' },
+  { id: 'home',      label: 'Дом',      color: '#06b6d4', bg: 'rgba(6, 182, 212, 0.16)' },
+  { id: 'personal',  label: 'Личное',   color: '#ec4899', bg: 'rgba(236, 72, 153, 0.16)' }
 ];
 
 const DEFAULT_SETTINGS = {
@@ -55,66 +44,30 @@ let state = {
   settings: Object.assign({}, DEFAULT_SETTINGS)
 };
 
-let stateDirty = false;
+let currentTab = 'today';
 let selectedDate = todayStr();
 let finFilter = 'all';
 let bodySub = 'sleep';
 let toastTimer = null;
 
-function normalizeState(raw) {
-  const base = raw && typeof raw === 'object' ? raw : {};
-  const out = {
-    tasks: Array.isArray(base.tasks) ? base.tasks : [],
-    habits: Array.isArray(base.habits) ? base.habits : [],
-    finances: Array.isArray(base.finances) ? base.finances : [],
-    sleep: Array.isArray(base.sleep) ? base.sleep : [],
-    metrics: Array.isArray(base.metrics) ? base.metrics : [],
-    settings: Object.assign({}, DEFAULT_SETTINGS, base.settings || {})
-  };
-  out.tasks.forEach(t => {
-    if (!Array.isArray(t.tags)) {
-      t.tags = t.tag ? [String(t.tag)] : [];
-    }
-    if (!Array.isArray(t.subtasks)) t.subtasks = [];
-    if (!t.quadrant || t.quadrant < 1 || t.quadrant > 4) t.quadrant = 3;
-    if (!t.date) t.date = todayStr();
-  });
-  return out;
-}
-
 const DB = {
   hasDeviceStorage() {
     return !!(tg && tg.DeviceStorage && typeof tg.DeviceStorage.getItem === 'function');
   },
-  loadLocal() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
-    }
-  },
   load(cb) {
-    const localData = this.loadLocal();
-    if (!this.hasDeviceStorage()) {
-      cb(localData);
-      return;
-    }
+    const fromLocal = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        cb(raw ? JSON.parse(raw) : null);
+      } catch (e) { cb(null); }
+    };
+    if (!this.hasDeviceStorage()) return fromLocal();
     try {
       tg.DeviceStorage.getItem(STORAGE_KEY, (err, val) => {
-        if (err || !val) {
-          cb(localData);
-          return;
-        }
-        try {
-          cb(JSON.parse(val));
-        } catch (e) {
-          cb(localData);
-        }
+        if (err || !val) return fromLocal();
+        try { cb(JSON.parse(val)); } catch (e) { fromLocal(); }
       });
-    } catch (e) {
-      cb(localData);
-    }
+    } catch (e) { fromLocal(); }
   },
   save(data) {
     const str = JSON.stringify(data);
@@ -124,6 +77,40 @@ const DB = {
     }
   }
 };
+
+function getTagById(id) {
+  return TASK_TAGS.find(t => t.id === id) || null;
+}
+
+function getTaskQuadrant(t) {
+  const tags = Array.isArray(t.tags) ? t.tags : [];
+  const hasImp = tags.includes('important');
+  const hasUrg = tags.includes('urgent');
+  if (hasImp && hasUrg) return 1;
+  if (hasImp) return 2;
+  if (hasUrg) return 3;
+  return 4;
+}
+
+function migrateTask(t) {
+  if (!t || typeof t !== 'object') return t;
+  if (!Array.isArray(t.tags)) {
+    const tags = [];
+    if (t.quadrant === 1) { tags.push('important', 'urgent'); }
+    else if (t.quadrant === 2) { tags.push('important'); }
+    else if (t.quadrant === 3) { tags.push('urgent'); }
+    if (t.tag) {
+      const low = String(t.tag).toLowerCase();
+      const found = TASK_TAGS.find(x => x.label.toLowerCase() === low || x.id === low);
+      if (found && !tags.includes(found.id)) tags.push(found.id);
+    }
+    t.tags = tags;
+  }
+  if (!t.timeMode) t.timeMode = 'all_day';
+  if (typeof t.timeValue !== 'string') t.timeValue = '';
+  if (typeof t.completedAt !== 'string') t.completedAt = '';
+  return t;
+}
 
 function getHealthySleepNorm(ageVal) {
   const age = parseInt(ageVal, 10);
@@ -135,12 +122,6 @@ function getHealthySleepNorm(ageVal) {
   return { min: 7, max: 8, label: '7–8 ч', group: '65+ лет' };
 }
 
-function getLabelObj(id) {
-  const found = TASK_LABELS.find(l => l.id === id);
-  if (found) return found;
-  return { id, name: id, icon: '#', color: 'muted' };
-}
-
 function formatDateKey(d) {
   return d.getFullYear() + '-' +
     String(d.getMonth() + 1).padStart(2, '0') + '-' +
@@ -149,6 +130,11 @@ function formatDateKey(d) {
 
 function todayStr() {
   return formatDateKey(new Date());
+}
+
+function nowTimeStr() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
 function parseDateKey(key) {
@@ -165,15 +151,6 @@ function shiftDateKey(key, deltaDays) {
 function prettyDate(key) {
   const d = parseDateKey(key);
   return d.getDate() + ' ' + MONTHS_GEN[d.getMonth()] + ' ' + d.getFullYear();
-}
-
-function shortDate(key) {
-  const today = todayStr();
-  if (key === today) return 'Сегодня';
-  if (key === shiftDateKey(today, 1)) return 'Завтра';
-  if (key === shiftDateKey(today, -1)) return 'Вчера';
-  const d = parseDateKey(key);
-  return d.getDate() + ' ' + MONTHS_SHORT[d.getMonth()];
 }
 
 function getLastNDays(n) {
@@ -197,22 +174,15 @@ function fmtMoney(n) {
   return Number(n || 0).toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽';
 }
 
-function blurActiveInput() {
-  try {
-    if (document.activeElement && typeof document.activeElement.blur === 'function') {
-      document.activeElement.blur();
-    }
-  } catch (e) {}
-}
-
 function showToast(msg) {
   const el = document.getElementById('toast');
   if (!el) return;
   if (toastTimer) clearTimeout(toastTimer);
-  el.textContent = msg;
+  el.textContent = '✓ ' + String(msg || 'Данные сохранены').replace(/^✓\s*/, '');
   el.classList.add('show');
   toastTimer = setTimeout(() => {
     el.classList.remove('show');
+    toastTimer = null;
   }, 2200);
 }
 
@@ -226,14 +196,13 @@ function haptic(type) {
 }
 
 function delItem(list, id) {
-  if (!Array.isArray(state[list])) return;
-  state[list] = state[list].filter(x => x.id !== id);
+  state[list] = (state[list] || []).filter(x => x.id !== id);
   haptic('light');
   saveAndRender();
+  showToast('Запись удалена');
 }
 
 function saveAndRender() {
-  stateDirty = true;
   DB.save(state);
   if (typeof render === 'function') render();
 }
