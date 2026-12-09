@@ -2,40 +2,442 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Трекер дисциплины</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body {
-      font-family: -apple-system, sans-serif;
-      padding: 20px;
-      background: var(--tg-theme-bg-color, #ffffff);
-      color: var(--tg-theme-text-color, #111111);
+    :root {
+      --bg: var(--tg-theme-bg-color, #111318);
+      --card: var(--tg-theme-secondary-bg-color, #1c1f26);
+      --text: var(--tg-theme-text-color, #f2f4f8);
+      --hint: var(--tg-theme-hint-color, #8e96a4);
+      --accent: var(--tg-theme-button-color, #2ea6ff);
+      --accent-text: var(--tg-theme-button-text-color, #ffffff);
+      --danger: #e5484d;
+      --ok: #30a46c;
     }
-    button {
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 14px 14px calc(82px + env(safe-area-inset-bottom));
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stat {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat-val { font-size: 16px; font-weight: 700; }
+    .stat-lbl { font-size: 11px; color: var(--hint); margin-top: 2px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; }
+    input, select {
       width: 100%;
-      padding: 14px;
+      padding: 11px 12px;
       font-size: 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(128,128,128,0.25);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    button.btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
       border: none;
       border-radius: 10px;
-      background: var(--tg-theme-button-color, #2481cc);
-      color: var(--tg-theme-button-text-color, #ffffff);
+      background: var(--accent);
+      color: var(--accent-text);
+      cursor: pointer;
     }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(128,128,128,0.15);
+    }
+    .item:last-child { border-bottom: none; }
+    .item-main { flex: 1; min-width: 0; }
+    .item-title { font-size: 15px; word-break: break-word; }
+    .item-sub { font-size: 12px; color: var(--hint); margin-top: 2px; }
+    .done { text-decoration: line-through; color: var(--hint); }
+    .del {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 18px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+    .check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--accent);
+      background: transparent;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check.checked { background: var(--ok); border-color: var(--ok); }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(46,166,255,0.18);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .empty { text-align: center; color: var(--hint); font-size: 14px; padding: 14px 0; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--card);
+      border-top: 1px solid rgba(128,128,128,0.2);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    }
+    .nav button {
+      background: none;
+      border: none;
+      color: var(--hint);
+      font-size: 12px;
+      padding: 6px 2px;
+      cursor: pointer;
+    }
+    .nav button.active { color: var(--accent); font-weight: 700; }
   </style>
 </head>
 <body>
-  <h2 id="greeting">Трекер запущен</h2>
-  <p>Если вы видите этот экран в Telegram — связка работает.</p>
-  <button onclick="alert('Кнопка работает!')">Проверить кнопку</button>
+
+  <h1 id="header">Центр дисциплины</h1>
+
+  <div class="summary">
+    <div class="stat">
+      <div class="stat-val" id="sum-tasks">0%</div>
+      <div class="stat-lbl">Задачи</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="sum-money">0 ₽</div>
+      <div class="stat-lbl">Траты сегодня</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="sum-sleep">—</div>
+      <div class="stat-lbl">Сон</div>
+    </div>
+  </div>
+
+  <!-- 1. ЗАДАЧИ -->
+  <div id="tab-tasks" class="section active">
+    <div class="card">
+      <div class="row">
+        <input id="task-text" type="text" placeholder="Новая задача на сегодня...">
+      </div>
+      <button class="btn" onclick="addTask()">Добавить задачу</button>
+    </div>
+    <div class="card" id="tasks-list"></div>
+  </div>
+
+  <!-- 2. ДЕНЬГИ И АВТО -->
+  <div id="tab-finance" class="section">
+    <div class="card">
+      <div class="row">
+        <input id="fin-amount" type="number" inputmode="decimal" placeholder="Сумма, ₽">
+        <select id="fin-cat">
+          <option value="Авто: Бензин">Авто: Бензин</option>
+          <option value="Авто: ТО/Запчасти">Авто: ТО/Запчасти</option>
+          <option value="Питание">Питание</option>
+          <option value="Быт и прочее">Быт и прочее</option>
+        </select>
+      </div>
+      <div class="row">
+        <input id="fin-note" type="text" placeholder="Комментарий (напр. АИ-95 40л, пробег 85400)">
+      </div>
+      <button class="btn" onclick="addFinance()">Записать расход</button>
+    </div>
+    <div class="card">
+      <div class="item-sub" id="car-total">Всего на авто: 0 ₽</div>
+    </div>
+    <div class="card" id="fin-list"></div>
+  </div>
+
+  <!-- 3. СОН -->
+  <div id="tab-sleep" class="section">
+    <div class="card">
+      <div class="row">
+        <input id="sleep-hours" type="number" step="0.5" inputmode="decimal" placeholder="Часов сна (напр. 7.5)">
+        <select id="sleep-qual">
+          <option value="Отлично">Отлично</option>
+          <option value="Нормально">Нормально</option>
+          <option value="Плохо">Плохо</option>
+        </select>
+      </div>
+      <button class="btn" onclick="addSleep()">Записать сон</button>
+    </div>
+    <div class="card" id="sleep-list"></div>
+  </div>
+
+  <!-- 4. СВОИ ЗАМЕРЫ -->
+  <div id="tab-metrics" class="section">
+    <div class="card">
+      <div class="row">
+        <input id="met-name" type="text" placeholder="Показатель (Вода, Вес, Сахар...)">
+      </div>
+      <div class="row">
+        <input id="met-val" type="number" step="0.1" inputmode="decimal" placeholder="Значение">
+        <input id="met-unit" type="text" placeholder="Ед. (л, кг, ммоль/л)">
+      </div>
+      <button class="btn" onclick="addMetric()">Добавить замер</button>
+    </div>
+    <div class="card" id="met-list"></div>
+  </div>
+
+  <nav class="nav">
+    <button class="active" onclick="openTab('tasks', this)">Задачи</button>
+    <button onclick="openTab('finance', this)">Деньги/Авто</button>
+    <button onclick="openTab('sleep', this)">Сон</button>
+    <button onclick="openTab('metrics', this)">Замеры</button>
+  </nav>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
-    const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
-    if (user && user.first_name) {
-      document.getElementById('greeting').textContent = 'Привет, ' + user.first_name + '!';
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+      if (u && u.first_name) {
+        document.getElementById('header').textContent = u.first_name + ' • Дисциплина';
+      }
     }
+
+    const STORAGE_KEY = 'life_tracker_data_v1';
+    let state = { tasks: [], finances: [], sleep: [], metrics: [] };
+
+    const DB = {
+      hasDeviceStorage() {
+        return !!(tg && tg.DeviceStorage && typeof tg.DeviceStorage.getItem === 'function');
+      },
+      load(cb) {
+        const fromLocal = () => {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            cb(raw ? JSON.parse(raw) : null);
+          } catch (e) { cb(null); }
+        };
+        if (!this.hasDeviceStorage()) return fromLocal();
+        try {
+          tg.DeviceStorage.getItem(STORAGE_KEY, (err, val) => {
+            if (err || !val) return fromLocal();
+            try { cb(JSON.parse(val)); } catch (e) { fromLocal(); }
+          });
+        } catch (e) { fromLocal(); }
+      },
+      save(data) {
+        const str = JSON.stringify(data);
+        try { localStorage.setItem(STORAGE_KEY, str); } catch (e) {}
+        if (this.hasDeviceStorage()) {
+          try { tg.DeviceStorage.setItem(STORAGE_KEY, str, () => {}); } catch (e) {}
+        }
+      }
+    };
+
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function saveAndRender() {
+      DB.save(state);
+      render();
+    }
+
+    function openTab(name, btn) {
+      document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav button').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function addTask() {
+      const inp = document.getElementById('task-text');
+      const text = inp.value.trim();
+      if (!text) return;
+      state.tasks.unshift({ id: Date.now(), date: todayStr(), text, done: false });
+      inp.value = '';
+      saveAndRender();
+    }
+
+    function toggleTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) { t.done = !t.done; saveAndRender(); }
+    }
+
+    function delItem(list, id) {
+      state[list] = state[list].filter(x => x.id !== id);
+      saveAndRender();
+    }
+
+    function addFinance() {
+      const amount = parseFloat(document.getElementById('fin-amount').value);
+      const cat = document.getElementById('fin-cat').value;
+      const note = document.getElementById('fin-note').value.trim();
+      if (!amount || amount <= 0) return;
+      state.finances.unshift({
+        id: Date.now(),
+        date: todayStr(),
+        amount,
+        category: cat,
+        isCar: cat.startsWith('Авто'),
+        note
+      });
+      document.getElementById('fin-amount').value = '';
+      document.getElementById('fin-note').value = '';
+      saveAndRender();
+    }
+
+    function addSleep() {
+      const hours = parseFloat(document.getElementById('sleep-hours').value);
+      const quality = document.getElementById('sleep-qual').value;
+      if (!hours || hours <= 0) return;
+      state.sleep.unshift({
+        id: Date.now(),
+        date: todayStr(),
+        hours,
+        quality,
+        source: 'manual'
+      });
+      document.getElementById('sleep-hours').value = '';
+      saveAndRender();
+    }
+
+    function addMetric() {
+      const name = document.getElementById('met-name').value.trim();
+      const val = parseFloat(document.getElementById('met-val').value);
+      const unit = document.getElementById('met-unit').value.trim();
+      if (!name || isNaN(val)) return;
+      state.metrics.unshift({
+        id: Date.now(),
+        date: todayStr(),
+        name,
+        value: val,
+        unit,
+        source: 'manual'
+      });
+      document.getElementById('met-val').value = '';
+      saveAndRender();
+    }
+
+    function render() {
+      const today = todayStr();
+
+      // Сводка дня
+      const todayTasks = state.tasks.filter(t => t.date === today);
+      const doneCount = todayTasks.filter(t => t.done).length;
+      const pct = todayTasks.length ? Math.round((doneCount / todayTasks.length) * 100) : 0;
+      document.getElementById('sum-tasks').textContent = pct + '%';
+
+      const todayMoney = state.finances
+        .filter(f => f.date === today)
+        .reduce((acc, f) => acc + f.amount, 0);
+      document.getElementById('sum-money').textContent = todayMoney.toLocaleString('ru-RU') + ' ₽';
+
+      const lastSleep = state.sleep.find(s => s.date === today) || state.sleep[0];
+      document.getElementById('sum-sleep').textContent = lastSleep ? lastSleep.hours + ' ч' : '—';
+
+      // Задачи
+      const tEl = document.getElementById('tasks-list');
+      tEl.innerHTML = state.tasks.length ? state.tasks.map(t => `
+        <div class="item">
+          <button class="check ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})"></button>
+          <div class="item-main">
+            <div class="item-title ${t.done ? 'done' : ''}">${esc(t.text)}</div>
+            <div class="item-sub">${esc(t.date)}</div>
+          </div>
+          <button class="del" onclick="delItem('tasks', ${t.id})">×</button>
+        </div>
+      `).join('') : '<div class="empty">Задач пока нет</div>';
+
+      // Деньги и авто
+      const carSum = state.finances
+        .filter(f => f.isCar)
+        .reduce((acc, f) => acc + f.amount, 0);
+      document.getElementById('car-total').textContent =
+        'Всего расходов на авто: ' + carSum.toLocaleString('ru-RU') + ' ₽';
+
+      const fEl = document.getElementById('fin-list');
+      fEl.innerHTML = state.finances.length ? state.finances.map(f => `
+        <div class="item">
+          <div class="item-main">
+            <div class="item-title">
+              <span class="badge">${esc(f.category)}</span>
+              <b>${f.amount.toLocaleString('ru-RU')} ₽</b>
+            </div>
+            <div class="item-sub">${esc(f.date)}${f.note ? ' • ' + esc(f.note) : ''}</div>
+          </div>
+          <button class="del" onclick="delItem('finances', ${f.id})">×</button>
+        </div>
+      `).join('') : '<div class="empty">Расходов пока нет</div>';
+
+      // Сон
+      const sEl = document.getElementById('sleep-list');
+      sEl.innerHTML = state.sleep.length ? state.sleep.map(s => `
+        <div class="item">
+          <div class="item-main">
+            <div class="item-title"><b>${s.hours} ч</b> — ${esc(s.quality)}</div>
+            <div class="item-sub">${esc(s.date)}</div>
+          </div>
+          <button class="del" onclick="delItem('sleep', ${s.id})">×</button>
+        </div>
+      `).join('') : '<div class="empty">Записей сна пока нет</div>';
+
+      // Замеры
+      const mEl = document.getElementById('met-list');
+      mEl.innerHTML = state.metrics.length ? state.metrics.map(m => `
+        <div class="item">
+          <div class="item-main">
+            <div class="item-title">${esc(m.name)}: <b>${m.value} ${esc(m.unit)}</b></div>
+            <div class="item-sub">${esc(m.date)}</div>
+          </div>
+          <button class="del" onclick="delItem('metrics', ${m.id})">×</button>
+        </div>
+      `).join('') : '<div class="empty">Замеров пока нет</div>';
+    }
+
+    DB.load(saved => {
+      if (saved) {
+        state = Object.assign({ tasks: [], finances: [], sleep: [], metrics: [] }, saved);
+      }
+      render();
+    });
   </script>
 </body>
 </html>
