@@ -3,10 +3,10 @@ let expandedTaskId = null;
 let quickDraft = { quadrant: 4, period: 'day' };
 
 const QUADRANTS = {
-  1: { short: 'Q1', label: 'Срочно и важно', hint: 'Сделать сейчас', color: 'danger' },
-  2: { short: 'Q2', label: 'Важно, не срочно', hint: 'Запланировать', color: 'amber' },
-  3: { short: 'Q3', label: 'Срочно, мелкое', hint: 'Быстро закрыть', color: 'blue' },
-  4: { short: 'Q4', label: 'Обычные / Потом', hint: 'Если есть время', color: 'muted' }
+  1: { short: 'Срочно', label: 'Срочно и важно', hint: 'Сделать сейчас', color: 'danger' },
+  2: { short: 'Важно', label: 'Важно, не срочно', hint: 'Запланировать', color: 'amber' },
+  3: { short: 'Мелкое', label: 'Срочно, мелкое', hint: 'Быстро закрыть', color: 'blue' },
+  4: { short: 'Обычная', label: 'Обычные / Потом', hint: 'Если есть время', color: 'muted' }
 };
 
 function setTasksMode(mode) {
@@ -18,19 +18,13 @@ function setTasksMode(mode) {
   renderTasksSection();
 }
 
-/* --- Умный парсер текста (Todoist / Singularity стиль) --- */
+/* --- Умный парсер текста (даты, вечер, #тег) --- */
 function parseSmartTask(rawText, defaults) {
   let text = String(rawText || '').trim();
   let quadrant = defaults.quadrant || 4;
   let period = defaults.period || 'day';
   let date = defaults.date || selectedDate;
   let tag = defaults.tag || '';
-
-  const prioMatch = text.match(/(?:^|\s)!([1-4])(?=\s|$)/);
-  if (prioMatch) {
-    quadrant = Number(prioMatch[1]);
-    text = text.replace(prioMatch[0], ' ');
-  }
 
   const tagMatch = text.match(/(?:^|\s)#([а-яА-ЯёЁa-zA-Z0-9_-]+)/);
   if (tagMatch) {
@@ -222,7 +216,7 @@ function delSubtask(taskId, subId) {
   saveAndRender();
 }
 
-/* --- Привычки и серии дней (Streaks) --- */
+/* --- Привычки и серии дней --- */
 function isHabitScheduled(habit, dateKey) {
   if (habit.freq === 'weekdays') {
     const wd = parseDateKey(dateKey).getDay();
@@ -285,7 +279,7 @@ function toggleHabitLog(id, dateKey) {
 /* --- Таймер фокуса (Помодоро + Секундомер) --- */
 let focusTimer = {
   taskId: null,
-  mode: 'pomo25', // pomo25 | pomo15 | break5 | stopwatch
+  mode: 'pomo25',
   durationSec: 1500,
   elapsedBeforePause: 0,
   startedAt: null,
@@ -464,7 +458,6 @@ function renderTasksSection() {
   updateQuickChips();
   const today = todayStr();
 
-  // 1. Вкладка ДЕНЬ
   const overdue = state.tasks.filter(t => !t.done && t.date < today);
   const ovEl = document.getElementById('tasks-overdue');
   if (overdue.length) {
@@ -510,7 +503,6 @@ function renderTasksSection() {
     doneWrap.style.display = 'none';
   }
 
-  // 2. Вкладка ПРИВЫЧКИ
   const last7 = getLastNDays(7);
   const habEl = document.getElementById('habits-list');
   habEl.innerHTML = state.habits.length ? state.habits.map(h => {
@@ -543,7 +535,6 @@ function renderTasksSection() {
     `;
   }).join('') : '<div class="empty">Привычек пока нет. Добавьте регулярное действие выше — например, «Зарядка» или «2л воды».</div>';
 
-  // 3. Вкладка МАТРИЦА ЭЙЗЕНХАУЭРА
   const activeAll = state.tasks.filter(t => !t.done);
   document.getElementById('matrix-grid').innerHTML = [1, 2, 3, 4].map(q => {
     const list = activeAll.filter(t => (t.quadrant || 4) === q);
