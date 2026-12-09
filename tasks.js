@@ -39,4 +39,4 @@ function renderTasksList() {
       <button class="del" onclick="delItem('tasks', ${t.id})">×</button>
     </div>
   `).join('') : '<div class="empty">Задач пока нет</div>';
-}
+} 
