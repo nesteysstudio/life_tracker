@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=4">
+  <link rel="stylesheet" href="style.css?c=5">
 </head>
 <body>
 
@@ -401,17 +401,17 @@
     </nav>
   </div>
 
-  <!-- ШТОРКА СОЗДАНИЯ ЗАДАЧИ -->
+  <!-- ШТОРКА СОЗДАНИЯ / РЕДАКТИРОВАНИЯ ЗАДАЧИ -->
   <div class="modal-bg" id="task-modal" onclick="if(event.target===this) closeTaskModal()">
     <div class="sheet">
       <div class="sheet-head">
-        <div class="sheet-title">Новая задача</div>
+        <div class="sheet-title" id="tm-modal-title">Новая задача</div>
         <button class="del" onclick="closeTaskModal()">×</button>
       </div>
 
       <div class="field">
         <label class="field-lbl" for="tm-title">Название задачи</label>
-        <input id="tm-title" type="text" placeholder="Что нужно сделать?" onkeydown="if(event.key==='Enter') createTaskFromModal()">
+        <input id="tm-title" type="text" placeholder="Что нужно сделать?" onkeydown="if(event.key==='Enter') saveTaskFromModal()">
       </div>
 
       <div class="field">
@@ -440,7 +440,7 @@
         <div class="tag-picker" id="tm-tags-picker"></div>
       </div>
 
-      <button class="btn-blue" onclick="createTaskFromModal()">Создать задачу</button>
+      <button class="btn-blue" id="tm-submit-btn" onclick="saveTaskFromModal()">Создать задачу</button>
     </div>
   </div>
 
@@ -456,7 +456,7 @@
     </div>
   </div>
 
-  <!-- ШТОРКА БЫСТРОЙ ЗАПИСИ (Деньги / Сон / Замеры + переход к задаче) -->
+  <!-- ШТОРКА БЫСТРОЙ ЗАПИСИ -->
   <div class="modal-bg" id="quick-modal" onclick="if(event.target===this) closeModal()">
     <div class="sheet">
       <div class="sheet-head">
@@ -516,10 +516,10 @@
     </div>
   </div>
 
-  <script src="storage.js?c=4"></script>
-  <script src="tasks.js?c=4"></script>
-  <script src="finance.js?c=4"></script>
-  <script src="body.js?c=4"></script>
-  <script src="app.js?c=4"></script>
+  <script src="storage.js?c=5"></script>
+  <script src="tasks.js?c=5"></script>
+  <script src="finance.js?c=5"></script>
+  <script src="body.js?c=5"></script>
+  <script src="app.js?c=5"></script>
 </body>
 </html>
