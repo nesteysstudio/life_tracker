@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=9">
+  <link rel="stylesheet" href="style.css?c=10">
 </head>
 <body>
 
@@ -118,13 +118,14 @@
       <div id="fin-wallets-wrap"></div>
       <div id="fin-budget-wrap"></div>
       <div id="fin-cats-wrap"></div>
+      <div id="fin-debts-wrap"></div>
       <div id="fin-goals-wrap"></div>
 
       <div class="seg col-4">
         <button id="ff-all" class="active" onclick="setFinFilter('all')">Все</button>
         <button id="ff-expense" onclick="setFinFilter('expense')">Расходы</button>
         <button id="ff-income" onclick="setFinFilter('income')">Доходы</button>
-        <button id="ff-food" onclick="setFinFilter('food')">Питание</button>
+        <button id="ff-transfer" onclick="setFinFilter('transfer')">Переводы</button>
       </div>
       <div class="card" id="fin-list"></div>
     </div>
@@ -331,23 +332,49 @@
     </div>
   </div>
 
-  <!-- ШТОРКА ФИНАНСОВОЙ ОПЕРАЦИИ -->
+  <!-- ШТОРКА ФИНАНСОВОЙ ОПЕРАЦИИ И ДОЛГОВ -->
   <div class="modal-bg" id="finance-modal" onclick="if(event.target===this) closeFinanceModal()">
     <div class="sheet">
       <div class="sheet-head"><div class="sheet-title" id="fm-modal-title">Новая операция</div><button class="del" onclick="closeFinanceModal()">×</button></div>
-      <div class="seg col-3">
+      <div class="seg col-4">
         <button type="button" id="ft-expense" class="active" onclick="setFmOpType('expense')">Расход</button>
         <button type="button" id="ft-income" onclick="setFmOpType('income')">Доход</button>
         <button type="button" id="ft-transfer" onclick="setFmOpType('transfer')">Перевод</button>
+        <button type="button" id="ft-debt" onclick="setFmOpType('debt')">Долг</button>
       </div>
+
+      <div id="fm-debt-dir-wrap" style="display:none">
+        <div class="seg" style="margin-bottom:10px">
+          <button type="button" id="dd-lent" class="active" onclick="setFmDebtDir('lent')">Дал в долг</button>
+          <button type="button" id="dd-borrowed" onclick="setFmDebtDir('borrowed')">Взял в долг</button>
+        </div>
+      </div>
+
+      <div class="field" id="fm-person-wrap" style="display:none">
+        <label class="field-lbl" id="fm-person-lbl" for="fm-person">Кому заняли</label>
+        <input id="fm-person" type="text" placeholder="Имя (напр. Алексей)">
+      </div>
+
       <div class="row">
         <div style="flex:1"><label class="field-lbl" for="fm-amount">Сумма, ₽</label><input id="fm-amount" type="number" inputmode="decimal" placeholder="0"></div>
-        <div style="flex:1"><label class="field-lbl" for="fm-date">Дата</label><input id="fm-date" type="date"></div>
+        <div style="flex:1"><label class="field-lbl" id="fm-date-lbl" for="fm-date">Дата</label><input id="fm-date" type="date"></div>
       </div>
+
+      <div class="field" id="fm-due-wrap" style="display:none">
+        <label class="field-lbl" for="fm-due-date">Срок возврата</label>
+        <input id="fm-due-date" type="date">
+        <div class="quick-dates">
+          <button type="button" class="qdate-btn" onclick="setFmDueQuick(7)">+7 дн.</button>
+          <button type="button" class="qdate-btn" onclick="setFmDueQuick(14)">+14 дн.</button>
+          <button type="button" class="qdate-btn" onclick="setFmDueQuick(30)">+30 дн.</button>
+        </div>
+      </div>
+
       <div class="field" id="fm-cat-wrap"><label class="field-lbl" for="fm-cat">Категория</label><select id="fm-cat"></select></div>
+
       <div class="row">
         <div style="flex:1">
-          <label class="field-lbl" for="fm-wallet">Счёт</label>
+          <label class="field-lbl" id="fm-wallet-lbl" for="fm-wallet">Счёт</label>
           <select id="fm-wallet"><option value="card">💳 Карта</option><option value="cash">💵 Наличные</option><option value="savings">🏦 Накопления</option></select>
         </div>
         <div style="flex:1;display:none" id="fm-to-wallet-wrap">
@@ -355,6 +382,7 @@
           <select id="fm-to-wallet"><option value="savings">🏦 Накопления</option><option value="card">💳 Карта</option><option value="cash">💵 Наличные</option></select>
         </div>
       </div>
+
       <div class="field"><label class="field-lbl" for="fm-note">Комментарий</label><input id="fm-note" type="text" placeholder="Необязательно"></div>
       <button class="btn-blue" id="fm-submit-btn" onclick="saveFinanceFromModal()">Сохранить операцию</button>
     </div>
@@ -435,10 +463,10 @@
     </div>
   </div>
 
-  <script src="storage.js?c=9"></script>
-  <script src="tasks.js?c=9"></script>
-  <script src="finance.js?c=9"></script>
-  <script src="body.js?c=9"></script>
-  <script src="app.js?c=9"></script>
+  <script src="storage.js?c=10"></script>
+  <script src="tasks.js?c=10"></script>
+  <script src="finance.js?c=10"></script>
+  <script src="body.js?c=10"></script>
+  <script src="app.js?c=10"></script>
 </body>
 </html>
