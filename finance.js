@@ -44,7 +44,6 @@ function getDaysLeftInMonth(dateKey) {
   return Math.max(1, lastDay - d.getDate() + 1);
 }
 
-/* --- Создание и редактирование финансовой операции --- */
 function populateFmCategories(type, selectedCat) {
   const sel = document.getElementById('fm-cat');
   if (!sel) return;
@@ -181,7 +180,6 @@ function openAutoExpenseModal() {
   openFinanceModal({ type: 'expense', category: 'Авто: Бензин' });
 }
 
-/* --- Правило лимитов от дохода (50/30/20) --- */
 function openBudgetRuleModal() {
   const r = state.settings.budgetRule || { needs: 50, wants: 30, savings: 20 };
   document.getElementById('br-needs').value = r.needs;
@@ -205,7 +203,6 @@ function saveBudgetRule() {
   showToast('Правило бюджета сохранено');
 }
 
-/* --- Финансовые цели (Копилки) --- */
 function openGoalModal() {
   document.getElementById('gm-title').value = '';
   document.getElementById('gm-target').value = '';
@@ -241,7 +238,6 @@ function topUpGoal(id) {
   showToast('Копилка пополнена на ' + fmtMoney(add));
 }
 
-/* --- Регулярные платежи --- */
 function openRecurringModal() {
   document.getElementById('rm-title').value = '';
   document.getElementById('rm-amount').value = '';
@@ -292,7 +288,6 @@ function toggleRecurringPaid(id) {
   }
 }
 
-/* --- Главный рендер раздела Финансы --- */
 function renderFinanceList() {
   const heroEl = document.getElementById('fin-hero-card');
   if (!heroEl) return;
@@ -338,7 +333,6 @@ function renderFinanceList() {
     </div>
   `;
 
-  // Счета и переводы
   const wWrap = document.getElementById('fin-wallets-wrap');
   if (wWrap) {
     const bals = getWalletBalances();
@@ -354,7 +348,6 @@ function renderFinanceList() {
     `;
   }
 
-  // Умный бюджет от реального дохода (50/30/20)
   const bWrap = document.getElementById('fin-budget-wrap');
   if (bWrap) {
     const rule = state.settings.budgetRule || { needs: 50, wants: 30, savings: 20 };
@@ -397,7 +390,6 @@ function renderFinanceList() {
     `;
   }
 
-  // Структура расходов по категориям
   const cWrap = document.getElementById('fin-cats-wrap');
   if (cWrap) {
     const expOps = mOps.filter(f => f.type === 'expense');
@@ -431,7 +423,6 @@ function renderFinanceList() {
     }
   }
 
-  // Копилки и регулярные платежи
   const gWrap = document.getElementById('fin-goals-wrap');
   if (gWrap) {
     const goals = state.finGoals || [];
@@ -482,7 +473,6 @@ function renderFinanceList() {
     `;
   }
 
-  // Лента операций
   let list = mOps.slice();
   if (finFilter === 'expense') list = list.filter(f => f.type === 'expense');
   if (finFilter === 'income') list = list.filter(f => f.type === 'income');
@@ -513,7 +503,6 @@ function renderFinanceList() {
   }
 }
 
-/* --- Сфера Авто --- */
 function renderAutoSphere() {
   const monthKey = selectedDate.slice(0, 7);
   const mCar = state.finances.filter(f => f.type === 'expense' && f.isCar && (f.date || '').startsWith(monthKey));
