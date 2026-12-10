@@ -57,6 +57,7 @@ function syncFloatingActionButtons() {
   if (typeof updateFloatingMetricsBtn === 'function') updateFloatingMetricsBtn();
   if (typeof updateFloatingNutritionBtn === 'function') updateFloatingNutritionBtn();
   if (typeof updateFloatingSportBtn === 'function') updateFloatingSportBtn();
+  if (typeof updateFloatingMoodBtn === 'function') updateFloatingMoodBtn();
 }
 
 function openSphere(sphereId) {
@@ -73,7 +74,7 @@ function openSphere(sphereId) {
     return;
   }
 
-  const readyIds = ['finance', 'auto', 'sleep', 'metrics', 'nutrition', 'sport'];
+  const readyIds = ['finance', 'auto', 'sleep', 'metrics', 'nutrition', 'sport', 'mood'];
   if (readyIds.includes(activeSphere)) {
     const subEl = document.getElementById('sphere-sub-' + activeSphere);
     if (subEl) subEl.style.display = 'block';
@@ -83,6 +84,7 @@ function openSphere(sphereId) {
     if (activeSphere === 'metrics' && typeof renderMetricsSphere === 'function') renderMetricsSphere();
     if (activeSphere === 'nutrition' && typeof renderNutritionSphere === 'function') renderNutritionSphere();
     if (activeSphere === 'sport' && typeof renderSportSphere === 'function') renderSportSphere();
+    if (activeSphere === 'mood' && typeof renderMoodSphere === 'function') renderMoodSphere();
   } else {
     const mod = MODULES_CATALOG.find(m => m.id === activeSphere);
     const soonEl = document.getElementById('sphere-sub-soon');
@@ -133,6 +135,7 @@ function openQuickModal(type) {
   if (type === 'metric' && typeof openMetricsModal === 'function') return openMetricsModal({ date: selectedDate });
   if (type === 'nutrition' && typeof openNutritionModal === 'function') return openNutritionModal({ date: selectedDate });
   if (type === 'sport' && typeof openSportModal === 'function') return openSportModal({ date: selectedDate });
+  if (type === 'mood' && typeof openMoodModal === 'function') return openMoodModal({ date: selectedDate });
   setFormType('metric');
   const lbl = document.getElementById('modal-date-lbl');
   if (lbl) lbl.textContent = 'Дата: ' + prettyDate(selectedDate);
@@ -232,7 +235,8 @@ function restoreBackup() {
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
-      workouts: [], customExercises: [], sportTemplates: []
+      workouts: [], customExercises: [], sportTemplates: [],
+      moods: [], customMoodTags: []
     }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
@@ -250,13 +254,14 @@ function restoreBackup() {
 }
 
 function clearAllData() {
-  if (!confirm('Удалить все задачи, привычки, расходы, долги, данные авто, сон, замеры, питание и тренировки?')) return;
+  if (!confirm('Удалить все задачи, привычки, расходы, долги, данные авто, сон, замеры, питание, тренировки и состояние?')) return;
   state.tasks = []; state.habits = []; state.finances = []; state.finGoals = [];
   state.finRecurring = []; state.finDebts = []; state.autoLogs = [];
   state.autoReminders = []; state.autoRemindersInit = false;
   state.sleep = []; state.metrics = []; state.metricConfigs = {};
   state.nutrition = []; state.customFoods = [];
   state.workouts = []; state.customExercises = []; state.sportTemplates = [];
+  state.moods = []; state.customMoodTags = [];
   saveAndRender();
   showToast('Все записи очищены');
 }
@@ -477,6 +482,27 @@ function renderHomeTiles() {
     `);
   }
 
+  if (isModuleEnabled('mood') && typeof getDayMoodSummary === 'function' && typeof getMoodMeta === 'function') {
+    const mDay = getDayMoodSummary(selectedDate);
+    const mMeta = mDay.count ? getMoodMeta(mDay.mood) : { icon: '🫥', label: 'Нет отметки' };
+    const mPct = mDay.count ? Math.round((mDay.score / 5) * 100) : 0;
+    const m7 = last7.map(k => getDayMoodSummary(k)).filter(x => x.count > 0);
+    const m7Avg = m7.length ? (m7.reduce((a, x) => a + x.score, 0) / m7.length).toFixed(1) : null;
+    tiles.push(`
+      <div class="tile blue" onclick="switchTab('spheres', 'mood')">
+        <div>
+          <div class="tile-head">${SPHERE_ICONS.mood}<span>Состояние</span></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${mPct}%"></div></div>
+        </div>
+        <div>
+          <div class="tile-row"><div class="tile-num">${mDay.count ? (mMeta.icon + ' ' + mDay.score) : '—'}</div><div class="tile-pct">${mDay.count ? '/ 5' : ''}</div></div>
+          <div class="tile-of">${mDay.count ? ('энергия ' + mDay.energy + ' • стресс ' + mDay.stress) : 'нет отметки'}</div>
+          <div class="tile-foot">${m7Avg ? ('ср. ' + m7Avg + ' / 5 за 7 дн.') : 'отметьте состояние'}</div>
+        </div>
+      </div>
+    `);
+  }
+
   grid.innerHTML = tiles.join('');
 }
 
@@ -527,6 +553,15 @@ function renderSpheresHub() {
       valHtml = spDay.kcal > 0
         ? ('−' + spDay.kcal + ' ккал <small>нед. ' + spWeek.activeDays + '/' + wGoal + '</small>')
         : (spWeek.activeDays + ' / ' + wGoal + ' <small>дн. за 7 дн.</small>');
+    }
+    else if (mod.id === 'mood' && typeof getDayMoodSummary === 'function' && typeof getMoodMeta === 'function') {
+      const mDay = getDayMoodSummary(selectedDate);
+      if (mDay.count) {
+        const mMeta = getMoodMeta(mDay.mood);
+        valHtml = mMeta.icon + ' ' + mDay.score + '/5 <small>энергия ' + mDay.energy + '</small>';
+      } else {
+        valHtml = 'Нет отметки';
+      }
     }
     else valHtml = '<span class="soon-pill">Следующее обновление</span>';
 
@@ -587,6 +622,63 @@ function renderAnalysis() {
     insights.push({ title: 'Сон и продуктивность', text: `В дни со сном от ${norm.min} ч вы закрываете ${gAvg}% задач против ${lAvg}% при недосыпе.` });
   } else {
     insights.push({ title: 'Корреляция сна и задач', text: `Записывайте сон и задачи параллельно — здесь появится сравнение продуктивности при норме (${norm.label}) и недосыпе.` });
+  }
+
+  // Аналитика состояния и связки (Сон, Спорт, Задачи)
+  if (typeof getDayMoodSummary === 'function' && Array.isArray(state.moods) && state.moods.length) {
+    const moodDays = days.map(k => ({ key: k, s: getDayMoodSummary(k) })).filter(x => x.s.count > 0);
+    if (moodDays.length) {
+      const avgM = (moodDays.reduce((a, x) => a + x.s.mood, 0) / moodDays.length).toFixed(1);
+      const avgE = (moodDays.reduce((a, x) => a + x.s.energy, 0) / moodDays.length).toFixed(1);
+      const avgSt = (moodDays.reduce((a, x) => a + x.s.stress, 0) / moodDays.length).toFixed(1);
+      const extras = [];
+
+      // Связка Состояние <-> Сон
+      const eGood = [], eLow = [];
+      moodDays.forEach(x => {
+        if (sleepMap[x.key] === undefined) return;
+        if (sleepMap[x.key] >= norm.min) eGood.push(x.s.energy);
+        else eLow.push(x.s.energy);
+      });
+      if (eGood.length && eLow.length) {
+        const eg = (eGood.reduce((a, b) => a + b, 0) / eGood.length).toFixed(1);
+        const el = (eLow.reduce((a, b) => a + b, 0) / eLow.length).toFixed(1);
+        extras.push(`При сне от ${norm.min} ч энергия ${eg}/5 против ${el}/5 при недосыпе.`);
+      }
+
+      // Связка Состояние <-> Спорт
+      const workoutDates = new Set((state.workouts || []).map(w => w.date));
+      const mSport = [], mRest = [];
+      moodDays.forEach(x => {
+        if (workoutDates.has(x.key)) mSport.push(x.s.mood);
+        else mRest.push(x.s.mood);
+      });
+      if (mSport.length && mRest.length) {
+        const ms = (mSport.reduce((a, b) => a + b, 0) / mSport.length).toFixed(1);
+        const mr = (mRest.reduce((a, b) => a + b, 0) / mRest.length).toFixed(1);
+        extras.push(`В дни тренировок настроение ${ms}/5 (без них — ${mr}/5).`);
+      }
+
+      // Связка Состояние <-> Задачи
+      const tHighE = [], tLowE = [];
+      moodDays.forEach(x => {
+        const dt = state.tasks.filter(t => t.date === x.key);
+        if (!dt.length) return;
+        const pct = (dt.filter(t => t.done).length / dt.length) * 100;
+        if (x.s.energy >= 4) tHighE.push(pct);
+        else if (x.s.energy <= 2.5) tLowE.push(pct);
+      });
+      if (tHighE.length && tLowE.length) {
+        const th = Math.round(tHighE.reduce((a, b) => a + b, 0) / tHighE.length);
+        const tl = Math.round(tLowE.reduce((a, b) => a + b, 0) / tLowE.length);
+        extras.push(`При высокой энергии закрывается ${th}% задач против ${tl}% при упадке сил.`);
+      }
+
+      insights.push({
+        title: `Состояние за ${analysisPeriod} дн.`,
+        text: `Среднее: настроение ${avgM}/5, энергия ${avgE}/5, стресс ${avgSt}/5.` + (extras.length ? (' ' + extras.join(' ')) : '')
+      });
+    }
   }
 
   // Аналитика спорта за выбранный период
@@ -705,6 +797,7 @@ function render() {
   try { if (typeof renderMetricsSphere === 'function') renderMetricsSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderNutritionSphere === 'function') renderNutritionSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderSportSphere === 'function') renderSportSphere(); } catch (e) { console.error(e); }
+  try { if (typeof renderMoodSphere === 'function') renderMoodSphere(); } catch (e) { console.error(e); }
   try { renderAnalysis(); } catch (e) { console.error(e); }
   try {
     const dm = document.getElementById('date-tasks-modal');
@@ -722,7 +815,8 @@ DB.load(saved => {
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
-      workouts: [], customExercises: [], sportTemplates: []
+      workouts: [], customExercises: [], sportTemplates: [],
+      moods: [], customMoodTags: []
     }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
