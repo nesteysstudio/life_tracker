@@ -230,6 +230,7 @@ function restoreBackup() {
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
     migrateLegacyAutoLogs();
+    if (typeof migrateLegacyWaterMetrics === 'function') migrateLegacyWaterMetrics();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsed.settings.enabledModules) || {});
     applyTheme(state.settings.theme);
@@ -394,18 +395,34 @@ function renderHomeTiles() {
 
   if (isModuleEnabled('metrics')) {
     const dMet = state.metrics.find(m => m.date === selectedDate) || state.metrics[0];
-    const lbl = dMet ? dMet.name : 'Замеры';
-    const num = dMet ? (state.settings.hideNumbers ? '•••' : dMet.value) : '—';
-    const unit = dMet ? (dMet.unit || '') : '';
+    let lbl = dMet ? dMet.name : 'Замеры';
+    let num = dMet ? (state.settings.hideNumbers ? '•••' : dMet.value) : '—';
+    let unit = dMet ? (dMet.unit || '') : '';
+    let pctTxt = '';
+    let barPct = dMet ? 100 : 0;
+
+    if (dMet && String(dMet.name || '').toLowerCase() === 'жидкости') {
+      const dayLiquids = state.metrics
+        .filter(m => String(m.name || '').toLowerCase() === 'жидкости' && m.date === selectedDate)
+        .reduce((a, m) => a + Number(m.value || 0), 0);
+      const comp = typeof calcBodyComposition === 'function' ? calcBodyComposition() : { liquidNormMl: 2200 };
+      const goal = (state.metricConfigs && state.metricConfigs['Жидкости'] && state.metricConfigs['Жидкости'].goal) || comp.liquidNormMl || 2200;
+      lbl = 'Жидкости';
+      unit = dMet.unit || 'мл';
+      num = state.settings.hideNumbers ? '•••' : dayLiquids;
+      barPct = goal > 0 ? Math.min(100, Math.round((dayLiquids / goal) * 100)) : 100;
+      pctTxt = goal > 0 ? barPct + '%' : '';
+    }
+
     tiles.push(`
       <div class="tile mint" onclick="switchTab('spheres', 'metrics')">
         <div>
           <div class="tile-head">${SPHERE_ICONS.metrics}<span>${esc(lbl)}</span></div>
-          <div class="mini-track"><div class="mini-fill" style="width:${dMet ? 100 : 0}%"></div></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${barPct}%"></div></div>
         </div>
         <div>
-          <div class="tile-row"><div class="tile-num">${esc(String(num))}</div><div class="tile-pct">${esc(unit)}</div></div>
-          <div class="tile-of">${esc(dMet ? prettyDate(dMet.date) : 'ручной ввод')}</div>
+          <div class="tile-row"><div class="tile-num">${esc(String(num))}</div><div class="tile-pct">${esc(pctTxt || unit)}</div></div>
+          <div class="tile-of">${esc(pctTxt ? unit + ' за день' : (dMet ? prettyDate(dMet.date) : 'ручной ввод'))}</div>
           <div class="tile-foot">всего записей: ${state.metrics.length}</div>
         </div>
       </div>
@@ -609,6 +626,7 @@ DB.load(saved => {
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
     migrateLegacyAutoLogs();
+    if (typeof migrateLegacyWaterMetrics === 'function') migrateLegacyWaterMetrics();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, saved.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (saved.settings && saved.settings.enabledModules) || {});
   }
