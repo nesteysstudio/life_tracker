@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=25">
+  <link rel="stylesheet" href="style.css?c=26">
 </head>
 <body>
 
@@ -197,6 +197,19 @@
       <div class="card" id="sport-list"></div>
     </div>
 
+    <!-- Состояние -->
+    <div id="sphere-sub-mood" class="sphere-sub tasks-scroll-pad" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title">Состояние</h2>
+      </div>
+      <div class="card" id="mood-hero-card"></div>
+      <div class="card" id="mood-breath-card"></div>
+      <div class="card" id="mood-chart-card"></div>
+      <div class="card" id="mood-factors-card" style="display:none"></div>
+      <div class="card" id="mood-list"></div>
+    </div>
+
     <!-- В планах -->
     <div id="sphere-sub-soon" class="sphere-sub" style="display:none">
       <div class="sphere-bar">
@@ -296,7 +309,7 @@
     <div class="card">
       <div class="about-row">
         <div><div class="item-title" style="font-size:14px">Версия приложения</div><div class="item-sub">Life Tracker</div></div>
-        <span class="version-pill" id="app-version">v0.3</span>
+        <span class="version-pill" id="app-version">v0.4</span>
       </div>
       <span class="field-lbl">Есть идея или нашли баг?</span>
       <button class="btn-dev" onclick="openDevChat()">
@@ -332,6 +345,9 @@
   <div class="fab-task-wrap" id="fab-sport-wrap">
     <button class="btn-blue-float" onclick="openSportModal({ date: selectedDate })">+ Записать тренировку</button>
   </div>
+  <div class="fab-task-wrap" id="fab-mood-wrap">
+    <button class="btn-blue-float" onclick="openMoodModal({ date: selectedDate })">+ Отметить состояние</button>
+  </div>
 
   <!-- НИЖНЯЯ НАВИГАЦИЯ -->
   <div class="nav-wrap">
@@ -357,6 +373,66 @@
         <span>Настройки</span>
       </button>
     </nav>
+  </div>
+
+  <!-- ШТОРКА СОСТОЯНИЯ -->
+  <div class="modal-bg" id="mood-modal" onclick="if(event.target===this) closeMoodModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">Как ты сейчас?</div>
+        <button class="del" onclick="closeMoodModal()">×</button>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Настроение (1–5)</span>
+        <div class="mood-scale">
+          <button type="button" id="md-m-1" onclick="setMoodFormVal(1)"><span>😫</span><small>1</small></button>
+          <button type="button" id="md-m-2" onclick="setMoodFormVal(2)"><span>😕</span><small>2</small></button>
+          <button type="button" id="md-m-3" onclick="setMoodFormVal(3)"><span>😐</span><small>3</small></button>
+          <button type="button" id="md-m-4" class="active" onclick="setMoodFormVal(4)"><span>🙂</span><small>4</small></button>
+          <button type="button" id="md-m-5" onclick="setMoodFormVal(5)"><span>🤩</span><small>5</small></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Энергия (1 — на нуле, 5 — максимум)</span>
+        <div class="mood-scale">
+          <button type="button" id="md-e-1" onclick="setMoodEnergyVal(1)">1</button>
+          <button type="button" id="md-e-2" onclick="setMoodEnergyVal(2)">2</button>
+          <button type="button" id="md-e-3" onclick="setMoodEnergyVal(3)">3</button>
+          <button type="button" id="md-e-4" class="active" onclick="setMoodEnergyVal(4)">4</button>
+          <button type="button" id="md-e-5" onclick="setMoodEnergyVal(5)">5</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Стресс (1 — спокойно, 5 — на пределе)</span>
+        <div class="mood-scale stress">
+          <button type="button" id="md-s-1" onclick="setMoodStressVal(1)">1</button>
+          <button type="button" id="md-s-2" class="active" onclick="setMoodStressVal(2)">2</button>
+          <button type="button" id="md-s-3" onclick="setMoodStressVal(3)">3</button>
+          <button type="button" id="md-s-4" onclick="setMoodStressVal(4)">4</button>
+          <button type="button" id="md-s-5" onclick="setMoodStressVal(5)">5</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Что повлияло? (теги)</span>
+        <div class="tag-picker" id="md-tags-picker"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-lbl" for="md-note">Заметка-итог (необяз.)</label>
+        <textarea id="md-note" rows="2" placeholder="Что порадовало или выбило из колеи?"></textarea>
+      </div>
+
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="md-date">Дата</label><input id="md-date" type="date"></div>
+        <div style="flex:1"><label class="field-lbl" for="md-time">Время</label><input id="md-time" type="time"></div>
+      </div>
+
+      <button class="btn-blue" onclick="saveMoodFromModal()">Сохранить состояние</button>
+    </div>
   </div>
 
   <!-- ШТОРКА СПОРТА -->
@@ -1017,15 +1093,16 @@
     </div>
   </div>
 
-  <script src="storage.js?c=25"></script>
-  <script src="tasks.js?c=25"></script>
-  <script src="finance.js?c=25"></script>
-  <script src="sleep.js?c=25"></script>
-  <script src="metrics.js?c=25"></script>
-  <script src="nutrition.js?c=25"></script>
-  <script src="sport.js?c=25"></script>
-  <script src="auto.js?c=25"></script>
-  <script src="snow.js?c=25"></script>
-  <script src="app.js?c=25"></script>
+  <script src="storage.js?c=26"></script>
+  <script src="tasks.js?c=26"></script>
+  <script src="finance.js?c=26"></script>
+  <script src="sleep.js?c=26"></script>
+  <script src="metrics.js?c=26"></script>
+  <script src="nutrition.js?c=26"></script>
+  <script src="sport.js?c=26"></script>
+  <script src="mood.js?c=26"></script>
+  <script src="auto.js?c=26"></script>
+  <script src="snow.js?c=26"></script>
+  <script src="app.js?c=26"></script>
 </body>
 </html>
