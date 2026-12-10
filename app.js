@@ -455,7 +455,18 @@ function renderSpheresHub() {
     if (mod.id === 'finance') valHtml = fmtMoney(mEarned - mSpent) + ' <small>остаток мес.</small>';
     else if (mod.id === 'auto') valHtml = fmtMoney(mCar) + ' <small>за месяц</small>';
     else if (mod.id === 'sleep') valHtml = lastSleep ? (lastSleep.hours + ' ч <small>' + prettyDate(lastSleep.date) + '</small>') : 'Нет записей';
-    else if (mod.id === 'metrics') valHtml = lastMet ? (lastMet.name + ': ' + (state.settings.hideNumbers ? '•••' : lastMet.value + ' ' + (lastMet.unit || ''))) : 'Нет замеров';
+    else if (mod.id === 'metrics') {
+      if (lastMet && String(lastMet.name || '').toLowerCase() === 'жидкости') {
+        const dayLiquids = (state.metrics || [])
+          .filter(m => String(m.name || '').toLowerCase() === 'жидкости' && m.date === selectedDate)
+          .reduce((a, m) => a + Number(m.value || 0), 0);
+        valHtml = 'Жидкости: ' + (state.settings.hideNumbers ? '•••' : (dayLiquids + ' ' + (lastMet.unit || 'мл')));
+      } else {
+        valHtml = lastMet
+          ? (lastMet.name + ': ' + (state.settings.hideNumbers ? '•••' : lastMet.value + ' ' + (lastMet.unit || '')))
+          : 'Нет замеров';
+      }
+    }
     else valHtml = '<span class="soon-pill">Следующее обновление</span>';
 
     return `
