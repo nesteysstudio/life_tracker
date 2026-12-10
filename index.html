@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=23">
+  <link rel="stylesheet" href="style.css?c=24">
 </head>
 <body>
 
@@ -358,47 +358,60 @@
         <button type="button" id="nm-meal-snack" onclick="setNutMeal('snack')">Перекус</button>
       </div>
 
-      <div class="seg" style="margin-bottom:12px">
-        <button type="button" id="nmt-search" class="active" onclick="setNutModalTab('search')">🔍 База еды</button>
-        <button type="button" id="nmt-manual" onclick="setNutModalTab('manual')">✍️ Вручную</button>
+      <div class="seg col-4" style="margin-bottom:12px">
+        <button type="button" id="nmt-search" class="active" style="font-size:12px" onclick="setNutModalTab('search')">База</button>
+        <button type="button" id="nmt-top" style="font-size:12px" onclick="setNutModalTab('top')">Топ-10</button>
+        <button type="button" id="nmt-recent" style="font-size:12px" onclick="setNutModalTab('recent')">Недавние</button>
+        <button type="button" id="nmt-manual" style="font-size:12px" onclick="setNutModalTab('manual')">Вручную</button>
       </div>
 
       <!-- Вкладка 1: Поиск по базе -->
       <div id="nm-tab-search">
-        <div id="nm-search-stage">
-          <div class="field" style="margin-bottom:6px">
-            <input id="nm-search-input" type="text" placeholder="Поиск: Volt, кофе 3 в 1, свекла, шаурма..." oninput="runFoodSearch(false)">
-          </div>
-          <div class="item-sub" id="nm-db-status" style="margin-bottom:6px"></div>
-          <div class="nut-search-list" id="nm-search-results"></div>
+        <div class="field" style="margin-bottom:6px">
+          <input id="nm-search-input" type="text" placeholder="Поиск: сникерс, бушидо, вольт, свеклы..." oninput="runFoodSearch(false)">
         </div>
-
-        <div id="nm-portion-stage" style="display:none">
-          <button type="button" class="back-btn" style="margin-bottom:10px" onclick="backToFoodSearch()">‹ Назад к поиску</button>
-          <div class="item-title" id="nmp-name" style="font-size:17px"></div>
-          <div class="item-sub" id="nmp-base-info" style="margin-bottom:12px"></div>
-
-          <div class="field">
-            <label class="field-lbl" id="nmp-unit-lbl" for="nmp-amount">Количество (г)</label>
-            <input id="nmp-amount" type="number" step="1" inputmode="decimal" oninput="updateNmpPreview()">
-            <div class="quick-dates" id="nmp-quick-amounts"></div>
-          </div>
-
-          <div id="nmp-preview" style="margin-bottom:12px"></div>
-
-          <label class="toggle-row" id="nmp-liquid-sync-wrap" style="display:none;margin-bottom:12px;cursor:pointer">
-            <div>
-              <div class="item-title" style="font-size:14px">Также добавить в «Жидкости»</div>
-              <div class="item-sub">Учтёт объём в дневной норме питья</div>
-            </div>
-            <input id="nmp-liquid-sync" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--mint)">
-          </label>
-
-          <button class="btn-blue" onclick="confirmAddSelectedFood()">Добавить в приём пищи</button>
-        </div>
+        <div class="item-sub" id="nm-db-status" style="margin-bottom:6px"></div>
+        <div class="nut-search-list" id="nm-search-results"></div>
       </div>
 
-      <!-- Вкладка 2: Ручной ввод КБЖУ -->
+      <!-- Вкладка 2: Топ-10 любимых -->
+      <div id="nm-tab-top" style="display:none">
+        <div class="item-sub" style="margin-bottom:6px">Нажмите на блюдо для правки порции или «+» для быстрого добавления</div>
+        <div class="nut-search-list" id="nm-top-list"></div>
+      </div>
+
+      <!-- Вкладка 3: Недавние -->
+      <div id="nm-tab-recent" style="display:none">
+        <div class="item-sub" style="margin-bottom:6px">Последние добавленные продукты и напитки</div>
+        <div class="nut-search-list" id="nm-recent-list"></div>
+      </div>
+
+      <!-- Экран выбора порции (общий для Базы, Топ-10 и Недавних) -->
+      <div id="nm-portion-stage" style="display:none">
+        <button type="button" class="back-btn" style="margin-bottom:10px" onclick="backToFoodSearch()">‹ Назад</button>
+        <div class="item-title" id="nmp-name" style="font-size:17px"></div>
+        <div class="item-sub" id="nmp-base-info" style="margin-bottom:12px"></div>
+
+        <div class="field">
+          <label class="field-lbl" id="nmp-unit-lbl" for="nmp-amount">Количество (г)</label>
+          <input id="nmp-amount" type="number" step="1" inputmode="decimal" oninput="updateNmpPreview()">
+          <div class="quick-dates" id="nmp-quick-amounts"></div>
+        </div>
+
+        <div id="nmp-preview" style="margin-bottom:12px"></div>
+
+        <label class="toggle-row" id="nmp-liquid-sync-wrap" style="display:none;margin-bottom:12px;cursor:pointer">
+          <div>
+            <div class="item-title" style="font-size:14px">Также добавить в «Жидкости»</div>
+            <div class="item-sub">Учтёт объём в дневной норме питья</div>
+          </div>
+          <input id="nmp-liquid-sync" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--mint)">
+        </label>
+
+        <button class="btn-blue" onclick="confirmAddSelectedFood()">Добавить в приём пищи</button>
+      </div>
+
+      <!-- Вкладка 4: Ручной ввод КБЖУ -->
       <div id="nm-tab-manual" style="display:none">
         <div class="field">
           <label class="field-lbl" for="nmm-name">Название продукта или блюда</label>
@@ -801,14 +814,14 @@
     </div>
   </div>
 
-  <script src="storage.js?c=23"></script>
-  <script src="tasks.js?c=23"></script>
-  <script src="finance.js?c=23"></script>
-  <script src="sleep.js?c=23"></script>
-  <script src="metrics.js?c=23"></script>
-  <script src="nutrition.js?c=23"></script>
-  <script src="auto.js?c=23"></script>
-  <script src="snow.js?c=23"></script>
-  <script src="app.js?c=23"></script>
+  <script src="storage.js?c=24"></script>
+  <script src="tasks.js?c=24"></script>
+  <script src="finance.js?c=24"></script>
+  <script src="sleep.js?c=24"></script>
+  <script src="metrics.js?c=24"></script>
+  <script src="nutrition.js?c=24"></script>
+  <script src="auto.js?c=24"></script>
+  <script src="snow.js?c=24"></script>
+  <script src="app.js?c=24"></script>
 </body>
-</html> 
+</html>
