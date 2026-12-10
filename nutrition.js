@@ -7,7 +7,7 @@ window.registerFoods = function (items) {
   foodSearchIndexCache = null;
 };
 
-const FOOD_DB_VERSION = '2';
+const FOOD_DB_VERSION = '3';
 const FOOD_FILES = [
   'drinks',
   'dishes',
