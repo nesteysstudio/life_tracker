@@ -237,6 +237,63 @@ body {
 }
 .sphere-bar .sec-title { margin: 0; }
 
+/* --- ЗАМЕРЫ --- */
+.met-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+  padding: 13px 13px 12px; display: flex; flex-direction: column; justify-content: space-between;
+  min-height: 122px; cursor: pointer; box-shadow: var(--shadow);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.met-card.active {
+  background: var(--card-elev);
+  border-color: var(--mint);
+}
+.met-val {
+  font-size: 20px; font-weight: 800; letter-spacing: -0.4px; color: var(--mint);
+}
+.met-quick-row {
+  display: flex; gap: 5px; margin-top: 8px;
+}
+
+/* --- СОН --- */
+.sleep-hero-top {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 10px; margin-bottom: 14px;
+}
+.sleep-dur-val {
+  font-size: 26px; font-weight: 800; letter-spacing: -0.6px;
+  color: var(--blue); margin-top: 2px;
+}
+.sleep-eval-badge {
+  display: inline-block; font-size: 11px; font-weight: 700;
+  padding: 5px 10px; border-radius: 99px; flex-shrink: 0;
+  background: var(--card-elev); color: var(--text-soft);
+}
+.sleep-eval-badge.sm {
+  padding: 2px 8px; font-size: 11px; margin-right: 6px; border-radius: 8px;
+}
+.sleep-eval-badge.mint { background: var(--mint-glow); color: var(--mint); }
+.sleep-eval-badge.blue { background: var(--blue-glow); color: var(--blue); }
+.sleep-eval-badge.amber { background: var(--amber-glow); color: var(--amber); }
+.sleep-eval-badge.purple { background: var(--purple-glow); color: var(--purple); }
+.sleep-eval-badge.danger { background: var(--danger-soft); color: var(--danger); }
+
+.advice-box {
+  background: var(--input-bg); border: 1px solid var(--border);
+  border-radius: 14px; padding: 11px 12px; margin-bottom: 8px;
+}
+.advice-box.ctx { border-left: 3px solid var(--blue); }
+.advice-badge {
+  font-size: 10px; font-weight: 700; color: var(--blue);
+  text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 3px;
+}
+.advice-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+.advice-text { font-size: 12.5px; line-height: 1.42; color: var(--text-soft); }
+.sleep-preview-box {
+  background: var(--input-bg); border: 1px solid var(--border);
+  border-radius: 16px; padding: 12px 14px; margin-bottom: 12px;
+}
+
 /* --- АВТО --- */
 .auto-garage-top {
   display: flex; align-items: center; justify-content: space-between;
@@ -263,9 +320,7 @@ body {
 .auto-kpi b { font-size: 18px; font-weight: 800; letter-spacing: -0.4px; }
 .auto-kpi small { font-size: 10px; color: var(--muted); line-height: 1.25; }
 
-.rem-item {
-  padding: 10px 0; border-bottom: 1px solid var(--border);
-}
+.rem-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
 .rem-item:last-child { border-bottom: none; padding-bottom: 2px; }
 .rate-pill {
   display: inline-block; font-size: 10px; font-weight: 700;
@@ -495,7 +550,7 @@ body {
 }
 .tag-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 
-.quick-dates { display: flex; gap: 6px; margin-top: 6px; }
+.quick-dates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .qdate-btn {
   padding: 5px 10px; border-radius: 99px; border: 1px solid var(--border);
   background: var(--card-elev); color: var(--text-soft);
@@ -672,4 +727,4 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
-} 
+}
