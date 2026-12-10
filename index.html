@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=15">
+  <link rel="stylesheet" href="style.css?c=16">
 </head>
 <body>
 
@@ -163,12 +163,14 @@
     </div>
 
     <!-- Замеры -->
-    <div id="sphere-sub-metrics" class="sphere-sub" style="display:none">
+    <div id="sphere-sub-metrics" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
         <h2 class="sec-title">Замеры</h2>
       </div>
-      <button class="btn-primary" onclick="openQuickModal('metric')">+ Добавить замер</button>
+      <div class="card" id="metrics-body-card"></div>
+      <div class="grid" id="metrics-cards-grid" style="margin-bottom:12px"></div>
+      <div class="card" id="metrics-chart-card"></div>
       <div class="card" id="met-list"></div>
     </div>
 
@@ -298,6 +300,9 @@
   <div class="fab-task-wrap" id="fab-auto-wrap">
     <button class="btn-blue-float" onclick="openAutoModal({ date: selectedDate })">+ Запись по авто</button>
   </div>
+  <div class="fab-task-wrap" id="fab-metrics-wrap">
+    <button class="btn-blue-float" onclick="openMetricsModal({ date: selectedDate })">+ Добавить замер</button>
+  </div>
 
   <!-- НИЖНЯЯ НАВИГАЦИЯ -->
   <div class="nav-wrap">
@@ -349,6 +354,43 @@
       </div>
       <div class="field"><span class="field-lbl">Теги</span><div class="tag-picker" id="tm-tags-picker"></div></div>
       <button class="btn-blue" id="tm-submit-btn" onclick="saveTaskFromModal()">Создать задачу</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА ЗАМЕРОВ -->
+  <div class="modal-bg" id="metrics-modal" onclick="if(event.target===this) closeMetricsModal()">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title" id="mm-modal-title">Новый замер</div><button class="del" onclick="closeMetricsModal()">×</button></div>
+
+      <div class="field">
+        <span class="field-lbl">Быстрый выбор показателя</span>
+        <div class="mx-filter-scroll" id="mm-presets-box" style="margin-bottom:0"></div>
+      </div>
+
+      <div class="row">
+        <div style="flex:2"><label class="field-lbl" for="mm-name">Показатель</label><input id="mm-name" type="text" placeholder="Вес, Вода, Талия..."></div>
+        <div style="flex:1"><label class="field-lbl" for="mm-unit">Ед. изм.</label><input id="mm-unit" type="text" placeholder="кг, мл, см"></div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="mm-val">Значение</label><input id="mm-val" type="number" step="0.1" inputmode="decimal" placeholder="0"></div>
+        <div style="flex:1"><label class="field-lbl" for="mm-goal">Цель (необяз.)</label><input id="mm-goal" type="number" step="0.1" inputmode="decimal" placeholder="—"></div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Тип учёта</span>
+        <div class="seg" style="margin-bottom:0">
+          <button type="button" id="mm-mode-point" class="active" onclick="setMmMode('point')">Точечный (вес, см)</button>
+          <button type="button" id="mm-mode-sum" onclick="setMmMode('daily_sum')">Сумма за день (вода)</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="mm-date">Дата</label><input id="mm-date" type="date"></div>
+        <div style="flex:1"><label class="field-lbl" for="mm-note">Заметка</label><input id="mm-note" type="text" placeholder="Натощак, после..."></div>
+      </div>
+
+      <button class="btn-blue" id="mm-submit-btn" onclick="saveMetricFromModal()">Сохранить замер</button>
     </div>
   </div>
 
@@ -598,7 +640,7 @@
     </div>
   </div>
 
-  <!-- ШТОРКА ЗАМЕРОВ -->
+  <!-- РЕЗЕРВНАЯ ШТОРКА -->
   <div class="modal-bg" id="quick-modal" onclick="if(event.target===this) closeModal()">
     <div class="sheet">
       <div class="sheet-head">
@@ -616,13 +658,13 @@
     </div>
   </div>
 
-  <script src="storage.js?c=15"></script>
-  <script src="tasks.js?c=15"></script>
-  <script src="finance.js?c=15"></script>
-  <script src="sleep.js?c=15"></script>
-  <script src="body.js?c=15"></script>
-  <script src="auto.js?c=15"></script>
-  <script src="snow.js?c=15"></script>
-  <script src="app.js?c=15"></script>
+  <script src="storage.js?c=16"></script>
+  <script src="tasks.js?c=16"></script>
+  <script src="finance.js?c=16"></script>
+  <script src="sleep.js?c=16"></script>
+  <script src="metrics.js?c=16"></script>
+  <script src="auto.js?c=16"></script>
+  <script src="snow.js?c=16"></script>
+  <script src="app.js?c=16"></script>
 </body>
-</html> 
+</html>
