@@ -114,7 +114,6 @@ function calcBodyComposition() {
   return { bmi, label, badgeCls, liquidNormMl, weight: w, height: h, normalWeightMin, normalWeightMax };
 }
 
-/* --- Модалка / шторка со шкалой и пояснением по ИМТ --- */
 function ensureBmiModal() {
   if (document.getElementById('bmi-info-modal')) return;
   const modal = document.createElement('div');
@@ -157,40 +156,38 @@ function openBmiInfoModal() {
     return;
   }
 
-  // Шкала от 15 до 40:
-  // 15..18.5 -> 0..14% | 18.5..25 -> 14..40% | 25..30 -> 40..60% | 30..40 -> 60..100%
   const clampedBmi = Math.max(15, Math.min(40, comp.bmi));
   let posPct = 0;
   if (clampedBmi < 18.5) {
-    posPct = ((clampedBmi - 15) / (18.5 - 15)) * 14;
+    posPct = ((clampedBmi - 15) / (18.5 - 15)) * 16;
   } else if (clampedBmi < 25) {
-    posPct = 14 + ((clampedBmi - 18.5) / (25 - 18.5)) * 26;
+    posPct = 16 + ((clampedBmi - 18.5) / (25 - 18.5)) * 32;
   } else if (clampedBmi < 30) {
-    posPct = 40 + ((clampedBmi - 25) / (30 - 25)) * 20;
+    posPct = 48 + ((clampedBmi - 25) / (30 - 25)) * 22;
   } else {
-    posPct = 60 + ((clampedBmi - 30) / (40 - 30)) * 40;
+    posPct = 70 + ((clampedBmi - 30) / (40 - 30)) * 30;
   }
 
   let verdictTitle = '';
   let verdictText = '';
   if (comp.bmi < 18.5) {
     const needKg = comp.normalWeightMin ? Math.max(0.1, Number((comp.normalWeightMin - comp.weight).toFixed(1))) : null;
-    verdictTitle = 'Ниже нормы — возможен дефицит массы';
+    verdictTitle = 'Ниже нормы — дефицит массы тела';
     verdictText = needKg
-      ? `До нижней границы нормы (${comp.normalWeightMin} кг) не хватает около ${needKg} кг. Проверьте рацион на достаток калорий и белка, а при резком похудении — самочувствие.`
+      ? `До нижней границы нормы (${comp.normalWeightMin} кг) не хватает около ${needKg} кг. Обратите внимание на достаток калорий, белка и здоровых жиров в рационе.`
       : 'Значение ниже 18.5 указывает на пониженную массу тела относительно роста.';
   } else if (comp.bmi < 25) {
     verdictTitle = 'В пределах нормы';
     verdictText = `Ваш вес (${comp.weight} кг) попадает в здоровый диапазон для роста ${comp.height} см (${comp.normalWeightMin}–${comp.normalWeightMax} кг).`;
   } else if (comp.bmi < 30) {
     const excessKg = comp.normalWeightMax ? Math.max(0.1, Number((comp.weight - comp.normalWeightMax).toFixed(1))) : null;
-    verdictTitle = 'Превышение нормы — избыток массы тела';
+    verdictTitle = 'Выше нормы — избыток массы тела';
     verdictText = excessKg
-      ? `Выше верхней границы нормы (${comp.normalWeightMax} кг) примерно на ${excessKg} кг. Небольшой дефицит калорий, больше шагов и силовая активность помогут плавно снизить показатель.`
+      ? `Выше верхней границы нормы (${comp.normalWeightMax} кг) примерно на ${excessKg} кг. Умеренный дефицит калорий, ежедневная активность и силовые тренировки помогут плавно снизить вес.`
       : 'Показатель между 25 и 29.9 говорит об умеренном превышении массы тела относительно роста.';
   } else {
-    verdictTitle = 'Заметное превышение нормы (ожирение)';
-    verdictText = 'Показатель от 30 и выше повышает нагрузку на суставы и сердечно-сосудистую систему. Лучше выстраивать снижение веса плавно и при необходимости посоветоваться с врачом.';
+    verdictTitle = 'Значительно выше нормы (ожирение)';
+    verdictText = 'Показатель от 30 и выше повышает нагрузку на суставы и сердечно-сосудистую систему. Лучше снижать вес постепенно и при необходимости обсудить план с врачом.';
   }
 
   const bmiDisplay = hide ? '•••' : comp.bmi;
@@ -206,35 +203,26 @@ function openBmiInfoModal() {
       <span class="sleep-eval-badge ${comp.badgeCls}">${esc(comp.label)}</span>
     </div>
 
-    <div class="bmi-scale-wrap">
-      <div class="bmi-scale-bar">
-        <div class="bmi-seg-def" style="width:14%" title="Дефицит (<18.5)"></div>
-        <div class="bmi-seg-norm" style="width:26%" title="Норма (18.5–24.9)"></div>
-        <div class="bmi-seg-over" style="width:20%" title="Избыток (25–29.9)"></div>
-        <div class="bmi-seg-obese" style="width:40%" title="Ожирение (30+)"></div>
-        <div class="bmi-marker" style="left:${posPct.toFixed(1)}%"></div>
+    <div class="bmi-box">
+      <div class="bmi-bar-track">
+        <span style="width:16%;background:#3b82f6"></span>
+        <span style="width:32%;background:#74d99f"></span>
+        <span style="width:22%;background:#f3a953"></span>
+        <span style="width:30%;background:#ef4444"></span>
+        <i class="bmi-pin" style="left:${posPct.toFixed(1)}%"></i>
       </div>
-      <div class="bmi-scale-ticks">
+      <div class="bmi-nums">
         <span>15</span>
         <span>18.5</span>
         <span>25</span>
         <span>30</span>
         <span>40</span>
       </div>
-    </div>
-
-    <div class="fin-kpis" style="margin-bottom:12px">
-      <div class="fk-box">
-        <span>Дефицит</span>
-        <b>&lt; 18.5</b>
-      </div>
-      <div class="fk-box">
-        <span>Норма</span>
-        <b class="inc">18.5–24.9</b>
-      </div>
-      <div class="fk-box">
-        <span>Избыток / 30+</span>
-        <b class="exp">25–29.9 / 30+</b>
+      <div class="bmi-zones">
+        <span style="width:16%;color:#3b82f6">Дефицит</span>
+        <span style="width:32%;color:#74d99f">Норма</span>
+        <span style="width:22%;color:#f3a953">Избыток</span>
+        <span style="width:30%;color:#ef4444">30+</span>
       </div>
     </div>
 
@@ -244,7 +232,7 @@ function openBmiInfoModal() {
     </div>
 
     <div class="item-sub" style="line-height:1.45;margin-top:8px">
-      Ориентир нормального веса для вашего роста: <b>${esc(normRangeDisplay)}</b>. ИМТ — быстрый ориентир: при развитой мышечной массе цифра может быть выше нормы без лишнего жира, поэтому полезно отслеживать ещё и обхват талии.
+      Нормальный вес для вашего роста: <b>${esc(normRangeDisplay)}</b>. Учитывайте, что ИМТ — общий ориентир: у людей с развитой мышечной массой цифра может быть выше без лишнего жира, поэтому полезно следить ещё и за обхватом талии.
     </div>
   `;
 
