@@ -1,4 +1,4 @@
-const APP_VERSION = '3.0';
+const APP_VERSION = '0.2';
 const DEV_USERNAME = 'danyagalitsky';
 const STORAGE_KEY = 'life_tracker_data_v1';
 
@@ -49,8 +49,8 @@ const MODULES_CATALOG = [
   { id: 'finance',    title: 'Финансы',      subtitle: 'Доходы, расходы, долги и бюджет',    color: 'amber',  ready: true,  planned: [] },
   { id: 'auto',       title: 'Авто',         subtitle: 'Гараж, расход л/100 км, ТО и 1 км',   color: 'purple', ready: true,  planned: [] },
   { id: 'sleep',      title: 'Сон',          subtitle: 'Режим, качество и норма по возрасту', color: 'blue',   ready: true,  planned: [] },
-  { id: 'metrics',    title: 'Замеры',       subtitle: 'Вес, вода, сахар и свои метрики',     color: 'mint',   ready: true,  planned: [] },
-  { id: 'nutrition',  title: 'Питание',      subtitle: 'Калории, БЖУ, вода и рацион',         color: 'amber',  ready: false, planned: ['Норма калорий и белка по параметрам тела', 'Дневник приёмов пищи и воды'] },
+  { id: 'metrics',    title: 'Замеры',       subtitle: 'Вес, жидкости, ИМТ и свои метрики',   color: 'mint',   ready: true,  planned: [] },
+  { id: 'nutrition',  title: 'Питание',      subtitle: 'Калории, БЖУ, база еды и приёмы пищи',color: 'amber',  ready: true,  planned: [] },
   { id: 'sport',      title: 'Спорт',        subtitle: 'Тренировки, активность и нагрузка',   color: 'mint',   ready: false, planned: ['Журнал силовых и кардио-тренировок', 'Влияние тренировок на сон и энергию'] },
   { id: 'mood',       title: 'Состояние',    subtitle: 'Настроение, энергия и стресс',        color: 'blue',   ready: false, planned: ['Оценка настроения, энергии и стресса', 'Короткая заметка-итог дня'] },
   { id: 'antihabits', title: 'Антипривычки', subtitle: 'Счётчик чистых дней и срывы',         color: 'purple', ready: false, planned: ['Счётчик чистых дней без срывов', 'Фиксация триггеров'] }
@@ -71,6 +71,9 @@ const DEFAULT_SETTINGS = {
   weight: '',
   hideNumbers: false,
   budgetRule: { needs: 50, wants: 30, savings: 20 },
+  nutritionGoalType: 'maintain',
+  nutritionActivity: 1.375,
+  nutritionCustomKcal: '',
   enabledModules: Object.assign({}, DEFAULT_MODULES)
 };
 
@@ -93,6 +96,9 @@ let state = {
   autoRemindersInit: false,
   sleep: [],
   metrics: [],
+  metricConfigs: {},
+  nutrition: [],
+  customFoods: [],
   settings: Object.assign({}, DEFAULT_SETTINGS)
 };
 
