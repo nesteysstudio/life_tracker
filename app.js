@@ -169,6 +169,9 @@ function fillSettingsForm() {
   document.getElementById('set-weight').value = state.settings.weight || '';
   document.getElementById('sw-privacy').classList.toggle('on', !!state.settings.hideNumbers);
 
+  const swSnow = document.getElementById('sw-snow');
+  if (swSnow) swSnow.classList.toggle('on', state.settings.snow !== false);
+
   const norm = getHealthySleepNorm(state.settings.age);
   const hintEl = document.getElementById('settings-sleep-hint');
   if (hintEl) hintEl.textContent = 'Норма здорового сна (' + norm.group + '): ' + norm.label;
@@ -230,6 +233,7 @@ function restoreBackup() {
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsed.settings.enabledModules) || {});
     applyTheme(state.settings.theme);
+    if (typeof syncSnow === 'function') syncSnow();
     document.getElementById('backup-input').value = '';
     saveAndRender();
     fillSettingsForm();
@@ -608,6 +612,7 @@ DB.load(saved => {
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (saved.settings && saved.settings.enabledModules) || {});
   }
   applyTheme(state.settings.theme);
+  if (typeof syncSnow === 'function') syncSnow();
   syncFloatingActionButtons();
   render();
 });
