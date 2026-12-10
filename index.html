@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=21">
+  <link rel="stylesheet" href="style.css?c=22">
 </head>
 <body>
 
@@ -174,6 +174,16 @@
       <div class="card" id="met-list"></div>
     </div>
 
+    <!-- Питание -->
+    <div id="sphere-sub-nutrition" class="sphere-sub tasks-scroll-pad" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title">Питание</h2>
+      </div>
+      <div class="card" id="nut-hero-card"></div>
+      <div id="nut-meals-wrap"></div>
+    </div>
+
     <!-- В планах -->
     <div id="sphere-sub-soon" class="sphere-sub" style="display:none">
       <div class="sphere-bar">
@@ -273,7 +283,7 @@
     <div class="card">
       <div class="about-row">
         <div><div class="item-title" style="font-size:14px">Версия приложения</div><div class="item-sub">Life Tracker</div></div>
-        <span class="version-pill" id="app-version">v0.1</span>
+        <span class="version-pill" id="app-version">v0.2</span>
       </div>
       <span class="field-lbl">Есть идея или нашли баг?</span>
       <button class="btn-dev" onclick="openDevChat()">
@@ -303,6 +313,9 @@
   <div class="fab-task-wrap" id="fab-metrics-wrap">
     <button class="btn-blue-float" onclick="openMetricsModal({ date: selectedDate })">+ Добавить замер</button>
   </div>
+  <div class="fab-task-wrap" id="fab-nutrition-wrap">
+    <button class="btn-blue-float" onclick="openNutritionModal({ date: selectedDate })">+ Добавить еду</button>
+  </div>
 
   <!-- НИЖНЯЯ НАВИГАЦИЯ -->
   <div class="nav-wrap">
@@ -328,6 +341,135 @@
         <span>Настройки</span>
       </button>
     </nav>
+  </div>
+
+  <!-- ШТОРКА ПИТАНИЯ -->
+  <div class="modal-bg" id="nutrition-modal" onclick="if(event.target===this) closeNutritionModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">Добавить еду</div>
+        <button class="del" onclick="closeNutritionModal()">×</button>
+      </div>
+
+      <div class="seg col-4" style="margin-bottom:10px">
+        <button type="button" id="nm-meal-breakfast" class="active" onclick="setNutMeal('breakfast')">Завтрак</button>
+        <button type="button" id="nm-meal-lunch" onclick="setNutMeal('lunch')">Обед</button>
+        <button type="button" id="nm-meal-dinner" onclick="setNutMeal('dinner')">Ужин</button>
+        <button type="button" id="nm-meal-snack" onclick="setNutMeal('snack')">Перекус</button>
+      </div>
+
+      <div class="seg" style="margin-bottom:12px">
+        <button type="button" id="nmt-search" class="active" onclick="setNutModalTab('search')">🔍 База еды</button>
+        <button type="button" id="nmt-manual" onclick="setNutModalTab('manual')">✍️ Вручную</button>
+      </div>
+
+      <!-- Вкладка 1: Поиск по базе -->
+      <div id="nm-tab-search">
+        <div id="nm-search-stage">
+          <div class="field" style="margin-bottom:8px">
+            <input id="nm-search-input" type="text" placeholder="Поиск: Volt, курица, шаурма, гречка..." oninput="runFoodSearch()">
+          </div>
+          <div class="nut-search-list" id="nm-search-results"></div>
+        </div>
+
+        <div id="nm-portion-stage" style="display:none">
+          <button type="button" class="back-btn" style="margin-bottom:10px" onclick="backToFoodSearch()">‹ Назад к поиску</button>
+          <div class="item-title" id="nmp-name" style="font-size:17px"></div>
+          <div class="item-sub" id="nmp-base-info" style="margin-bottom:12px"></div>
+
+          <div class="field">
+            <label class="field-lbl" id="nmp-unit-lbl" for="nmp-amount">Количество (г)</label>
+            <input id="nmp-amount" type="number" step="1" inputmode="decimal" oninput="updateNmpPreview()">
+            <div class="quick-dates" id="nmp-quick-amounts"></div>
+          </div>
+
+          <div id="nmp-preview" style="margin-bottom:12px"></div>
+
+          <label class="toggle-row" id="nmp-liquid-sync-wrap" style="display:none;margin-bottom:12px;cursor:pointer">
+            <div>
+              <div class="item-title" style="font-size:14px">Также добавить в «Жидкости»</div>
+              <div class="item-sub">Учтёт объём в дневной норме питья</div>
+            </div>
+            <input id="nmp-liquid-sync" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--mint)">
+          </label>
+
+          <button class="btn-blue" onclick="confirmAddSelectedFood()">Добавить в приём пищи</button>
+        </div>
+      </div>
+
+      <!-- Вкладка 2: Ручной ввод КБЖУ -->
+      <div id="nm-tab-manual" style="display:none">
+        <div class="field">
+          <label class="field-lbl" for="nmm-name">Название продукта или блюда</label>
+          <input id="nmm-name" type="text" placeholder="Напр. Домашняя паста">
+        </div>
+
+        <div class="seg" style="margin-bottom:6px">
+          <button type="button" id="nmm-portion" class="active" onclick="setNutManualMode('portion')">За порцию целиком</button>
+          <button type="button" id="nmm-per100" onclick="setNutManualMode('per100')">На 100 г / мл</button>
+        </div>
+        <div class="item-sub" id="nmm-kcal-hint" style="margin-bottom:10px">Укажите итоговые КБЖУ за всю съеденную порцию</div>
+
+        <div class="row">
+          <div style="flex:1"><label class="field-lbl" for="nmm-kcal">Калории</label><input id="nmm-kcal" type="number" inputmode="decimal" placeholder="0"></div>
+          <div style="flex:1"><label class="field-lbl" for="nmm-amount">Вес / объём</label><input id="nmm-amount" type="number" inputmode="decimal" value="100"></div>
+          <div style="width:76px">
+            <label class="field-lbl" for="nmm-unit">Ед.</label>
+            <select id="nmm-unit"><option value="г">г</option><option value="мл">мл</option></select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div style="flex:1"><label class="field-lbl" for="nmm-p">Белки, г</label><input id="nmm-p" type="number" step="0.1" inputmode="decimal" placeholder="0"></div>
+          <div style="flex:1"><label class="field-lbl" for="nmm-f">Жиры, г</label><input id="nmm-f" type="number" step="0.1" inputmode="decimal" placeholder="0"></div>
+          <div style="flex:1"><label class="field-lbl" for="nmm-c">Углеводы, г</label><input id="nmm-c" type="number" step="0.1" inputmode="decimal" placeholder="0"></div>
+        </div>
+
+        <label class="toggle-row" style="margin-bottom:12px;cursor:pointer">
+          <div>
+            <div class="item-title" style="font-size:14px">Сохранить в мою базу еды</div>
+            <div class="item-sub">Чтобы в следующий раз выбирать через поиск</div>
+          </div>
+          <input id="nmm-save-db" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--mint)">
+        </label>
+
+        <button class="btn-blue" onclick="saveManualNutrition()">Сохранить продукт</button>
+      </div>
+
+      <div class="field" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+        <label class="field-lbl" for="nm-date">Дата записи</label>
+        <input id="nm-date" type="date">
+      </div>
+    </div>
+  </div>
+
+  <!-- ШТОРКА НАСТРОЙКИ ЦЕЛИ КАЛОРИЙ -->
+  <div class="modal-bg" id="nutrition-goal-modal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">Норма калорий и БЖУ</div><button class="del" onclick="document.getElementById('nutrition-goal-modal').classList.remove('open')">×</button></div>
+      <div class="field">
+        <label class="field-lbl" for="ng-goal-type">Ваша цель</label>
+        <select id="ng-goal-type">
+          <option value="lose">Похудение (−15% калорий)</option>
+          <option value="maintain">Поддержание веса</option>
+          <option value="gain">Набор массы (+15% калорий)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-lbl" for="ng-activity">Уровень активности</label>
+        <select id="ng-activity">
+          <option value="1.2">Минимальная (сидячая работа)</option>
+          <option value="1.375">Лёгкая (1–3 тренировки / прогулки)</option>
+          <option value="1.55">Средняя (3–5 тренировок в неделю)</option>
+          <option value="1.725">Высокая (интенсивный спорт)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-lbl" for="ng-custom-kcal">Своя норма ккал (оставьте пустым для авторасчёта)</label>
+        <input id="ng-custom-kcal" type="number" inputmode="numeric" placeholder="Авто по росту, весу и возрасту">
+      </div>
+      <button class="btn-blue" onclick="saveNutritionGoal()">Сохранить цель</button>
+    </div>
   </div>
 
   <!-- ШТОРКА ЗАДАЧ -->
@@ -658,13 +800,14 @@
     </div>
   </div>
 
-  <script src="storage.js?c=21"></script>
-  <script src="tasks.js?c=21"></script>
-  <script src="finance.js?c=21"></script>
-  <script src="sleep.js?c=21"></script>
-  <script src="metrics.js?c=21"></script>
-  <script src="auto.js?c=21"></script>
-  <script src="snow.js?c=21"></script>
-  <script src="app.js?c=21"></script>
+  <script src="storage.js?c=22"></script>
+  <script src="tasks.js?c=22"></script>
+  <script src="finance.js?c=22"></script>
+  <script src="sleep.js?c=22"></script>
+  <script src="metrics.js?c=22"></script>
+  <script src="nutrition.js?c=22"></script>
+  <script src="auto.js?c=22"></script>
+  <script src="snow.js?c=22"></script>
+  <script src="app.js?c=22"></script>
 </body>
 </html>
