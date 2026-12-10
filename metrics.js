@@ -1,10 +1,26 @@
 let selectedMetricName = 'Вес';
 let editingMetricId = null;
-let mmMode = 'point'; // 'point' (точечный: вес, обхваты) | 'daily_sum' (сумма за день: вода, шаги)
+let mmMode = 'point'; // 'point' | 'daily_sum'
+let mmDrinkType = 'Вода';
+let mmHydrationFactor = 1;
+
+const DRINK_TYPES = [
+  { name: 'Вода',           factor: 1.00 },
+  { name: 'Чай',            factor: 0.95 },
+  { name: 'Кофе',           factor: 0.85 },
+  { name: 'Лимонад / Сок',  factor: 0.80 },
+  { name: 'Морс / Компот',  factor: 0.90 },
+  { name: 'Молоко / Кефир', factor: 0.90 }
+];
+
+const DRINK_KEYWORDS = [
+  'вода', 'жидкост', 'лимонад', 'чай', 'кофе', 'сок', 'кола',
+  'пепси', 'морс', 'компот', 'квас', 'молоко', 'кефир', 'энергетик', 'смузи'
+];
 
 const METRIC_PRESETS = [
   { name: 'Вес',         unit: 'кг',      mode: 'point',     defaultGoal: '',     step: '0.1', placeholder: '75.5' },
-  { name: 'Вода',        unit: 'мл',      mode: 'daily_sum', defaultGoal: '2200', step: '50',  placeholder: '250', quickAdds: [250, 500] },
+  { name: 'Жидкости',    unit: 'мл',      mode: 'daily_sum', defaultGoal: '2200', step: '50',  placeholder: '250', quickAdds: [250, 500] },
   { name: 'Шаги',        unit: 'шаг',     mode: 'daily_sum', defaultGoal: '10000',step: '100', placeholder: '2500', quickAdds: [1000, 3000] },
   { name: 'Талия',       unit: 'см',      mode: 'point',     defaultGoal: '',     step: '0.5', placeholder: '80' },
   { name: 'Бицепс',      unit: 'см',      mode: 'point',     defaultGoal: '',     step: '0.5', placeholder: '36' },
@@ -12,6 +28,41 @@ const METRIC_PRESETS = [
   { name: 'Пульс',       unit: 'уд/мин',  mode: 'point',     defaultGoal: '70',   step: '1',   placeholder: '68' },
   { name: 'Температура', unit: '°C',      mode: 'point',     defaultGoal: '36.6', step: '0.1', placeholder: '36.6' }
 ];
+
+function isDrinkName(rawName) {
+  const low = String(rawName || '').trim().toLowerCase();
+  if (!low) return false;
+  return DRINK_KEYWORDS.some(k => low.includes(k));
+}
+
+function migrateLegacyWaterMetrics() {
+  if (!Array.isArray(state.metrics)) return;
+  let changed = false;
+  state.metrics.forEach(m => {
+    const low = String(m.name || '').trim().toLowerCase();
+    if (low === 'вода') {
+      m.name = 'Жидкости';
+      m.mode = 'daily_sum';
+      if (!m.unit) m.unit = 'мл';
+      if (!m.drinkType) m.drinkType = 'Вода';
+      changed = true;
+    } else if (isDrinkName(low) && low !== 'жидкости') {
+      m.drinkType = m.name;
+      m.name = 'Жидкости';
+      m.mode = 'daily_sum';
+      if (!m.unit) m.unit = 'мл';
+      changed = true;
+    }
+  });
+  if (state.metricConfigs && state.metricConfigs['Вода']) {
+    if (!state.metricConfigs['Жидкости']) {
+      state.metricConfigs['Жидкости'] = state.metricConfigs['Вода'];
+    }
+    delete state.metricConfigs['Вода'];
+    changed = true;
+  }
+  if (changed && typeof DB !== 'undefined') DB.save(state);
+}
 
 function updateFloatingMetricsBtn() {
   const wrap = document.getElementById('fab-metrics-wrap');
@@ -38,16 +89,15 @@ function selectMetricTrack(name) {
   renderMetricsSphere();
 }
 
-/* --- Расчёт ИМТ и дневной нормы воды из параметров тела --- */
 function calcBodyComposition() {
   const h = parseFloat(state.settings && state.settings.height);
   const lastWeightEntry = (state.metrics || []).find(m => String(m.name || '').toLowerCase() === 'вес');
   const w = lastWeightEntry ? parseFloat(lastWeightEntry.value) : parseFloat(state.settings && state.settings.weight);
 
-  const waterNormMl = (w && w > 20 && w < 300) ? Math.round((w * 30) / 50) * 50 : 2000;
+  const liquidNormMl = (w && w > 20 && w < 300) ? Math.round((w * 30) / 50) * 50 : 2200;
 
   if (!h || !w || h < 100 || h > 250 || w < 25 || w > 350) {
-    return { bmi: null, label: 'Укажите рост и вес', badgeCls: '', waterNormMl, weight: w || null, height: h || null };
+    return { bmi: null, label: 'Укажите рост и вес', badgeCls: '', liquidNormMl, weight: w || null, height: h || null };
   }
 
   const hm = h / 100;
@@ -58,23 +108,25 @@ function calcBodyComposition() {
   else if (bmi >= 25 && bmi < 30) { label = 'Избыток массы'; badgeCls = 'amber'; }
   else if (bmi >= 30) { label = 'Ожирение'; badgeCls = 'danger'; }
 
-  return { bmi, label, badgeCls, waterNormMl, weight: w, height: h };
+  return { bmi, label, badgeCls, liquidNormMl, weight: w, height: h };
 }
 
-/* --- Быстрое добавление воды / шагов в 1 тап --- */
 function quickAddMetricAmount(name, addVal) {
   const meta = getMetricMeta(name);
   const val = Number(addVal || 0);
   if (!val) return;
 
+  const isLiquid = meta.name.toLowerCase() === 'жидкости';
   state.metrics.unshift({
     id: Date.now() + Math.floor(Math.random() * 1000),
     date: selectedDate || todayStr(),
     name: meta.name,
     value: val,
+    rawValue: val,
+    drinkType: isLiquid ? 'Вода' : '',
     unit: meta.unit,
     mode: meta.mode,
-    note: 'Быстрый ввод',
+    note: isLiquid ? 'Вода' : 'Быстрый ввод',
     source: 'quick'
   });
 
@@ -84,7 +136,6 @@ function quickAddMetricAmount(name, addVal) {
   showToast(`+${val} ${meta.unit} (${meta.name})`);
 }
 
-/* --- Шторка добавления и редактирования замера --- */
 function setMmMode(mode) {
   mmMode = (mode === 'daily_sum') ? 'daily_sum' : 'point';
   const bPt = document.getElementById('mm-mode-point');
@@ -93,16 +144,42 @@ function setMmMode(mode) {
   if (bSum) bSum.classList.toggle('active', mmMode === 'daily_sum');
 }
 
+function selectMmDrinkType(drinkName) {
+  const found = DRINK_TYPES.find(d => d.name === drinkName) || { name: drinkName, factor: 1 };
+  mmDrinkType = found.name;
+  mmHydrationFactor = found.factor;
+  renderDrinkChips();
+}
+
+function renderDrinkChips() {
+  const wrap = document.getElementById('mm-drinks-wrap');
+  const box = document.getElementById('mm-drinks-box');
+  if (!wrap || !box) return;
+
+  const curName = String(document.getElementById('mm-name').value || '').trim().toLowerCase();
+  const show = (curName === 'жидкости' || isDrinkName(curName));
+  wrap.style.display = show ? 'block' : 'none';
+  if (!show) return;
+
+  box.innerHTML = DRINK_TYPES.map(d => {
+    const act = mmDrinkType === d.name;
+    const pct = Math.round(d.factor * 100);
+    return `<button type="button" class="chip ${act ? 'active' : ''}" onclick="selectMmDrinkType('${esc(d.name)}')">${esc(d.name)} (${pct}%)</button>`;
+  }).join('');
+}
+
 function applyMetricPreset(presetName) {
   const p = METRIC_PRESETS.find(x => x.name === presetName);
   if (!p) return;
   const meta = getMetricMeta(p.name);
+  const comp = calcBodyComposition();
   document.getElementById('mm-name').value = p.name;
   document.getElementById('mm-unit').value = meta.unit || p.unit;
-  document.getElementById('mm-goal').value = meta.goal || '';
+  document.getElementById('mm-goal').value = (p.name === 'Жидкости' && !meta.goal) ? comp.liquidNormMl : (meta.goal || '');
   document.getElementById('mm-val').placeholder = p.placeholder || '0';
   setMmMode(meta.mode || p.mode);
   renderMetricPresetChips(p.name);
+  renderDrinkChips();
 }
 
 function renderMetricPresetChips(activeName) {
@@ -114,7 +191,33 @@ function renderMetricPresetChips(activeName) {
   }).join('');
 }
 
+function ensureDrinksBlockInModal() {
+  if (document.getElementById('mm-drinks-wrap')) return;
+  const presetsField = document.getElementById('mm-presets-box')?.closest('.field');
+  if (!presetsField) return;
+  const div = document.createElement('div');
+  div.className = 'field';
+  div.id = 'mm-drinks-wrap';
+  div.style.display = 'none';
+  div.innerHTML = `
+    <span class="field-lbl">Тип напитка (индекс гидратации)</span>
+    <div class="mx-filter-scroll" id="mm-drinks-box" style="margin-bottom:6px"></div>
+    <label class="toggle-row" style="padding:2px 0;cursor:pointer">
+      <span class="item-sub">Учитывать коэффициент усвоения (лимонад 80%)</span>
+      <input id="mm-use-factor" type="checkbox" style="width:20px;height:20px;accent-color:var(--mint)">
+    </label>
+  `;
+  presetsField.insertAdjacentElement('afterend', div);
+
+  const nameInp = document.getElementById('mm-name');
+  if (nameInp && !nameInp.dataset.drinkListener) {
+    nameInp.dataset.drinkListener = '1';
+    nameInp.addEventListener('input', renderDrinkChips);
+  }
+}
+
 function openMetricsModal(opts) {
+  ensureDrinksBlockInModal();
   const o = opts || {};
   editingMetricId = null;
   const qm = document.getElementById('quick-modal');
@@ -129,16 +232,23 @@ function openMetricsModal(opts) {
   document.getElementById('mm-name').value = meta.name;
   document.getElementById('mm-val').value = '';
   document.getElementById('mm-unit').value = meta.unit;
-  document.getElementById('mm-goal').value = (meta.name === 'Вода' && !meta.goal) ? comp.waterNormMl : (meta.goal || '');
+  document.getElementById('mm-goal').value = (meta.name === 'Жидкости' && !meta.goal) ? comp.liquidNormMl : (meta.goal || '');
   document.getElementById('mm-date').value = o.date || selectedDate || todayStr();
   document.getElementById('mm-note').value = '';
 
+  mmDrinkType = 'Вода';
+  mmHydrationFactor = 1;
+  const uf = document.getElementById('mm-use-factor');
+  if (uf) uf.checked = false;
+
   setMmMode(meta.mode);
   renderMetricPresetChips(meta.name);
+  renderDrinkChips();
   document.getElementById('metrics-modal').classList.add('open');
 }
 
 function openEditMetricModal(id) {
+  ensureDrinksBlockInModal();
   const m = state.metrics.find(x => x.id === id);
   if (!m) return;
   editingMetricId = id;
@@ -147,14 +257,19 @@ function openEditMetricModal(id) {
   document.getElementById('mm-modal-title').textContent = 'Редактировать замер';
   document.getElementById('mm-submit-btn').textContent = 'Сохранить изменения';
   document.getElementById('mm-name').value = m.name || '';
-  document.getElementById('mm-val').value = m.value !== undefined ? m.value : '';
+  document.getElementById('mm-val').value = m.rawValue !== undefined ? m.rawValue : (m.value !== undefined ? m.value : '');
   document.getElementById('mm-unit').value = m.unit || meta.unit || '';
   document.getElementById('mm-goal').value = meta.goal || '';
   document.getElementById('mm-date').value = m.date || selectedDate || todayStr();
   document.getElementById('mm-note').value = m.note || '';
 
+  selectMmDrinkType(m.drinkType || 'Вода');
+  const uf = document.getElementById('mm-use-factor');
+  if (uf) uf.checked = !!(m.rawValue && m.value !== m.rawValue);
+
   setMmMode(m.mode || meta.mode);
   renderMetricPresetChips(m.name);
+  renderDrinkChips();
   document.getElementById('metrics-modal').classList.add('open');
 }
 
@@ -165,23 +280,45 @@ function closeMetricsModal() {
 }
 
 function saveMetricFromModal() {
-  const name = document.getElementById('mm-name').value.trim();
-  const val = parseFloat(document.getElementById('mm-val').value);
-  const unit = document.getElementById('mm-unit').value.trim();
+  let name = document.getElementById('mm-name').value.trim();
+  const rawVal = parseFloat(document.getElementById('mm-val').value);
+  let unit = document.getElementById('mm-unit').value.trim();
   const goalRaw = document.getElementById('mm-goal').value.trim();
   const goal = goalRaw !== '' ? parseFloat(goalRaw) : '';
   const date = document.getElementById('mm-date').value || selectedDate || todayStr();
-  const note = document.getElementById('mm-note').value.trim();
+  let note = document.getElementById('mm-note').value.trim();
 
-  if (!name || isNaN(val)) {
+  if (!name || isNaN(rawVal)) {
     showToast('Укажите показатель и значение');
     return;
+  }
+
+  // Если ввели название напитка (например, "Лимонад" или "Чай") — объединяем в общую шкалу "Жидкости"
+  let drinkLabel = '';
+  let effectiveMode = mmMode;
+  if (name.toLowerCase() === 'жидкости' || isDrinkName(name)) {
+    drinkLabel = (name.toLowerCase() !== 'жидкости' && name.toLowerCase() !== 'вода') ? name : mmDrinkType;
+    name = 'Жидкости';
+    effectiveMode = 'daily_sum';
+    if (!unit) unit = 'мл';
+  }
+
+  const useFactor = !!(document.getElementById('mm-use-factor') && document.getElementById('mm-use-factor').checked);
+  const factorObj = DRINK_TYPES.find(d => d.name === drinkLabel) || { factor: mmHydrationFactor };
+  const val = (name === 'Жидкости' && useFactor)
+    ? Math.round(rawVal * (factorObj.factor || 1))
+    : rawVal;
+
+  if (name === 'Жидкости' && drinkLabel) {
+    const prefix = useFactor && val !== rawVal ? `${drinkLabel} (${rawVal} мл)` : drinkLabel;
+    if (!note) note = prefix;
+    else if (!note.toLowerCase().includes(drinkLabel.toLowerCase())) note = prefix + ' • ' + note;
   }
 
   if (!state.metricConfigs || typeof state.metricConfigs !== 'object') state.metricConfigs = {};
   state.metricConfigs[name] = {
     unit,
-    mode: mmMode,
+    mode: effectiveMode,
     goal: (!isNaN(goal) && goal !== '') ? goal : ''
   };
 
@@ -196,8 +333,10 @@ function saveMetricFromModal() {
     if (item) {
       item.name = name;
       item.value = val;
+      item.rawValue = rawVal;
+      item.drinkType = drinkLabel;
       item.unit = unit;
-      item.mode = mmMode;
+      item.mode = effectiveMode;
       item.date = date;
       item.note = note;
     }
@@ -213,8 +352,10 @@ function saveMetricFromModal() {
     date,
     name,
     value: val,
+    rawValue: rawVal,
+    drinkType: drinkLabel,
     unit,
-    mode: mmMode,
+    mode: effectiveMode,
     note,
     source: 'manual'
   });
@@ -222,16 +363,22 @@ function saveMetricFromModal() {
   closeMetricsModal();
   haptic('success');
   saveAndRender();
-  showToast('Данные сохранены — замер добавлен');
+  showToast(name === 'Жидкости' ? `+${val} мл в Жидкости` : 'Данные сохранены — замер добавлен');
 }
 
 function addMetric() {
-  const name = document.getElementById('met-name').value.trim();
+  let name = document.getElementById('met-name').value.trim();
   const val = parseFloat(document.getElementById('met-val').value);
-  const unit = document.getElementById('met-unit').value.trim();
+  let unit = document.getElementById('met-unit').value.trim();
   if (!name || isNaN(val)) {
     showToast('Заполните показатель и значение');
     return;
+  }
+  let note = '';
+  if (isDrinkName(name) && name.toLowerCase() !== 'жидкости') {
+    note = name;
+    name = 'Жидкости';
+    if (!unit) unit = 'мл';
   }
   const meta = getMetricMeta(name);
   state.metrics.unshift({
@@ -239,8 +386,10 @@ function addMetric() {
     date: selectedDate,
     name,
     value: val,
+    rawValue: val,
     unit: unit || meta.unit,
     mode: meta.mode,
+    note,
     source: 'manual'
   });
   selectedMetricName = name;
@@ -251,7 +400,6 @@ function addMetric() {
   showToast('Данные сохранены — замер добавлен');
 }
 
-/* --- Сбор агрегированной серии данных по показателю --- */
 function getMetricSeries(metricName) {
   const meta = getMetricMeta(metricName);
   const entries = (state.metrics || []).filter(m => String(m.name || '').toLowerCase() === metricName.toLowerCase());
@@ -283,31 +431,29 @@ function getMetricSeries(metricName) {
     });
 }
 
-/* --- Главный рендер сферы Замеры --- */
 function renderMetricsSphere() {
+  migrateLegacyWaterMetrics();
   const comp = calcBodyComposition();
   const hide = !!(state.settings && state.settings.hideNumbers);
 
-  // 1. Карточка параметров тела и ИМТ
   const bodyCard = document.getElementById('metrics-body-card');
   if (bodyCard) {
     const wTxt = comp.weight ? (hide ? '••• кг' : comp.weight + ' кг') : '—';
     const hTxt = comp.height ? (comp.height + ' см') : '—';
     const bmiTxt = comp.bmi ? (hide ? '•••' : comp.bmi) : '—';
     bodyCard.innerHTML = `
-      <div class="home-sec-head" style="margin-bottom:10px">
+      <div class="home-sec-head" style="margin-bottom:4px">
         <div>
           <div class="item-title" style="font-size:15px">Индекс массы тела (ИМТ)</div>
-          <div class="item-sub">Рост ${esc(hTxt)} • Вес ${esc(wTxt)} • Норма воды ~${comp.waterNormMl} мл</div>
+          <div class="item-sub">Рост ${esc(hTxt)} • Вес ${esc(wTxt)} • Норма жидкостей ~${comp.liquidNormMl} мл</div>
         </div>
         ${comp.bmi ? `<span class="sleep-eval-badge ${comp.badgeCls}">${esc(comp.label)} (${esc(String(bmiTxt))})</span>` : `<button class="link-btn" onclick="switchTab('settings')">Заполнить</button>`}
       </div>
     `;
   }
 
-  // 2. Карточки отслеживаемых показателей (сетка 2x2)
   const existingNames = Array.from(new Set((state.metrics || []).map(m => m.name).filter(Boolean)));
-  const defaultNames = ['Вес', 'Вода', 'Талия', 'Шаги'];
+  const defaultNames = ['Вес', 'Жидкости', 'Талия', 'Шаги'];
   const trackNames = Array.from(new Set([...defaultNames, ...existingNames]));
   if (!trackNames.includes(selectedMetricName)) {
     selectedMetricName = trackNames[0] || 'Вес';
@@ -319,7 +465,7 @@ function renderMetricsSphere() {
       const meta = getMetricMeta(name);
       const series = getMetricSeries(name);
       const isSelected = (name === selectedMetricName);
-      const goalVal = meta.name === 'Вода' && !meta.goal ? comp.waterNormMl : parseFloat(meta.goal);
+      const goalVal = meta.name === 'Жидкости' && !meta.goal ? comp.liquidNormMl : parseFloat(meta.goal);
 
       let mainVal = '—';
       let subTxt = 'нет записей';
@@ -377,7 +523,6 @@ function renderMetricsSphere() {
     }).join('');
   }
 
-  // 3. График динамики и сводка по выбранному показателю
   const chartCard = document.getElementById('metrics-chart-card');
   if (chartCard) {
     const meta = getMetricMeta(selectedMetricName);
@@ -445,7 +590,6 @@ function renderMetricsSphere() {
     }
   }
 
-  // 4. Лента истории замеров по выбранному показателю
   const mEl = document.getElementById('met-list');
   if (mEl) {
     const filtered = (state.metrics || []).filter(m => String(m.name || '').toLowerCase() === selectedMetricName.toLowerCase());
