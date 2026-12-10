@@ -54,6 +54,7 @@ function syncFloatingActionButtons() {
   if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
   if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
   if (typeof updateFloatingAutoBtn === 'function') updateFloatingAutoBtn();
+  if (typeof updateFloatingMetricsBtn === 'function') updateFloatingMetricsBtn();
 }
 
 function openSphere(sphereId) {
@@ -125,6 +126,7 @@ function openQuickModal(type) {
   if (type === 'task') return openTaskModal({ date: selectedDate });
   if (type === 'finance') return openFinanceModal({ date: selectedDate });
   if (type === 'sleep' && typeof openSleepModal === 'function') return openSleepModal(selectedDate);
+  if (type === 'metric' && typeof openMetricsModal === 'function') return openMetricsModal({ date: selectedDate });
   setFormType('metric');
   const lbl = document.getElementById('modal-date-lbl');
   if (lbl) lbl.textContent = 'Дата: ' + prettyDate(selectedDate);
@@ -223,7 +225,7 @@ function restoreBackup() {
       tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
-      sleep: [], metrics: []
+      sleep: [], metrics: [], metricConfigs: {}
     }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
@@ -244,7 +246,7 @@ function clearAllData() {
   state.tasks = []; state.habits = []; state.finances = []; state.finGoals = [];
   state.finRecurring = []; state.finDebts = []; state.autoLogs = [];
   state.autoReminders = []; state.autoRemindersInit = false;
-  state.sleep = []; state.metrics = [];
+  state.sleep = []; state.metrics = []; state.metricConfigs = {};
   saveAndRender();
   showToast('Все записи очищены');
 }
@@ -602,7 +604,7 @@ DB.load(saved => {
       tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
-      sleep: [], metrics: []
+      sleep: [], metrics: [], metricConfigs: {}
     }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
