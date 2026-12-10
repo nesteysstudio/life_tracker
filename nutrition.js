@@ -1,9 +1,37 @@
+window.FOOD_DB = window.FOOD_DB || [];
+window.registerFoods = function (items) {
+  if (!Array.isArray(items)) return;
+  for (let i = 0; i < items.length; i++) {
+    window.FOOD_DB.push(items[i]);
+  }
+};
+
+const FOOD_DB_VERSION = '1';
+const FOOD_FILES = [
+  'drinks',
+  'dishes',
+  'meat_fish',
+  'dairy',
+  'grains_bread',
+  'fastfood',
+  'veggies_fruits',
+  'sweets_snacks',
+  'sauces_extras',
+  'frozen_semi'
+];
+
+let foodDbLoaded = false;
+let foodDbLoading = false;
+let foodDbCallbacks = [];
+
 let nutModalTab = 'search'; // 'search' | 'manual'
 let nutSelectedMeal = 'breakfast';
 let nutSearchResults = [];
 let nutSelectedFood = null;
 let nutOnlineLoading = false;
 let nutManualMode = 'portion'; // 'portion' | 'per100'
+let nutAutoOnlineTimer = null;
+let nutLastOnlineQuery = '';
 
 const NUT_MEALS = [
   { id: 'breakfast', title: 'Завтрак', icon: '🍳' },
@@ -12,141 +40,82 @@ const NUT_MEALS = [
   { id: 'snack',     title: 'Перекус', icon: '⚡' }
 ];
 
-// Формат: [Название, Ккал/100, Б/100, Ж/100, У/100, порция, ед, подпись порции, напиток(1/0)]
-const FOOD_DB = [
-  // Энергетики и напитки
-  ['Volt Energy Original', 45, 0, 0, 11, 500, 'мл', 'банка 0.5 л', 1],
-  ['Volt Energy Манго-Лайм', 45, 0, 0, 11, 500, 'мл', 'банка 0.5 л', 1],
-  ['Volt Energy Голубика-Гранат', 46, 0, 0, 11.2, 500, 'мл', 'банка 0.5 л', 1],
-  ['Volt Energy Апельсин-Маракуйя', 45, 0, 0, 11, 500, 'мл', 'банка 0.5 л', 1],
-  ['Volt Energy Без сахара', 2, 0, 0, 0, 500, 'мл', 'банка 0.5 л', 1],
-  ['Adrenaline Rush Original', 51, 0, 0, 12.2, 449, 'мл', 'банка 0.45 л', 1],
-  ['Adrenaline Rush Zero (Без сахара)', 3, 0, 0, 0, 449, 'мл', 'банка 0.45 л', 1],
-  ['Burn Original', 52, 0, 0, 12.6, 449, 'мл', 'банка 0.45 л', 1],
-  ['Burn Тропический микс', 48, 0, 0, 11.5, 449, 'мл', 'банка 0.45 л', 1],
-  ['Red Bull Original', 45, 0, 0, 11, 250, 'мл', 'банка 0.25 л', 1],
-  ['Red Bull Sugarfree', 3, 0, 0, 0, 250, 'мл', 'банка 0.25 л', 1],
-  ['Lit Energy Original', 45, 0, 0, 11, 450, 'мл', 'банка 0.45 л', 1],
-  ['Lit Energy Манго-Кокос', 46, 0, 0, 11.2, 450, 'мл', 'банка 0.45 л', 1],
-  ['Lit Energy Без сахара', 2, 0, 0, 0, 450, 'мл', 'банка 0.45 л', 1],
-  ['Flash Up Energy', 48, 0, 0, 11.6, 450, 'мл', 'банка 0.45 л', 1],
-  ['Gorilla Energy', 48, 0, 0, 11.8, 450, 'мл', 'банка 0.45 л', 1],
-  ['Tornado Energy Storm', 45, 0, 0, 11, 450, 'мл', 'банка 0.45 л', 1],
-  ['Добрый Кола', 42, 0, 0, 10.6, 500, 'мл', 'бутылка 0.5 л', 1],
-  ['Добрый Кола Без сахара', 0.3, 0, 0, 0, 500, 'мл', 'бутылка 0.5 л', 1],
-  ['Добрый Апельсин / Лимон-Лайм', 40, 0, 0, 10, 500, 'мл', 'бутылка 0.5 л', 1],
-  ['Lipton Зелёный чай', 28, 0, 0, 6.9, 500, 'мл', 'бутылка 0.5 л', 1],
-  ['Сок апельсиновый', 45, 0.7, 0.2, 10.4, 250, 'мл', 'стакан', 1],
-  ['Сок яблочный', 46, 0.4, 0.1, 11, 250, 'мл', 'стакан', 1],
-  ['Кофе Американо (без сахара)', 2, 0.1, 0, 0.1, 250, 'мл', 'стакан', 1],
-  ['Кофе Капучино (на молоке)', 45, 2.2, 2.2, 3.8, 300, 'мл', 'стакан 300 мл', 1],
-  ['Кофе Латте (на молоке)', 52, 2.4, 2.5, 4.8, 350, 'мл', 'стакан 350 мл', 1],
-  ['Кофе Раф классический', 115, 2.2, 7.5, 9.8, 300, 'мл', 'стакан 300 мл', 1],
-  ['Чай чёрный / зелёный (без сахара)', 0, 0, 0, 0, 250, 'мл', 'кружка', 1],
+function normFoodText(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/,/g, '.')
+    .replace(/[«»"'()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
-  // Мясо, птица, рыба, яйца
-  ['Куриная грудка варёная / запечённая', 150, 30, 3, 0, 150, 'г', 'порция 150 г', 0],
-  ['Куриная грудка сырая', 113, 23.6, 1.9, 0.4, 150, 'г', 'порция 150 г', 0],
-  ['Куриное бедро без кожи (запечённое)', 185, 24, 9.5, 0, 150, 'г', 'порция 150 г', 0],
-  ['Филе индейки запечённое', 145, 28, 3.2, 0, 150, 'г', 'порция 150 г', 0],
-  ['Говядина тушёная / варёная', 210, 26, 11, 0, 150, 'г', 'порция 150 г', 0],
-  ['Свинина запечённая (вырезка)', 220, 25, 13, 0, 150, 'г', 'порция 150 г', 0],
-  ['Котлета куриная домашняя', 195, 18, 10, 8, 100, 'г', '1 шт', 0],
-  ['Котлета говяжья / свиная', 250, 16, 18, 7, 100, 'г', '1 шт', 0],
-  ['Сосиски молочные', 260, 11, 23, 2, 100, 'г', '2 шт', 0],
-  ['Колбаса варёная (Докторская)', 257, 12.8, 22.2, 1.5, 50, 'г', '2 ломтика', 0],
-  ['Лосось / Сёмга запечённый', 208, 22, 13, 0, 150, 'г', 'стейк', 0],
-  ['Сёмга / Форель слабосолёная', 200, 21, 12.5, 0, 50, 'г', 'порция 50 г', 0],
-  ['Тунец в собственном соку', 96, 21, 1, 0, 130, 'г', '1 банка', 0],
-  ['Минтай / Треска запечённые', 95, 19, 1.5, 0, 150, 'г', 'порция 150 г', 0],
-  ['Креветки варёные', 99, 21, 1.5, 0, 100, 'г', 'порция 100 г', 0],
-  ['Яйцо куриное варёное', 155, 12.6, 10.6, 1.1, 60, 'г', '1 яйцо', 0],
-  ['Яичница глазунья (на масле)', 195, 12.5, 15.5, 1.1, 120, 'г', '2 яйца', 0],
-  ['Омлет с молоком', 160, 10.5, 12, 2.5, 180, 'г', 'порция', 0],
+function flushFoodDbCallbacks() {
+  const list = foodDbCallbacks.slice();
+  foodDbCallbacks = [];
+  list.forEach(fn => { try { fn(); } catch (e) {} });
+}
 
-  // Молочка
-  ['Творог 0% обезжиренный', 71, 16.5, 0.2, 1.3, 180, 'г', '1 пачка', 0],
-  ['Творог 5%', 121, 16, 5, 3, 180, 'г', '1 пачка', 0],
-  ['Творог 9%', 159, 16, 9, 3, 180, 'г', '1 пачка', 0],
-  ['Молоко 2.5%', 54, 2.9, 2.5, 4.7, 250, 'мл', 'стакан', 1],
-  ['Молоко 3.2%', 60, 3, 3.2, 4.7, 250, 'мл', 'стакан', 1],
-  ['Кефир 2.5%', 53, 2.9, 2.5, 4, 250, 'мл', 'стакан', 1],
-  ['Греческий йогурт Teos 2%', 67, 8, 2, 4.2, 140, 'г', '1 баночка', 0],
-  ['Сметана 15%', 160, 2.6, 15, 3.6, 30, 'г', '1 ст. ложка', 0],
-  ['Сыр твёрдый (Российский / Гауда)', 360, 24, 29, 0, 30, 'г', '2 ломтика', 0],
-  ['Сыр творожный (Almette / Hochland)', 260, 6, 25, 3, 30, 'г', 'на бутерброд', 0],
-  ['Масло сливочное 82.5%', 748, 0.6, 82.5, 0.8, 10, 'г', '1 порция', 0],
+function updateFoodDbStatus() {
+  const el = document.getElementById('nm-db-status');
+  if (!el) return;
+  const total = (window.FOOD_DB ? window.FOOD_DB.length : 0) + (Array.isArray(state.customFoods) ? state.customFoods.length : 0);
+  if (foodDbLoading) {
+    el.textContent = `Загружаем локальную базу... (${total} шт.)`;
+  } else if (total > 0) {
+    el.textContent = `В локальной базе: ${total.toLocaleString('ru-RU')} продуктов`;
+  } else {
+    el.textContent = 'Локальные файлы базы foods/*.js ещё не загружены';
+  }
+}
 
-  // Крупы, гарниры, хлеб
-  ['Гречка отварная', 110, 4.2, 1.1, 21.3, 200, 'г', 'тарелка', 0],
-  ['Рис белый отварной', 130, 2.7, 0.3, 28, 200, 'г', 'тарелка', 0],
-  ['Овсяная каша на воде', 88, 3, 1.7, 15, 250, 'г', 'тарелка', 0],
-  ['Овсяная каша на молоке', 115, 4, 3.8, 16, 250, 'г', 'тарелка', 0],
-  ['Макароны из твёрдых сортов (варёные)', 140, 5, 0.8, 28, 200, 'г', 'порция', 0],
-  ['Картофель отварной', 82, 2, 0.4, 17, 200, 'г', 'порция', 0],
-  ['Картофельное пюре (с молоком и маслом)', 106, 2.2, 3.6, 16, 200, 'г', 'порция', 0],
-  ['Картофель жареный', 192, 2.8, 9.5, 23.4, 200, 'г', 'порция', 0],
-  ['Хлеб белый / Батон', 265, 7.5, 2.9, 51, 30, 'г', '1 ломтик', 0],
-  ['Хлеб чёрный / Бородинский', 210, 6.8, 1.3, 41, 35, 'г', '1 ломтик', 0],
-  ['Лаваш тонкий армянский', 240, 8, 1, 49, 100, 'г', '1 лист', 0],
+function ensureFoodDbLoaded(cb) {
+  if (foodDbLoaded) {
+    updateFoodDbStatus();
+    if (typeof cb === 'function') cb();
+    return;
+  }
+  if (foodDbLoading) {
+    if (typeof cb === 'function') foodDbCallbacks.push(cb);
+    return;
+  }
 
-  // Готовые блюда
-  ['Борщ с мясом', 58, 3.8, 2.5, 5.2, 350, 'г', 'тарелка', 0],
-  ['Куриный суп с лапшой', 52, 4.1, 1.8, 4.8, 350, 'г', 'тарелка', 0],
-  ['Солянка мясная', 85, 5.2, 5.5, 3.5, 350, 'г', 'тарелка', 0],
-  ['Пельмени варёные', 248, 11.5, 11, 26, 250, 'г', 'порция (~15 шт)', 0],
-  ['Плов с курицей / говядиной', 175, 8.5, 6.8, 20, 250, 'г', 'тарелка', 0],
-  ['Сырники из творога', 220, 14, 9.5, 19, 150, 'г', '3 шт', 0],
-  ['Блины домашние', 233, 6.1, 12.3, 26, 120, 'г', '3 блина', 0],
-  ['Салат Цезарь с курицей', 175, 11, 11.5, 7, 220, 'г', 'порция', 0],
-  ['Салат Оливье (с майонезом)', 198, 5.5, 16.2, 7.4, 200, 'г', 'порция', 0],
-  ['Салат Греческий', 110, 3.5, 8.5, 4.5, 200, 'г', 'порция', 0],
-  ['Роллы Филадельфия', 190, 9.5, 7.5, 21, 240, 'г', 'порция 8 шт', 0],
+  foodDbLoading = true;
+  if (typeof cb === 'function') foodDbCallbacks.push(cb);
+  updateFoodDbStatus();
 
-  // Фастфуд (СНГ)
-  ['Шаурма классическая с курицей', 215, 11.5, 10.5, 18.5, 350, 'г', '1 стандартная', 0],
-  ['Вкусно и точка: Биг Хит', 236, 12, 12, 20, 222, 'г', '1 бургер', 0],
-  ['Вкусно и точка: Гранд', 260, 14.5, 13.5, 20, 200, 'г', '1 бургер', 0],
-  ['Вкусно и точка: Чизбургер', 252, 13.5, 10.5, 26, 119, 'г', '1 бургер', 0],
-  ['Вкусно и точка: Чикенбургер', 240, 11, 10, 26, 140, 'г', '1 бургер', 0],
-  ['Вкусно и точка: Картофель фри средний', 310, 3.8, 15, 39, 105, 'г', 'средняя', 0],
-  ['Вкусно и точка: Наггетсы 6 шт', 255, 15, 14, 17, 100, 'г', '6 шт', 0],
-  ['Rostic’s / KFC: Шефбургер', 235, 13, 10, 23, 210, 'г', '1 бургер', 0],
-  ['Rostic’s / KFC: Боксмастер', 225, 12, 10.5, 21, 280, 'г', '1 шт', 0],
-  ['Rostic’s / KFC: Стрипсы острые / ориг', 240, 19, 11, 16, 120, 'г', '3 шт', 0],
-  ['Rostic’s / KFC: Острые крылышки', 295, 18, 20, 11, 150, 'г', '5 шт', 0],
-  ['Додо Пицца: Пепперони', 275, 11.5, 12.5, 29, 100, 'г', '1 кусок', 0],
-  ['Додо Пицца: Маргарита', 230, 10, 8.5, 28, 100, 'г', '1 кусок', 0],
-  ['Додо Пицца: Додстер', 235, 12.5, 10.5, 22.5, 200, 'г', '1 шт', 0],
+  let pending = FOOD_FILES.length;
+  if (!pending) {
+    foodDbLoading = false;
+    foodDbLoaded = true;
+    updateFoodDbStatus();
+    flushFoodDbCallbacks();
+    return;
+  }
 
-  // Овощи, фрукты, орехи
-  ['Банан', 89, 1.1, 0.3, 22.8, 120, 'г', '1 средний', 0],
-  ['Яблоко', 52, 0.3, 0.2, 13.8, 150, 'г', '1 среднее', 0],
-  ['Апельсин / Мандарин', 47, 0.9, 0.2, 11.8, 150, 'г', '1 шт', 0],
-  ['Авокадо', 160, 2, 14.7, 8.5, 100, 'г', 'половина', 0],
-  ['Огурцы свежие', 15, 0.8, 0.1, 2.8, 100, 'г', '1 шт', 0],
-  ['Помидоры свежие', 20, 1.1, 0.2, 3.8, 120, 'г', '1 шт', 0],
-  ['Капуста / Салат листовой', 25, 1.5, 0.2, 4.5, 100, 'г', 'порция', 0],
-  ['Орехи грецкие / Миндаль', 630, 18, 56, 12, 30, 'г', 'горсть 30 г', 0],
-  ['Арахис жареный', 585, 26, 49, 13, 30, 'г', 'горсть 30 г', 0],
-  ['Арахисовая паста (без сахара)', 590, 25, 50, 14, 20, 'г', '1 ст. ложка', 0],
-
-  // Сладости, снеки, спортпит
-  ['Протеин сывороточный (порошок)', 390, 76, 6, 8, 30, 'г', '1 скуп (30 г)', 0],
-  ['Протеиновый батончик Bombbar', 305, 33, 12, 6, 60, 'г', '1 батончик', 0],
-  ['Snickers стандартный', 495, 8.2, 24.5, 60, 50.5, 'г', '1 батончик', 0],
-  ['Snickers Super', 495, 8.2, 24.5, 60, 80, 'г', 'большой', 0],
-  ['Twix', 495, 4.5, 24, 65, 55, 'г', '2 палочки', 0],
-  ['Mars', 455, 4.2, 17, 70, 50, 'г', '1 батончик', 0],
-  ['Шоколад молочный (Alpen Gold / Milka)', 530, 6, 30, 59, 25, 'г', 'четверть плитки', 0],
-  ['Шоколад тёмный 70%', 540, 8, 36, 45, 25, 'г', '2-3 дольки', 0],
-  ['Чипсы Lay’s (разные вкусы)', 520, 6, 31, 53, 85, 'г', 'средняя пачка', 0],
-  ['Сухарики / Кириешки', 380, 10, 12, 58, 40, 'г', '1 пачка', 0],
-  ['Мороженое пломбир (стаканчик)', 230, 3.8, 15, 20, 80, 'г', '1 стаканчик', 0],
-  ['Сахар белый', 398, 0, 0, 99.8, 5, 'г', '1 ч. ложка', 0],
-  ['Мёд натуральный', 328, 0.8, 0, 81.5, 15, 'г', '1 ст. ложка', 0],
-  ['Масло подсолнечное / оливковое', 899, 0, 99.9, 0, 10, 'г', '1 ст. ложка', 0]
-];
+  FOOD_FILES.forEach(name => {
+    const s = document.createElement('script');
+    s.src = 'foods/' + name + '.js?v=' + FOOD_DB_VERSION;
+    s.async = true;
+    const onDone = () => {
+      pending--;
+      updateFoodDbStatus();
+      const modal = document.getElementById('nutrition-modal');
+      if (modal && modal.classList.contains('open') && nutModalTab === 'search' && !nutSelectedFood) {
+        runFoodSearch(true);
+      }
+      if (pending <= 0) {
+        foodDbLoading = false;
+        foodDbLoaded = true;
+        updateFoodDbStatus();
+        flushFoodDbCallbacks();
+      }
+    };
+    s.onload = onDone;
+    s.onerror = onDone;
+    document.head.appendChild(s);
+  });
+}
 
 function updateFloatingNutritionBtn() {
   const wrap = document.getElementById('fab-nutrition-wrap');
@@ -162,7 +131,7 @@ function calcNutritionTargets() {
   const age = parseInt(s.age, 10) || 25;
   const isFemale = s.gender === 'female';
   const activity = parseFloat(s.nutritionActivity) || 1.375;
-  const goalType = s.nutritionGoalType || 'maintain'; // 'lose' | 'maintain' | 'gain'
+  const goalType = s.nutritionGoalType || 'maintain';
 
   let kcal = parseInt(s.nutritionCustomKcal, 10);
   if (!kcal || kcal < 800 || kcal > 8000) {
@@ -172,7 +141,6 @@ function calcNutritionTargets() {
     kcal = Math.round((tdee * mult) / 10) * 10;
   }
 
-  // Сбалансированное БЖУ (Белки ~25-30%, Жиры ~25-30%, Углеводы — остаток)
   const pRatio = goalType === 'lose' ? 0.30 : (goalType === 'gain' ? 0.25 : 0.25);
   const fRatio = 0.27;
   const cRatio = 1 - pRatio - fRatio;
@@ -213,7 +181,8 @@ function getLocalFoodCatalog() {
     isLiquid: !!cf.isLiquid,
     source: 'mine'
   }));
-  const builtin = FOOD_DB.map(row => ({
+  const rawDb = Array.isArray(window.FOOD_DB) ? window.FOOD_DB : [];
+  const builtin = rawDb.map(row => ({
     name: row[0],
     kcal: row[1],
     p: row[2],
@@ -228,42 +197,71 @@ function getLocalFoodCatalog() {
   return custom.concat(builtin);
 }
 
-function runFoodSearch() {
+function runFoodSearch(skipAutoOnline) {
+  if (nutAutoOnlineTimer) {
+    clearTimeout(nutAutoOnlineTimer);
+    nutAutoOnlineTimer = null;
+  }
+
   const inp = document.getElementById('nm-search-input');
-  const q = String(inp ? inp.value : '').trim().toLowerCase();
+  const rawQ = String(inp ? inp.value : '').trim();
+  const q = normFoodText(rawQ);
   const all = getLocalFoodCatalog();
 
   if (!q) {
-    nutSearchResults = all.slice(0, 18);
+    nutSearchResults = all.slice(0, 20);
   } else {
     const words = q.split(/\s+/).filter(Boolean);
-    nutSearchResults = all.filter(item => {
-      const hay = item.name.toLowerCase();
-      return words.every(w => hay.includes(w));
-    }).slice(0, 25);
+    const exactStarts = [];
+    const others = [];
+    for (let i = 0; i < all.length; i++) {
+      const item = all[i];
+      const hay = normFoodText(item.name);
+      if (words.every(w => hay.includes(w))) {
+        if (hay.startsWith(words[0])) exactStarts.push(item);
+        else others.push(item);
+      }
+    }
+    nutSearchResults = exactStarts.concat(others).slice(0, 30);
   }
 
-  renderFoodSearchResults(q);
+  renderFoodSearchResults(rawQ);
+
+  // Если база загружена, но локально вообще 0 совпадений — тихо подгружаем из РФ-базы Open Food Facts
+  if (!skipAutoOnline && foodDbLoaded && nutSearchResults.length === 0 && rawQ.length >= 3 && rawQ !== nutLastOnlineQuery) {
+    nutAutoOnlineTimer = setTimeout(() => {
+      searchGlobalFoodDB(true);
+    }, 650);
+  }
 }
 
-async function searchGlobalFoodDB() {
+async function searchGlobalFoodDB(isAuto) {
   const inp = document.getElementById('nm-search-input');
   const q = String(inp ? inp.value : '').trim();
   if (q.length < 2) {
-    showToast('Введите хотя бы 2 символа для поиска');
+    if (!isAuto) showToast('Введите хотя бы 2 символа для поиска');
     return;
   }
+
+  nutLastOnlineQuery = q;
   nutOnlineLoading = true;
-  renderFoodSearchResults(q.toLowerCase());
+  renderFoodSearchResults(q);
 
   try {
-    const url = 'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' +
+    const url = 'https://ru.openfoodfacts.org/cgi/search.pl?search_terms=' +
       encodeURIComponent(q) +
-      '&search_simple=1&action=process&json=1&page_size=14&fields=product_name,product_name_ru,brands,nutriments,serving_quantity';
+      '&search_simple=1&action=process&json=1&page_size=15&fields=product_name,product_name_ru,brands,nutriments,serving_quantity';
     const resp = await fetch(url);
     const data = await resp.json();
-    const prods = Array.isArray(data.products) ? data.products : [];
 
+    // Проверяем, не поменял ли пользователь текст, пока шёл запрос
+    const curVal = String(inp ? inp.value : '').trim();
+    if (curVal !== q) {
+      nutOnlineLoading = false;
+      return;
+    }
+
+    const prods = Array.isArray(data.products) ? data.products : [];
     const mapped = prods.map(pr => {
       const nut = pr.nutriments || {};
       const kcal = Math.round(Number(nut['energy-kcal_100g'] || nut['energy-kcal'] || 0));
@@ -277,8 +275,8 @@ async function searchGlobalFoodDB() {
         ? `${rawName} (${brand})`
         : rawName;
       const sq = parseFloat(pr.serving_quantity);
-      const low = fullName.toLowerCase();
-      const isLiq = ['энергет', 'напиток', 'сок', 'кола', 'чай', 'кофе', 'молоко', 'кефир', 'вода', 'лимонад', 'volt', 'burn', 'red bull'].some(k => low.includes(k));
+      const low = normFoodText(fullName);
+      const isLiq = ['энергет', 'напиток', 'сок', 'кола', 'чай', 'кофе', 'молоко', 'кефир', 'вода', 'лимонад', 'volt', 'burn', 'red bull', 'морс', 'квас'].some(k => low.includes(k));
       return {
         name: fullName,
         kcal, p, f, c,
@@ -292,23 +290,24 @@ async function searchGlobalFoodDB() {
 
     nutOnlineLoading = false;
     if (!mapped.length) {
-      showToast('В глобальной базе ничего не найдено');
-      renderFoodSearchResults(q.toLowerCase());
+      if (!isAuto) showToast('В интернет-базе ничего не найдено');
+      renderFoodSearchResults(q);
       return;
     }
 
-    // Объединяем локальные и найденные онлайн без дублей
-    const existingNames = new Set(nutSearchResults.map(x => x.name.toLowerCase()));
+    const existingNames = new Set(nutSearchResults.map(x => normFoodText(x.name)));
     mapped.forEach(item => {
-      if (!existingNames.has(item.name.toLowerCase())) {
+      const key = normFoodText(item.name);
+      if (!existingNames.has(key)) {
+        existingNames.add(key);
         nutSearchResults.push(item);
       }
     });
-    renderFoodSearchResults(q.toLowerCase());
+    renderFoodSearchResults(q);
   } catch (e) {
     nutOnlineLoading = false;
-    showToast('Нет связи с глобальной базой');
-    renderFoodSearchResults(q.toLowerCase());
+    if (!isAuto) showToast('Нет связи с интернет-базой');
+    renderFoodSearchResults(q);
   }
 }
 
@@ -319,7 +318,7 @@ function renderFoodSearchResults(queryStr) {
   const listHtml = nutSearchResults.length ? nutSearchResults.map((item, idx) => {
     const tag = item.source === 'mine'
       ? '<span class="food-src-pill mine">моё</span>'
-      : (item.source === 'online' ? '<span class="food-src-pill online">онлайн</span>' : '');
+      : (item.source === 'online' ? '<span class="food-src-pill online">интернет</span>' : '');
     const portionKcal = Math.round((item.kcal * item.defPortion) / 100);
     return `
       <div class="food-res-row" onclick="selectFoodFromSearch(${idx})">
@@ -333,11 +332,11 @@ function renderFoodSearchResults(queryStr) {
         </div>
       </div>
     `;
-  }).join('') : `<div class="empty" style="padding:12px 0">В локальной базе не найдено</div>`;
+  }).join('') : `<div class="empty" style="padding:12px 0">${foodDbLoading ? 'Загружаем базу продуктов...' : 'В локальной базе не найдено'}</div>`;
 
   const onlineBtn = queryStr && queryStr.length >= 2
-    ? `<button type="button" class="btn-ghost" style="margin-top:8px" onclick="searchGlobalFoodDB()">
-        ${nutOnlineLoading ? 'Ищем в глобальной базе...' : '🌍 Искать «' + esc(queryStr) + '» в глобальной базе (3+ млн)'}
+    ? `<button type="button" class="btn-ghost" style="margin-top:8px" onclick="searchGlobalFoodDB(false)">
+        ${nutOnlineLoading ? 'Ищем в базе интернета...' : '🌍 Искать «' + esc(queryStr) + '» в интернет-базе (РФ)'}
        </button>`
     : '';
 
@@ -357,7 +356,6 @@ function selectFoodFromSearch(idx) {
   document.getElementById('nmp-unit-lbl').textContent = `Количество (${item.unit})`;
   document.getElementById('nmp-amount').value = item.defPortion || 100;
 
-  // Быстрые кнопки порций
   const def = item.defPortion || 100;
   const presets = [
     { label: `100 ${item.unit}`, val: 100 },
@@ -443,10 +441,9 @@ function confirmAddSelectedFood() {
     kcal, p, f, c
   });
 
-  // Если товар найден онлайн — автоматически сохраняем в личную базу для мгновенного поиска в будущем
   if (nutSelectedFood.source === 'online') {
     if (!Array.isArray(state.customFoods)) state.customFoods = [];
-    const exists = state.customFoods.some(x => x.name.toLowerCase() === nutSelectedFood.name.toLowerCase());
+    const exists = state.customFoods.some(x => normFoodText(x.name) === normFoodText(nutSelectedFood.name));
     if (!exists) {
       state.customFoods.unshift({
         name: nutSelectedFood.name,
@@ -462,7 +459,6 @@ function confirmAddSelectedFood() {
     }
   }
 
-  // Синхронизация с «Жидкости» в Замерах
   const syncLiq = document.getElementById('nmp-liquid-sync');
   if (nutSelectedFood.isLiquid && syncLiq && syncLiq.checked) {
     if (!Array.isArray(state.metrics)) state.metrics = [];
@@ -560,7 +556,7 @@ function saveManualNutrition() {
 
   if (saveToDb) {
     if (!Array.isArray(state.customFoods)) state.customFoods = [];
-    state.customFoods = state.customFoods.filter(x => x.name.toLowerCase() !== name.toLowerCase());
+    state.customFoods = state.customFoods.filter(x => normFoodText(x.name) !== normFoodText(name));
     state.customFoods.unshift({
       name,
       kcal: kcal100,
@@ -581,8 +577,10 @@ function saveManualNutrition() {
 }
 
 function openNutritionModal(opts) {
+  ensureFoodDbLoaded();
   const o = opts || {};
   nutSelectedFood = null;
+  nutLastOnlineQuery = '';
   const h = new Date().getHours();
   const autoMeal = h < 11 ? 'breakfast' : (h < 16 ? 'lunch' : (h < 21 ? 'dinner' : 'snack'));
   setNutMeal(o.meal || autoMeal);
@@ -601,13 +599,18 @@ function openNutritionModal(opts) {
 
   setNutModalTab(o.tab || 'search');
   setNutManualMode('portion');
-  runFoodSearch();
+  updateFoodDbStatus();
+  runFoodSearch(true);
 
   document.getElementById('nutrition-modal').classList.add('open');
 }
 
 function closeNutritionModal() {
   nutSelectedFood = null;
+  if (nutAutoOnlineTimer) {
+    clearTimeout(nutAutoOnlineTimer);
+    nutAutoOnlineTimer = null;
+  }
   if (document.activeElement) { try { document.activeElement.blur(); } catch (e) {} }
   document.getElementById('nutrition-modal').classList.remove('open');
 }
@@ -634,6 +637,9 @@ function saveNutritionGoal() {
 
 /* --- Главный рендер сферы Питание --- */
 function renderNutritionSphere() {
+  if (currentTab === 'spheres' && activeSphere === 'nutrition') {
+    ensureFoodDbLoaded();
+  }
   const targets = calcNutritionTargets();
   const sum = getDayNutritionSummary(selectedDate);
   const left = targets.kcal - Math.round(sum.kcal);
