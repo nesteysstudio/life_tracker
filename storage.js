@@ -1,4 +1,4 @@
-const APP_VERSION = '0.1';
+const APP_VERSION = '3.0';
 const DEV_USERNAME = 'danyagalitsky';
 const STORAGE_KEY = 'life_tracker_data_v1';
 
@@ -63,6 +63,7 @@ const DEFAULT_MODULES = {
 
 const DEFAULT_SETTINGS = {
   theme: 'dark',
+  snow: true,
   name: '',
   gender: '',
   age: '',
