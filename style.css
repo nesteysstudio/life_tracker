@@ -198,6 +198,12 @@ body {
 .nut-macros-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .nut-macro-box { background: var(--input-bg); border: 1px solid var(--border); border-radius: 14px; padding: 9px 10px; }
 .nut-macro-box .bud-top { font-size: 11px; margin-bottom: 6px; }
+.nut-sport-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 11px; margin-bottom: 12px; border-radius: 12px; cursor: pointer;
+  background: var(--input-bg); border: 1px solid var(--border);
+  font-size: 12px; color: var(--text-soft);
+}
 .nut-search-list { max-height: 38vh; overflow-y: auto; margin-top: 6px; }
 .food-res-row {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -211,6 +217,38 @@ body {
 }
 .food-src-pill.mine { background: var(--mint-glow); color: var(--mint); }
 .food-src-pill.online { background: var(--blue-glow); color: var(--blue); }
+
+/* --- СПОРТ --- */
+.sp-week-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.sp-wday {
+  border: 1px solid var(--border); border-radius: 11px; padding: 6px 2px;
+  background: var(--input-bg); color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+}
+.sp-wday span { font-size: 9px; font-weight: 600; }
+.sp-wday b { font-size: 12px; }
+.sp-wday.ok { background: var(--mint-glow); border-color: var(--mint); color: var(--mint); }
+.sp-wday.sel { box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+.sp-muscle-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-mpill {
+  font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 99px;
+  background: var(--input-bg); border: 1px solid var(--border); color: var(--muted);
+}
+.sp-mpill.hit {
+  background: var(--mint-glow); border-color: var(--mint); color: var(--mint); font-weight: 700;
+}
+
+.sp-sw-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--input-bg); border: 1px solid var(--border);
+  border-radius: 14px; padding: 10px 12px; margin-bottom: 10px;
+}
+.sp-sw-time {
+  font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px; color: var(--mint);
+}
+.sp-sw-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
 /* --- ЗАМЕРЫ И ШКАЛА ИМТ --- */
 .met-card {
