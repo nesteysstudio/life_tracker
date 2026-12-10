@@ -1,7 +1,7 @@
 let editingFinId = null;
 let editingDebtId = null;
 let fmOpType = 'expense'; // 'expense' | 'income' | 'transfer' | 'debt'
-let fmDebtDir = 'lent';   // 'lent' (дал в долг) | 'borrowed' (взял в долг)
+let fmDebtDir = 'lent';   // 'lent' | 'borrowed'
 let finCatFilter = null;
 
 function updateFloatingFinBtn() {
@@ -375,10 +375,6 @@ function reopenDebt(id) {
   haptic('light');
   saveAndRender();
   showToast('Долг снова активен');
-}
-
-function openAutoExpenseModal() {
-  openFinanceModal({ type: 'expense', category: 'Авто: Бензин' });
 }
 
 function openBudgetRuleModal() {
@@ -792,50 +788,5 @@ function renderFinanceList() {
     }).join('') : '<div class="empty">Операций по выбранному фильтру нет</div>';
 
     listEl.innerHTML = catBanner + rowsHtml;
-  }
-}
-
-function renderAutoSphere() {
-  const monthKey = selectedDate.slice(0, 7);
-  const mCar = state.finances.filter(f => f.type === 'expense' && f.isCar && (f.date || '').startsWith(monthKey));
-  const allCar = state.finances.filter(f => f.type === 'expense' && f.isCar);
-  const allMonthExp = state.finances.filter(f => f.type === 'expense' && (f.date || '').startsWith(monthKey)).reduce((a, f) => a + f.amount, 0);
-
-  const monthCarSum = mCar.reduce((a, f) => a + f.amount, 0);
-  const fuelSum = mCar.filter(f => f.category === 'Авто: Бензин').reduce((a, f) => a + f.amount, 0);
-  const serviceSum = mCar.filter(f => f.category === 'Авто: ТО/Запчасти').reduce((a, f) => a + f.amount, 0);
-  const share = allMonthExp > 0 ? Math.round((monthCarSum / allMonthExp) * 100) : 0;
-
-  const sumEl = document.getElementById('auto-summary');
-  if (sumEl) {
-    sumEl.innerHTML = `
-      <div class="item" style="padding:2px 0 10px">
-        <div class="item-main">
-          <div class="item-sub">Расходы на авто за месяц</div>
-          <div class="item-title" style="font-size:22px;color:var(--purple);margin-top:2px">${fmtMoney(monthCarSum)}</div>
-        </div>
-        <div class="item-sub" style="text-align:right">Доля в тратах<br><b>${share}%</b></div>
-      </div>
-      <div class="auto-split">
-        <div><span>Топливо:</span> <b>${fmtMoney(fuelSum)}</b></div>
-        <div><span>ТО / Запчасти:</span> <b>${fmtMoney(serviceSum)}</b></div>
-      </div>
-    `;
-  }
-
-  const listEl = document.getElementById('auto-list');
-  if (listEl) {
-    listEl.innerHTML = allCar.length ? allCar.map(f => `
-      <div class="item">
-        <div class="item-main" style="cursor:pointer" onclick="openEditFinanceModal(${f.id})">
-          <div class="item-title">
-            <span class="badge car">${esc(f.category.replace('Авто: ', ''))}</span>
-            ${fmtMoney(f.amount)}
-          </div>
-          <div class="item-sub">${esc(prettyDate(f.date))}${f.note ? ' • ' + esc(f.note) : ''}</div>
-        </div>
-        <button class="del" onclick="delItem('finances', ${f.id})">×</button>
-      </div>
-    `).join('') : '<div class="empty">Записей по автомобилю пока нет</div>';
   }
 }
