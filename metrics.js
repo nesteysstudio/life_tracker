@@ -193,7 +193,8 @@ function renderMetricPresetChips(activeName) {
 
 function ensureDrinksBlockInModal() {
   if (document.getElementById('mm-drinks-wrap')) return;
-  const presetsField = document.getElementById('mm-presets-box')?.closest('.field');
+  const presetsBox = document.getElementById('mm-presets-box');
+  const presetsField = presetsBox ? presetsBox.closest('.field') : null;
   if (!presetsField) return;
   const div = document.createElement('div');
   div.className = 'field';
@@ -293,7 +294,6 @@ function saveMetricFromModal() {
     return;
   }
 
-  // Если ввели название напитка (например, "Лимонад" или "Чай") — объединяем в общую шкалу "Жидкости"
   let drinkLabel = '';
   let effectiveMode = mmMode;
   if (name.toLowerCase() === 'жидкости' || isDrinkName(name)) {
