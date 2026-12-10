@@ -1,4 +1,4 @@
-const APP_VERSION = '0.3';
+const APP_VERSION = '0.4';
 const DEV_USERNAME = 'danyagalitsky';
 const STORAGE_KEY = 'life_tracker_data_v1';
 
@@ -52,7 +52,7 @@ const MODULES_CATALOG = [
   { id: 'metrics',    title: 'Замеры',       subtitle: 'Вес, жидкости, ИМТ и свои метрики',    color: 'mint',   ready: true,  planned: [] },
   { id: 'nutrition',  title: 'Питание',      subtitle: 'Калории, БЖУ, база еды и приёмы пищи', color: 'amber',  ready: true,  planned: [] },
   { id: 'sport',      title: 'Спорт',        subtitle: 'Тренировки, ккал, рекорды и таймер',   color: 'mint',   ready: true,  planned: [] },
-  { id: 'mood',       title: 'Состояние',    subtitle: 'Настроение, энергия и стресс',         color: 'blue',   ready: false, planned: ['Оценка настроения, энергии и стресса', 'Короткая заметка-итог дня'] },
+  { id: 'mood',       title: 'Состояние',    subtitle: 'Настроение, энергия, стресс и факторы',color: 'blue',   ready: true,  planned: [] },
   { id: 'antihabits', title: 'Антипривычки', subtitle: 'Счётчик чистых дней и срывы',          color: 'purple', ready: false, planned: ['Счётчик чистых дней без срывов', 'Фиксация триггеров'] }
 ];
 
@@ -104,6 +104,8 @@ let state = {
   workouts: [],
   customExercises: [],
   sportTemplates: [],
+  moods: [],
+  customMoodTags: [],
   settings: Object.assign({}, DEFAULT_SETTINGS)
 };
 
