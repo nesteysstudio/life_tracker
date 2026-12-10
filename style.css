@@ -672,4 +672,4 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
-}
+} 
