@@ -6,7 +6,7 @@ let spRecentList = [];
 let spSelectedExercise = null;
 let spIntensity = 'medium'; // 'light' | 'medium' | 'hard'
 let spSearchCache = null;
-let spSearchCacheSig = '';
+let spSearchCacheSig = ''; 
 
 // Секундомер (для планки и упражнений на время)
 let spSwTimer = null;
