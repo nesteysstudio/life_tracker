@@ -56,6 +56,7 @@ function syncFloatingActionButtons() {
   if (typeof updateFloatingAutoBtn === 'function') updateFloatingAutoBtn();
   if (typeof updateFloatingMetricsBtn === 'function') updateFloatingMetricsBtn();
   if (typeof updateFloatingNutritionBtn === 'function') updateFloatingNutritionBtn();
+  if (typeof updateFloatingSportBtn === 'function') updateFloatingSportBtn();
 }
 
 function openSphere(sphereId) {
@@ -72,7 +73,7 @@ function openSphere(sphereId) {
     return;
   }
 
-  const readyIds = ['finance', 'auto', 'sleep', 'metrics', 'nutrition'];
+  const readyIds = ['finance', 'auto', 'sleep', 'metrics', 'nutrition', 'sport'];
   if (readyIds.includes(activeSphere)) {
     const subEl = document.getElementById('sphere-sub-' + activeSphere);
     if (subEl) subEl.style.display = 'block';
@@ -81,6 +82,7 @@ function openSphere(sphereId) {
     if (activeSphere === 'sleep' && typeof renderSleepSphere === 'function') renderSleepSphere();
     if (activeSphere === 'metrics' && typeof renderMetricsSphere === 'function') renderMetricsSphere();
     if (activeSphere === 'nutrition' && typeof renderNutritionSphere === 'function') renderNutritionSphere();
+    if (activeSphere === 'sport' && typeof renderSportSphere === 'function') renderSportSphere();
   } else {
     const mod = MODULES_CATALOG.find(m => m.id === activeSphere);
     const soonEl = document.getElementById('sphere-sub-soon');
@@ -130,6 +132,7 @@ function openQuickModal(type) {
   if (type === 'sleep' && typeof openSleepModal === 'function') return openSleepModal(selectedDate);
   if (type === 'metric' && typeof openMetricsModal === 'function') return openMetricsModal({ date: selectedDate });
   if (type === 'nutrition' && typeof openNutritionModal === 'function') return openNutritionModal({ date: selectedDate });
+  if (type === 'sport' && typeof openSportModal === 'function') return openSportModal({ date: selectedDate });
   setFormType('metric');
   const lbl = document.getElementById('modal-date-lbl');
   if (lbl) lbl.textContent = 'Дата: ' + prettyDate(selectedDate);
@@ -228,7 +231,8 @@ function restoreBackup() {
       tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
-      sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: []
+      sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
+      workouts: [], customExercises: [], sportTemplates: []
     }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
@@ -246,12 +250,13 @@ function restoreBackup() {
 }
 
 function clearAllData() {
-  if (!confirm('Удалить все задачи, привычки, расходы, долги, данные авто, сон, замеры и питание?')) return;
+  if (!confirm('Удалить все задачи, привычки, расходы, долги, данные авто, сон, замеры, питание и тренировки?')) return;
   state.tasks = []; state.habits = []; state.finances = []; state.finGoals = [];
   state.finRecurring = []; state.finDebts = []; state.autoLogs = [];
   state.autoReminders = []; state.autoRemindersInit = false;
   state.sleep = []; state.metrics = []; state.metricConfigs = {};
   state.nutrition = []; state.customFoods = [];
+  state.workouts = []; state.customExercises = []; state.sportTemplates = [];
   saveAndRender();
   showToast('Все записи очищены');
 }
@@ -452,6 +457,26 @@ function renderHomeTiles() {
     `);
   }
 
+  if (isModuleEnabled('sport') && typeof getDaySportSummary === 'function' && typeof getWeekSportSummary === 'function') {
+    const spDay = getDaySportSummary(selectedDate);
+    const spWeek = getWeekSportSummary();
+    const wGoal = (state.settings && state.settings.sportWeeklyGoal) || 3;
+    const wPct = Math.min(100, Math.round((spWeek.activeDays / wGoal) * 100));
+    tiles.push(`
+      <div class="tile mint" onclick="switchTab('spheres', 'sport')">
+        <div>
+          <div class="tile-head">${SPHERE_ICONS.sport}<span>Спорт</span></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${wPct}%"></div></div>
+        </div>
+        <div>
+          <div class="tile-row"><div class="tile-num">${spDay.kcal > 0 ? ('−' + spDay.kcal) : '0'}</div><div class="tile-pct">ккал</div></div>
+          <div class="tile-of">${spDay.minutes > 0 ? (spDay.minutes + ' мин за день') : 'нет нагрузки'}</div>
+          <div class="tile-foot">неделя: ${spWeek.activeDays}/${wGoal} дн.</div>
+        </div>
+      </div>
+    `);
+  }
+
   grid.innerHTML = tiles.join('');
 }
 
@@ -494,6 +519,14 @@ function renderSpheresHub() {
       const nSum = getDayNutritionSummary(selectedDate);
       const nTgt = calcNutritionTargets();
       valHtml = Math.round(nSum.kcal) + ' <small>/ ' + nTgt.kcal + ' ккал</small>';
+    }
+    else if (mod.id === 'sport' && typeof getDaySportSummary === 'function' && typeof getWeekSportSummary === 'function') {
+      const spDay = getDaySportSummary(selectedDate);
+      const spWeek = getWeekSportSummary();
+      const wGoal = (state.settings && state.settings.sportWeeklyGoal) || 3;
+      valHtml = spDay.kcal > 0
+        ? ('−' + spDay.kcal + ' ккал <small>нед. ' + spWeek.activeDays + '/' + wGoal + '</small>')
+        : (spWeek.activeDays + ' / ' + wGoal + ' <small>дн. за 7 дн.</small>');
     }
     else valHtml = '<span class="soon-pill">Следующее обновление</span>';
 
@@ -554,6 +587,32 @@ function renderAnalysis() {
     insights.push({ title: 'Сон и продуктивность', text: `В дни со сном от ${norm.min} ч вы закрываете ${gAvg}% задач против ${lAvg}% при недосыпе.` });
   } else {
     insights.push({ title: 'Корреляция сна и задач', text: `Записывайте сон и задачи параллельно — здесь появится сравнение продуктивности при норме (${norm.label}) и недосыпе.` });
+  }
+
+  // Аналитика спорта за выбранный период
+  const periodWorkouts = (state.workouts || []).filter(w => days.includes(w.date));
+  if (periodWorkouts.length) {
+    const trainDaysSet = new Set(periodWorkouts.map(w => w.date));
+    const burnedSum = Math.round(periodWorkouts.reduce((a, w) => a + Number(w.kcal || 0), 0));
+    const minSum = Math.round(periodWorkouts.reduce((a, w) => a + Number(w.durationMin || 0), 0));
+
+    let sportExtra = '';
+    const trainScores = [], restScores = [];
+    days.forEach(k => {
+      const sc = calcDayScore(k);
+      if (sc <= 0) return;
+      if (trainDaysSet.has(k)) trainScores.push(sc);
+      else restScores.push(sc);
+    });
+    if (trainScores.length && restScores.length) {
+      const tAvg = Math.round(trainScores.reduce((a, b) => a + b, 0) / trainScores.length);
+      const rAvg = Math.round(restScores.reduce((a, b) => a + b, 0) / restScores.length);
+      sportExtra = ` В дни тренировок ваш индекс дисциплины ${tAvg}% против ${rAvg}% в дни отдыха.`;
+    }
+    insights.push({
+      title: `Спорт за ${analysisPeriod} дн.`,
+      text: `Активных дней: ${trainDaysSet.size}, время: ${minSum} мин, сожжено: ${burnedSum.toLocaleString('ru-RU')} ккал.${sportExtra}`
+    });
   }
 
   const monthKey = todayStr().slice(0, 7);
@@ -645,6 +704,7 @@ function render() {
   try { if (typeof renderSleepSphere === 'function') renderSleepSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderMetricsSphere === 'function') renderMetricsSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderNutritionSphere === 'function') renderNutritionSphere(); } catch (e) { console.error(e); }
+  try { if (typeof renderSportSphere === 'function') renderSportSphere(); } catch (e) { console.error(e); }
   try { renderAnalysis(); } catch (e) { console.error(e); }
   try {
     const dm = document.getElementById('date-tasks-modal');
@@ -661,7 +721,8 @@ DB.load(saved => {
       tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
-      sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: []
+      sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
+      workouts: [], customExercises: [], sportTemplates: []
     }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
@@ -674,4 +735,4 @@ DB.load(saved => {
   if (typeof syncSnow === 'function') syncSnow();
   syncFloatingActionButtons();
   render();
-}); 
+});
