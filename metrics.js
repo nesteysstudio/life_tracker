@@ -97,18 +97,158 @@ function calcBodyComposition() {
   const liquidNormMl = (w && w > 20 && w < 300) ? Math.round((w * 30) / 50) * 50 : 2200;
 
   if (!h || !w || h < 100 || h > 250 || w < 25 || w > 350) {
-    return { bmi: null, label: 'Укажите рост и вес', badgeCls: '', liquidNormMl, weight: w || null, height: h || null };
+    return { bmi: null, label: 'Укажите рост и вес', badgeCls: '', liquidNormMl, weight: w || null, height: h || null, normalWeightMin: null, normalWeightMax: null };
   }
 
   const hm = h / 100;
   const bmi = Number((w / (hm * hm)).toFixed(1));
+  const normalWeightMin = Number((18.5 * hm * hm).toFixed(1));
+  const normalWeightMax = Number((24.9 * hm * hm).toFixed(1));
+
   let label = 'Норма';
   let badgeCls = 'mint';
   if (bmi < 18.5) { label = 'Дефицит массы'; badgeCls = 'blue'; }
   else if (bmi >= 25 && bmi < 30) { label = 'Избыток массы'; badgeCls = 'amber'; }
   else if (bmi >= 30) { label = 'Ожирение'; badgeCls = 'danger'; }
 
-  return { bmi, label, badgeCls, liquidNormMl, weight: w, height: h };
+  return { bmi, label, badgeCls, liquidNormMl, weight: w, height: h, normalWeightMin, normalWeightMax };
+}
+
+/* --- Модалка / шторка со шкалой и пояснением по ИМТ --- */
+function ensureBmiModal() {
+  if (document.getElementById('bmi-info-modal')) return;
+  const modal = document.createElement('div');
+  modal.className = 'modal-bg';
+  modal.id = 'bmi-info-modal';
+  modal.onclick = function (e) { if (e.target === this) closeBmiInfoModal(); };
+  modal.innerHTML = `
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">Индекс массы тела (ИМТ)</div>
+        <button class="del" onclick="closeBmiInfoModal()">×</button>
+      </div>
+      <div id="bmi-info-body"></div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+function closeBmiInfoModal() {
+  const el = document.getElementById('bmi-info-modal');
+  if (el) el.classList.remove('open');
+}
+
+function openBmiInfoModal() {
+  ensureBmiModal();
+  const comp = calcBodyComposition();
+  const hide = !!(state.settings && state.settings.hideNumbers);
+  const body = document.getElementById('bmi-info-body');
+  if (!body) return;
+
+  if (!comp.bmi) {
+    body.innerHTML = `
+      <div class="advice-box">
+        <div class="advice-title">Не хватает роста или веса</div>
+        <div class="advice-text">Укажите рост и вес в разделе «Настройки» или запишите первый замер «Вес», чтобы рассчитать ИМТ и увидеть положение на шкале.</div>
+      </div>
+      <button class="btn-blue" onclick="closeBmiInfoModal(); switchTab('settings')">Открыть настройки</button>
+    `;
+    document.getElementById('bmi-info-modal').classList.add('open');
+    return;
+  }
+
+  // Шкала от 15 до 40:
+  // 15..18.5 -> 0..14% | 18.5..25 -> 14..40% | 25..30 -> 40..60% | 30..40 -> 60..100%
+  const clampedBmi = Math.max(15, Math.min(40, comp.bmi));
+  let posPct = 0;
+  if (clampedBmi < 18.5) {
+    posPct = ((clampedBmi - 15) / (18.5 - 15)) * 14;
+  } else if (clampedBmi < 25) {
+    posPct = 14 + ((clampedBmi - 18.5) / (25 - 18.5)) * 26;
+  } else if (clampedBmi < 30) {
+    posPct = 40 + ((clampedBmi - 25) / (30 - 25)) * 20;
+  } else {
+    posPct = 60 + ((clampedBmi - 30) / (40 - 30)) * 40;
+  }
+
+  let verdictTitle = '';
+  let verdictText = '';
+  if (comp.bmi < 18.5) {
+    const needKg = comp.normalWeightMin ? Math.max(0.1, Number((comp.normalWeightMin - comp.weight).toFixed(1))) : null;
+    verdictTitle = 'Ниже нормы — возможен дефицит массы';
+    verdictText = needKg
+      ? `До нижней границы нормы (${comp.normalWeightMin} кг) не хватает около ${needKg} кг. Проверьте рацион на достаток калорий и белка, а при резком похудении — самочувствие.`
+      : 'Значение ниже 18.5 указывает на пониженную массу тела относительно роста.';
+  } else if (comp.bmi < 25) {
+    verdictTitle = 'В пределах нормы';
+    verdictText = `Ваш вес (${comp.weight} кг) попадает в здоровый диапазон для роста ${comp.height} см (${comp.normalWeightMin}–${comp.normalWeightMax} кг).`;
+  } else if (comp.bmi < 30) {
+    const excessKg = comp.normalWeightMax ? Math.max(0.1, Number((comp.weight - comp.normalWeightMax).toFixed(1))) : null;
+    verdictTitle = 'Превышение нормы — избыток массы тела';
+    verdictText = excessKg
+      ? `Выше верхней границы нормы (${comp.normalWeightMax} кг) примерно на ${excessKg} кг. Небольшой дефицит калорий, больше шагов и силовая активность помогут плавно снизить показатель.`
+      : 'Показатель между 25 и 29.9 говорит об умеренном превышении массы тела относительно роста.';
+  } else {
+    verdictTitle = 'Заметное превышение нормы (ожирение)';
+    verdictText = 'Показатель от 30 и выше повышает нагрузку на суставы и сердечно-сосудистую систему. Лучше выстраивать снижение веса плавно и при необходимости посоветоваться с врачом.';
+  }
+
+  const bmiDisplay = hide ? '•••' : comp.bmi;
+  const wDisplay = hide ? '•••' : comp.weight;
+  const normRangeDisplay = hide ? '•••' : `${comp.normalWeightMin}–${comp.normalWeightMax} кг`;
+
+  body.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
+      <div>
+        <div class="item-sub">Текущий ИМТ (рост ${comp.height} см • вес ${wDisplay} кг)</div>
+        <div style="font-size:28px;font-weight:800;margin-top:2px">${esc(String(bmiDisplay))}</div>
+      </div>
+      <span class="sleep-eval-badge ${comp.badgeCls}">${esc(comp.label)}</span>
+    </div>
+
+    <div class="bmi-scale-wrap">
+      <div class="bmi-scale-bar">
+        <div class="bmi-seg-def" style="width:14%" title="Дефицит (<18.5)"></div>
+        <div class="bmi-seg-norm" style="width:26%" title="Норма (18.5–24.9)"></div>
+        <div class="bmi-seg-over" style="width:20%" title="Избыток (25–29.9)"></div>
+        <div class="bmi-seg-obese" style="width:40%" title="Ожирение (30+)"></div>
+        <div class="bmi-marker" style="left:${posPct.toFixed(1)}%"></div>
+      </div>
+      <div class="bmi-scale-ticks">
+        <span>15</span>
+        <span>18.5</span>
+        <span>25</span>
+        <span>30</span>
+        <span>40</span>
+      </div>
+    </div>
+
+    <div class="fin-kpis" style="margin-bottom:12px">
+      <div class="fk-box">
+        <span>Дефицит</span>
+        <b>&lt; 18.5</b>
+      </div>
+      <div class="fk-box">
+        <span>Норма</span>
+        <b class="inc">18.5–24.9</b>
+      </div>
+      <div class="fk-box">
+        <span>Избыток / 30+</span>
+        <b class="exp">25–29.9 / 30+</b>
+      </div>
+    </div>
+
+    <div class="advice-box">
+      <div class="advice-title">${esc(verdictTitle)}</div>
+      <div class="advice-text">${esc(verdictText)}</div>
+    </div>
+
+    <div class="item-sub" style="line-height:1.45;margin-top:8px">
+      Ориентир нормального веса для вашего роста: <b>${esc(normRangeDisplay)}</b>. ИМТ — быстрый ориентир: при развитой мышечной массе цифра может быть выше нормы без лишнего жира, поэтому полезно отслеживать ещё и обхват талии.
+    </div>
+  `;
+
+  document.getElementById('bmi-info-modal').classList.add('open');
 }
 
 function quickAddMetricAmount(name, addVal) {
@@ -442,12 +582,12 @@ function renderMetricsSphere() {
     const hTxt = comp.height ? (comp.height + ' см') : '—';
     const bmiTxt = comp.bmi ? (hide ? '•••' : comp.bmi) : '—';
     bodyCard.innerHTML = `
-      <div class="home-sec-head" style="margin-bottom:4px">
+      <div class="home-sec-head bmi-clickable" style="margin-bottom:4px;cursor:pointer" onclick="openBmiInfoModal()">
         <div>
-          <div class="item-title" style="font-size:15px">Индекс массы тела (ИМТ)</div>
+          <div class="item-title" style="font-size:15px">Индекс массы тела (ИМТ) <span class="bmi-info-hint">шкала и нормы ›</span></div>
           <div class="item-sub">Рост ${esc(hTxt)} • Вес ${esc(wTxt)} • Норма жидкостей ~${comp.liquidNormMl} мл</div>
         </div>
-        ${comp.bmi ? `<span class="sleep-eval-badge ${comp.badgeCls}">${esc(comp.label)} (${esc(String(bmiTxt))})</span>` : `<button class="link-btn" onclick="switchTab('settings')">Заполнить</button>`}
+        ${comp.bmi ? `<span class="sleep-eval-badge ${comp.badgeCls}">${esc(comp.label)} (${esc(String(bmiTxt))})</span>` : `<button class="link-btn" onclick="event.stopPropagation(); openBmiInfoModal()">Справка</button>`}
       </div>
     `;
   }
