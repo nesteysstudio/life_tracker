@@ -50,6 +50,12 @@ function togglePrivacy() {
 
 function selectDate(key) { selectedDate = key; render(); }
 
+function syncFloatingActionButtons() {
+  if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
+  if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
+  if (typeof updateFloatingAutoBtn === 'function') updateFloatingAutoBtn();
+}
+
 function openSphere(sphereId) {
   activeSphere = sphereId || null;
   const hub = document.getElementById('spheres-hub');
@@ -59,7 +65,7 @@ function openSphere(sphereId) {
 
   if (!activeSphere) {
     renderSpheresHub();
-    if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
+    syncFloatingActionButtons();
     window.scrollTo({ top: 0, behavior: 'instant' });
     return;
   }
@@ -83,7 +89,7 @@ function openSphere(sphereId) {
       `).join('');
     }
   }
-  if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
+  syncFloatingActionButtons();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -100,8 +106,7 @@ function switchTab(tab, sub) {
   if (tab === 'spheres') openSphere(sub || null);
   if (tab === 'settings') fillSettingsForm();
 
-  if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
-  if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
+  syncFloatingActionButtons();
   render();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -213,9 +218,15 @@ function restoreBackup() {
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed.tasks) || !Array.isArray(parsed.finances)) return showToast('Неверный формат копии');
-    state = Object.assign({ tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [], sleep: [], metrics: [] }, parsed);
+    state = Object.assign({
+      tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
+      autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
+      autoLogs: [], autoReminders: [], autoRemindersInit: false,
+      sleep: [], metrics: []
+    }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
+    migrateLegacyAutoLogs();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsed.settings.enabledModules) || {});
     applyTheme(state.settings.theme);
@@ -227,8 +238,11 @@ function restoreBackup() {
 }
 
 function clearAllData() {
-  if (!confirm('Удалить все задачи, привычки, расходы, долги, сон и замеры?')) return;
-  state.tasks = []; state.habits = []; state.finances = []; state.finGoals = []; state.finRecurring = []; state.finDebts = []; state.sleep = []; state.metrics = [];
+  if (!confirm('Удалить все задачи, привычки, расходы, долги, данные авто, сон и замеры?')) return;
+  state.tasks = []; state.habits = []; state.finances = []; state.finGoals = [];
+  state.finRecurring = []; state.finDebts = []; state.autoLogs = [];
+  state.autoReminders = []; state.autoRemindersInit = false;
+  state.sleep = []; state.metrics = [];
   saveAndRender();
   showToast('Все записи очищены');
 }
@@ -356,8 +370,9 @@ function renderHomeTiles() {
   }
 
   if (isModuleEnabled('auto')) {
-    const mCar = mExp.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
+    const mCar = (state.autoLogs || []).filter(l => (l.date || '').startsWith(monthKey)).reduce((a, l) => a + Number(l.amount || 0), 0);
     const carShare = mSpent > 0 ? Math.round((mCar / mSpent) * 100) : 0;
+    const aStats = typeof computeAutoStats === 'function' ? computeAutoStats() : { avgConsumption: null };
     tiles.push(`
       <div class="tile purple" onclick="switchTab('spheres', 'auto')">
         <div>
@@ -367,7 +382,7 @@ function renderHomeTiles() {
         <div>
           <div class="tile-row"><div class="tile-num">${fmtMoney(mCar)}</div><div class="tile-pct">${carShare}%</div></div>
           <div class="tile-of">за этот месяц</div>
-          <div class="tile-foot">доля от трат месяца</div>
+          <div class="tile-foot">${aStats.avgConsumption ? ('расход ' + aStats.avgConsumption + ' л/100') : ('пробег ' + Number((state.autoProfile && state.autoProfile.odometer) || 0).toLocaleString('ru-RU') + ' км')}</div>
         </div>
       </div>
     `);
@@ -404,7 +419,7 @@ function renderSpheresHub() {
   const mInc = state.finances.filter(f => f.type === 'income' && (f.date || '').startsWith(monthKey));
   const mSpent = mExp.reduce((a, f) => a + f.amount, 0);
   const mEarned = mInc.reduce((a, f) => a + f.amount, 0);
-  const mCar = mExp.filter(f => f.isCar).reduce((a, f) => a + f.amount, 0);
+  const mCar = (state.autoLogs || []).filter(l => (l.date || '').startsWith(monthKey)).reduce((a, l) => a + Number(l.amount || 0), 0);
   const lastSleep = state.sleep[0];
   const lastMet = state.metrics[0];
 
@@ -491,6 +506,16 @@ function renderAnalysis() {
     insights.push({ title: 'Норма сбережений месяца', text: saveRate >= 0 ? `Вы сохраняете ${saveRate}% от доходов месяца (${fmtMoney(incSum - expSum)}).` : `Расходы превысили доходы месяца на ${fmtMoney(expSum - incSum)}.` });
   }
 
+  if (typeof computeAutoStats === 'function') {
+    const aStats = computeAutoStats();
+    if (aStats.avgConsumption !== null || aStats.costPerKm !== null) {
+      const aParts = [];
+      if (aStats.avgConsumption !== null) aParts.push('средний расход ' + aStats.avgConsumption + ' л/100 км');
+      if (aStats.costPerKm !== null) aParts.push('стоимость 1 км — ' + fmtMoney(aStats.costPerKm));
+      insights.push({ title: 'Показатели автомобиля', text: 'По вашим записям: ' + aParts.join(', ') + '.' });
+    }
+  }
+
   const activeDebts = (state.finDebts || []).filter(d => !d.closed);
   if (activeDebts.length) {
     const lent = activeDebts.filter(d => d.direction !== 'borrowed').reduce((a, d) => a + Math.max(0, d.amount - (d.returnedAmount || 0)), 0);
@@ -570,14 +595,19 @@ document.getElementById('dev-username').textContent = '@' + DEV_USERNAME;
 
 DB.load(saved => {
   if (saved) {
-    state = Object.assign({ tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [], sleep: [], metrics: [] }, saved);
+    state = Object.assign({
+      tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
+      autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
+      autoLogs: [], autoReminders: [], autoRemindersInit: false,
+      sleep: [], metrics: []
+    }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
+    migrateLegacyAutoLogs();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, saved.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (saved.settings && saved.settings.enabledModules) || {});
   }
   applyTheme(state.settings.theme);
-  if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
-  if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
+  syncFloatingActionButtons();
   render();
-}); 
+});
