@@ -387,7 +387,8 @@ function updateFloatingNutritionBtn() {
 /* --- Расчёт нормы КБЖУ по Миффлину-Сан Жеору --- */
 function calcNutritionTargets() {
   const s = state.settings || {};
-  const w = parseFloat(s.weight) || 70;
+  const lastWeightEntry = (state.metrics || []).find(m => String(m.name || '').toLowerCase() === 'вес');
+  const w = (lastWeightEntry ? parseFloat(lastWeightEntry.value) : parseFloat(s.weight)) || 70;
   const h = parseFloat(s.height) || 175;
   const age = parseInt(s.age, 10) || 25;
   const isFemale = s.gender === 'female';
@@ -1141,6 +1142,8 @@ function openNutritionGoalModal() {
   document.getElementById('ng-goal-type').value = s.nutritionGoalType || 'maintain';
   document.getElementById('ng-activity').value = String(s.nutritionActivity || 1.375);
   document.getElementById('ng-custom-kcal').value = s.nutritionCustomKcal || '';
+  const incBurned = document.getElementById('ng-include-burned');
+  if (incBurned) incBurned.checked = !!s.nutritionIncludeBurned;
   document.getElementById('nutrition-goal-modal').classList.add('open');
 }
 
@@ -1149,6 +1152,8 @@ function saveNutritionGoal() {
   state.settings.nutritionActivity = parseFloat(document.getElementById('ng-activity').value) || 1.375;
   const custom = parseInt(document.getElementById('ng-custom-kcal').value, 10);
   state.settings.nutritionCustomKcal = (custom >= 800 && custom <= 8000) ? custom : '';
+  const incBurned = document.getElementById('ng-include-burned');
+  if (incBurned) state.settings.nutritionIncludeBurned = !!incBurned.checked;
   document.getElementById('nutrition-goal-modal').classList.remove('open');
   haptic('success');
   saveAndRender();
@@ -1162,8 +1167,12 @@ function renderNutritionSphere() {
   }
   const targets = calcNutritionTargets();
   const sum = getDayNutritionSummary(selectedDate);
-  const left = targets.kcal - Math.round(sum.kcal);
-  const kcalPct = targets.kcal > 0 ? Math.min(100, Math.round((sum.kcal / targets.kcal) * 100)) : 0;
+  const sportDay = typeof getDaySportSummary === 'function' ? getDaySportSummary(selectedDate) : { kcal: 0, minutes: 0, count: 0 };
+  const includeBurned = !!(state.settings && state.settings.nutritionIncludeBurned);
+
+  const effectiveGoal = targets.kcal + (includeBurned ? sportDay.kcal : 0);
+  const left = effectiveGoal - Math.round(sum.kcal);
+  const kcalPct = effectiveGoal > 0 ? Math.min(100, Math.round((sum.kcal / effectiveGoal) * 100)) : 0;
   const over = left < 0;
 
   const pPct = targets.p > 0 ? Math.min(100, Math.round((sum.p / targets.p) * 100)) : 0;
@@ -1172,6 +1181,13 @@ function renderNutritionSphere() {
 
   const goalNames = { lose: 'Похудение', maintain: 'Поддержание', gain: 'Набор массы' };
 
+  const sportBanner = sportDay.kcal > 0
+    ? `<div class="nut-sport-bar" onclick="openSphere('sport')">
+        <span>🔥 Тренировки: <b>−${sportDay.kcal} ккал</b> (${sportDay.minutes} мин)</span>
+        <span style="color:var(--mint)">${includeBurned ? 'учтено в норме ›' : ('чистыми: ' + (Math.round(sum.kcal) - sportDay.kcal) + ' ›')}</span>
+       </div>`
+    : '';
+
   const heroEl = document.getElementById('nut-hero-card');
   if (heroEl) {
     heroEl.innerHTML = `
@@ -1179,7 +1195,7 @@ function renderNutritionSphere() {
         <div>
           <div class="item-sub">${esc(prettyDate(selectedDate))} • ${targets.isCustom ? 'Своя цель' : esc(goalNames[targets.goalType] || 'Поддержание')}</div>
           <div class="fin-flow-val ${over ? 'neg' : ''}" style="color:${over ? 'var(--danger)' : 'var(--amber)'}">
-            ${Math.round(sum.kcal)} <span style="font-size:15px;font-weight:600;color:var(--muted)">/ ${targets.kcal} ккал</span>
+            ${Math.round(sum.kcal)} <span style="font-size:15px;font-weight:600;color:var(--muted)">/ ${effectiveGoal} ккал</span>
           </div>
           <div class="item-sub" style="margin-top:2px">
             ${over ? `Перебор на ${Math.abs(left)} ккал` : `Осталось ${left} ккал`}
@@ -1188,9 +1204,11 @@ function renderNutritionSphere() {
         <button class="qdate-btn" onclick="openNutritionGoalModal()">Цель ⚙️</button>
       </div>
 
-      <div class="bar-track" style="margin-bottom:14px">
+      <div class="bar-track" style="margin-bottom:${sportDay.kcal > 0 ? '10px' : '14px'}">
         <div class="bar-fill" style="width:${kcalPct}%;background:${over ? 'var(--danger)' : 'var(--amber)'}"></div>
       </div>
+
+      ${sportBanner}
 
       <div class="nut-macros-grid">
         <div class="nut-macro-box">
