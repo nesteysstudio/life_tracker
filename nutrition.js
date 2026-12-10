@@ -4,9 +4,10 @@ window.registerFoods = function (items) {
   for (let i = 0; i < items.length; i++) {
     window.FOOD_DB.push(items[i]);
   }
+  foodSearchIndexCache = null;
 };
 
-const FOOD_DB_VERSION = '1';
+const FOOD_DB_VERSION = '2';
 const FOOD_FILES = [
   'drinks',
   'dishes',
@@ -23,10 +24,14 @@ const FOOD_FILES = [
 let foodDbLoaded = false;
 let foodDbLoading = false;
 let foodDbCallbacks = [];
+let foodSearchIndexCache = null;
+let foodSearchIndexSig = '';
 
-let nutModalTab = 'search'; // 'search' | 'manual'
+let nutModalTab = 'search'; // 'search' | 'top' | 'recent' | 'manual'
 let nutSelectedMeal = 'breakfast';
 let nutSearchResults = [];
+let nutTopList = [];
+let nutRecentList = [];
 let nutSelectedFood = null;
 let nutOnlineLoading = false;
 let nutManualMode = 'portion'; // 'portion' | 'per100'
@@ -40,14 +45,267 @@ const NUT_MEALS = [
   { id: 'snack',     title: 'Перекус', icon: '⚡' }
 ];
 
+// Словарь русских названий брендов -> латиница / синонимы
+const BRAND_ALIASES = {
+  'сникерс': 'snickers',
+  'марс': 'mars',
+  'твикс': 'twix',
+  'баунти': 'bounty',
+  'милки': 'milky',
+  'натс': 'nuts',
+  'пикник': 'picnic',
+  'киткат': 'kitkat',
+  'гудмикс': 'goodmix',
+  'несквик': 'nesquik',
+  'лион': 'lion',
+  'киндер': 'kinder',
+  'буэно': 'bueno',
+  'рафаэлло': 'raffaello',
+  'рафаэло': 'raffaello',
+  'ферреро': 'ferrero',
+  'фереро': 'ferrero',
+  'тофифи': 'toffifee',
+  'тоффифи': 'toffifee',
+  'ммдемс': 'm&m',
+  'эмэмдемс': 'm&m',
+  'скитлс': 'skittles',
+  'скиттлс': 'skittles',
+  'ментос': 'mentos',
+  'тиктак': 'tic tac',
+  'чупа': 'chupa',
+  'чупс': 'chups',
+  'холс': 'halls',
+  'холлс': 'halls',
+  'орео': 'oreo',
+  'альпен': 'alpen',
+  'голд': 'gold',
+  'милка': 'milka',
+  'риттер': 'ritter',
+  'ритер': 'ritter',
+  'спорт': 'sport',
+  'линдт': 'lindt',
+  'линд': 'lindt',
+  'дав': 'dove',
+  'нутелла': 'nutella',
+  'нутела': 'nutella',
+  'чокопай': 'choco pie',
+  'лейс': 'lay',
+  'лэйс': 'lay',
+  'принглс': 'pringles',
+  'читос': 'cheetos',
+  'доритос': 'doritos',
+  'тук': 'tuc',
+  'вольт': 'volt',
+  'волт': 'volt',
+  'лит': 'lit',
+  'адреналин': 'adrenaline',
+  'раш': 'rush',
+  'берн': 'burn',
+  'ред': 'red',
+  'редбул': 'red bull',
+  'редбулл': 'red bull',
+  'булл': 'bull',
+  'бул': 'bull',
+  'флеш': 'flash',
+  'флэш': 'flash',
+  'торнадо': 'tornado',
+  'горилла': 'gorilla',
+  'горила': 'gorilla',
+  'монстр': 'monster',
+  'монстер': 'monster',
+  'драйв': 'drive',
+  'еон': 'e-on',
+  'ион': 'e-on',
+  'имба': 'imba',
+  'нескафе': 'nescafe',
+  'монарх': 'monarch',
+  'якобс': 'jacobs',
+  'бушидо': 'bushido',
+  'карт': 'carte',
+  'нуар': 'noire',
+  'чибо': 'tchibo',
+  'жардин': 'jardin',
+  'эгоист': 'egoiste',
+  'амбассадор': 'ambassador',
+  'амбасадор': 'ambassador',
+  'маккофе': 'maccoffee',
+  'маккофи': 'maccoffee',
+  'паулиг': 'paulig',
+  'поулиг': 'paulig',
+  'лавацца': 'lavazza',
+  'лаваца': 'lavazza',
+  'давидофф': 'davidoff',
+  'давидоф': 'davidoff',
+  'лор': 'l or',
+  'липтон': 'lipton',
+  'фьюз': 'fuse',
+  'нести': 'neste',
+  'кола': 'cola',
+  'кока': 'coca',
+  'пепси': 'pepsi',
+  'спрайт': 'sprite',
+  'фанта': 'fanta',
+  'севенап': '7up',
+  'миринда': 'mirinda',
+  'пеппер': 'pepper',
+  'пепер': 'pepper',
+  'эвервесс': 'evervess',
+  'эвервес': 'evervess',
+  'швепс': 'schweppes',
+  'швеппс': 'schweppes',
+  'рич': 'rich',
+  'фреш': 'fresh',
+  'фрэш': 'fresh',
+  'бомбар': 'bombbar',
+  'бомббар': 'bombbar',
+  'чикалаб': 'chikalab',
+  'снак': 'snaq',
+  'снэк': 'snaq',
+  'протеинрекс': 'proteinrex',
+  'фитнесшок': 'fitnesshock',
+  'бутибар': 'bootybar',
+  'эпика': 'epica',
+  'теос': 'teos',
+  'данон': 'danone',
+  'эрманн': 'ehrmann',
+  'эрман': 'ehrmann',
+  'альметте': 'almette',
+  'альмете': 'almette',
+  'хохланд': 'hochland',
+  'виола': 'viola',
+  'виолетте': 'violette',
+  'президент': 'president',
+  'филадельфия': 'philadelphia',
+  'барила': 'barilla',
+  'барилла': 'barilla',
+  'хайнц': 'heinz',
+  'хейнц': 'heinz',
+  'астория': 'astoria',
+  'тамаки': 'tamaki',
+  'сенсой': 'sen soy',
+  'кфс': 'kfc',
+  'кфси': 'kfc',
+  'ростикс': 'rostic',
+  'сабвей': 'subway',
+  'сабвэй': 'subway',
+  'бульдак': 'buldak',
+  'булдак': 'buldak',
+  'бигбон': 'big bon',
+  'бибиго': 'bibigo',
+  'корнер': 'korner',
+  'немолоко': 'nemoloko',
+  'экспонента': 'exponenta',
+  'зеро': 'zero',
+  'энерджи': 'energy',
+  'оригинал': 'original',
+  'ориджинал': 'original',
+  'классик': 'classic',
+  'барбекю': 'bbq',
+  'чикен': 'chicken',
+  'биг': 'big',
+  'чиз': 'cheese',
+  'харибо': 'haribo',
+  'мерси': 'merci',
+  'максибон': 'maxibon',
+  'корнетто': 'cornetto',
+  'мовенпик': 'movenpick'
+};
+
+const RU_TO_EN_MAP = {
+  'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ж': 'zh',
+  'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n',
+  'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f',
+  'х': 'h', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch', 'ъ': '',
+  'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu', 'я': 'ya'
+};
+
+const RU_IRREGULAR_STEMS = [
+  [/^яич/, 'яйц'],
+  [/^яиц/, 'яйц'],
+  [/^картошк/, 'картоф'],
+  [/^картофел/, 'картоф'],
+  [/^огуреч/, 'огур'],
+  [/^огурц/, 'огур'],
+  [/^огур/, 'огур'],
+  [/^яблоч/, 'яблок'],
+  [/^курочк/, 'кур'],
+  [/^куриц/, 'кур'],
+  [/^курин/, 'кур'],
+  [/^говяж/, 'говяд'],
+  [/^говядин/, 'говяд'],
+  [/^творож/, 'творог'],
+  [/^сосисоч/, 'сосис'],
+  [/^сосиск/, 'сосис'],
+  [/^котлетк/, 'котлет']
+];
+
+const RU_ENDINGS_RE = /(иями|ями|ами|ого|его|ому|ему|ыми|ими|иях|иям|ах|ях|ов|ев|ей|ой|ий|ый|ая|яя|ое|ее|ие|ые|ую|юю|ом|ем|им|ым|ию|ью|ия|ья|ии|ам|ям|а|я|у|ю|ы|и|е|о|ь)$/;
+
 function normFoodText(s) {
   return String(s || '')
     .toLowerCase()
     .replace(/ё/g, 'е')
+    .replace(/['’`]/g, '')
     .replace(/,/g, '.')
-    .replace(/[«»"'()]/g, ' ')
+    .replace(/[«»"():;!?/\\—–-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function translitRuToEn(word) {
+  let out = '';
+  for (let i = 0; i < word.length; i++) {
+    const ch = word[i];
+    out += (RU_TO_EN_MAP[ch] !== undefined) ? RU_TO_EN_MAP[ch] : ch;
+  }
+  return out;
+}
+
+function stemRuWord(w) {
+  if (!w || w.length < 4 || !/[а-я]/.test(w)) return w;
+  let res = w;
+  for (let i = 0; i < RU_IRREGULAR_STEMS.length; i++) {
+    if (RU_IRREGULAR_STEMS[i][0].test(res)) {
+      return RU_IRREGULAR_STEMS[i][1];
+    }
+  }
+  const stripped = res.replace(RU_ENDINGS_RE, '');
+  if (stripped.length >= 3) res = stripped;
+  return res;
+}
+
+function buildFoodSearchBlob(name) {
+  const raw = normFoodText(name);
+  const words = raw.split(' ').filter(Boolean);
+  const extras = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const st = stemRuWord(w);
+    if (st !== w) extras.push(st);
+  }
+  return {
+    raw,
+    words,
+    blob: extras.length ? (raw + ' ' + extras.join(' ')) : raw
+  };
+}
+
+function getQueryVariants(qw) {
+  const out = [];
+  const add = v => { if (v && !out.includes(v)) out.push(v); };
+
+  add(qw);
+  if (BRAND_ALIASES[qw]) add(BRAND_ALIASES[qw]);
+
+  const st = stemRuWord(qw);
+  add(st);
+  if (BRAND_ALIASES[st]) add(BRAND_ALIASES[st]);
+
+  if (/[а-я]/.test(qw) && qw.length >= 3) {
+    add(translitRuToEn(qw));
+    if (st.length >= 3) add(translitRuToEn(st));
+  }
+  return out;
 }
 
 function flushFoodDbCallbacks() {
@@ -99,10 +357,13 @@ function ensureFoodDbLoaded(cb) {
     s.async = true;
     const onDone = () => {
       pending--;
+      foodSearchIndexCache = null;
       updateFoodDbStatus();
       const modal = document.getElementById('nutrition-modal');
-      if (modal && modal.classList.contains('open') && nutModalTab === 'search' && !nutSelectedFood) {
-        runFoodSearch(true);
+      if (modal && modal.classList.contains('open') && !nutSelectedFood) {
+        if (nutModalTab === 'search') runFoodSearch(true);
+        else if (nutModalTab === 'top') renderTopFoodsTab();
+        else if (nutModalTab === 'recent') renderRecentFoodsTab();
       }
       if (pending <= 0) {
         foodDbLoading = false;
@@ -167,34 +428,58 @@ function getDayNutritionSummary(dateKey) {
   }, { kcal: 0, p: 0, f: 0, c: 0, count: 0 });
 }
 
-/* --- Локальный и глобальный поиск продуктов --- */
+/* --- Каталог и кэшированный индекс для быстрого поиска --- */
 function getLocalFoodCatalog() {
-  const custom = (state.customFoods || []).map(cf => ({
-    name: cf.name,
-    kcal: Number(cf.kcal || 0),
-    p: Number(cf.p || 0),
-    f: Number(cf.f || 0),
-    c: Number(cf.c || 0),
-    defPortion: Number(cf.defPortion || 100),
-    unit: cf.unit || 'г',
-    portionLabel: cf.portionLabel || 'порция',
-    isLiquid: !!cf.isLiquid,
-    source: 'mine'
-  }));
+  const customLen = Array.isArray(state.customFoods) ? state.customFoods.length : 0;
+  const dbLen = Array.isArray(window.FOOD_DB) ? window.FOOD_DB.length : 0;
+  const sig = customLen + ':' + dbLen;
+
+  if (foodSearchIndexCache && foodSearchIndexSig === sig) {
+    return foodSearchIndexCache;
+  }
+
+  const custom = (state.customFoods || []).map(cf => {
+    const idx = buildFoodSearchBlob(cf.name);
+    return {
+      name: cf.name,
+      kcal: Number(cf.kcal || 0),
+      p: Number(cf.p || 0),
+      f: Number(cf.f || 0),
+      c: Number(cf.c || 0),
+      defPortion: Number(cf.defPortion || 100),
+      unit: cf.unit || 'г',
+      portionLabel: cf.portionLabel || 'порция',
+      isLiquid: !!cf.isLiquid,
+      source: 'mine',
+      _raw: idx.raw,
+      _words: idx.words,
+      _blob: idx.blob
+    };
+  });
+
   const rawDb = Array.isArray(window.FOOD_DB) ? window.FOOD_DB : [];
-  const builtin = rawDb.map(row => ({
-    name: row[0],
-    kcal: row[1],
-    p: row[2],
-    f: row[3],
-    c: row[4],
-    defPortion: row[5],
-    unit: row[6],
-    portionLabel: row[7],
-    isLiquid: !!row[8],
-    source: 'base'
-  }));
-  return custom.concat(builtin);
+  const builtin = rawDb.map(row => {
+    const idx = buildFoodSearchBlob(row[0]);
+    return {
+      name: row[0],
+      kcal: row[1],
+      p: row[2],
+      f: row[3],
+      c: row[4],
+      defPortion: row[5],
+      unit: row[6],
+      portionLabel: row[7],
+      isLiquid: !!row[8],
+      source: 'base',
+      _raw: idx.raw,
+      _words: idx.words,
+      _blob: idx.blob
+    };
+  });
+
+  foodSearchIndexCache = custom.concat(builtin);
+  foodSearchIndexSig = sig;
+  return foodSearchIndexCache;
 }
 
 function runFoodSearch(skipAutoOnline) {
@@ -212,22 +497,54 @@ function runFoodSearch(skipAutoOnline) {
     nutSearchResults = all.slice(0, 20);
   } else {
     const words = q.split(/\s+/).filter(Boolean);
+    const wordVariantGroups = words.map(w => ({
+      orig: w,
+      isShort: w.length === 1,
+      variants: getQueryVariants(w)
+    }));
+
     const exactStarts = [];
     const others = [];
+
     for (let i = 0; i < all.length; i++) {
       const item = all[i];
-      const hay = normFoodText(item.name);
-      if (words.every(w => hay.includes(w))) {
-        if (hay.startsWith(words[0])) exactStarts.push(item);
+      let matchedAll = true;
+      let startsFirst = false;
+
+      for (let g = 0; g < wordVariantGroups.length; g++) {
+        const grp = wordVariantGroups[g];
+        let matchedGroup = false;
+
+        if (grp.isShort) {
+          if (item._words.includes(grp.orig)) matchedGroup = true;
+        } else {
+          for (let v = 0; v < grp.variants.length; v++) {
+            const cand = grp.variants[v];
+            if (item._blob.includes(cand)) {
+              matchedGroup = true;
+              if (g === 0 && item._raw.startsWith(cand)) startsFirst = true;
+              break;
+            }
+          }
+        }
+
+        if (!matchedGroup) {
+          matchedAll = false;
+          break;
+        }
+      }
+
+      if (matchedAll) {
+        if (startsFirst) exactStarts.push(item);
         else others.push(item);
       }
     }
+
     nutSearchResults = exactStarts.concat(others).slice(0, 30);
   }
 
   renderFoodSearchResults(rawQ);
 
-  // Если база загружена, но локально вообще 0 совпадений — тихо подгружаем из РФ-базы Open Food Facts
   if (!skipAutoOnline && foodDbLoaded && nutSearchResults.length === 0 && rawQ.length >= 3 && rawQ !== nutLastOnlineQuery) {
     nutAutoOnlineTimer = setTimeout(() => {
       searchGlobalFoodDB(true);
@@ -254,7 +571,6 @@ async function searchGlobalFoodDB(isAuto) {
     const resp = await fetch(url);
     const data = await resp.json();
 
-    // Проверяем, не поменял ли пользователь текст, пока шёл запрос
     const curVal = String(inp ? inp.value : '').trim();
     if (curVal !== q) {
       nutOnlineLoading = false;
@@ -321,7 +637,7 @@ function renderFoodSearchResults(queryStr) {
       : (item.source === 'online' ? '<span class="food-src-pill online">интернет</span>' : '');
     const portionKcal = Math.round((item.kcal * item.defPortion) / 100);
     return `
-      <div class="food-res-row" onclick="selectFoodFromSearch(${idx})">
+      <div class="food-res-row" onclick="selectFoodFromList('search', ${idx})">
         <div class="item-main">
           <div class="item-title" style="font-size:14px">${esc(item.name)} ${tag}</div>
           <div class="item-sub">${item.kcal} ккал / 100 ${esc(item.unit)} • Б ${item.p} • Ж ${item.f} • У ${item.c}</div>
@@ -343,12 +659,203 @@ function renderFoodSearchResults(queryStr) {
   box.innerHTML = listHtml + onlineBtn;
 }
 
-function selectFoodFromSearch(idx) {
-  const item = nutSearchResults[idx];
+/* --- Топ-10 любимых и Недавние --- */
+function historyEntryToFoodItem(entry, catalogMap) {
+  const key = normFoodText(entry.name);
+  const found = catalogMap.get(key);
+  const amt = Number(entry.amount) || 100;
+  const unit = entry.unit || (found ? found.unit : 'г');
+  if (found) {
+    return {
+      name: found.name,
+      kcal: found.kcal,
+      p: found.p,
+      f: found.f,
+      c: found.c,
+      defPortion: amt,
+      unit,
+      portionLabel: `${amt} ${unit}`,
+      isLiquid: found.isLiquid || unit === 'мл',
+      source: found.source,
+      lastDate: entry.date,
+      lastKcal: Math.round(entry.kcal || 0)
+    };
+  }
+  const factor = amt > 0 ? (100 / amt) : 1;
+  return {
+    name: entry.name,
+    kcal: Math.round(Number(entry.kcal || 0) * factor),
+    p: Number((Number(entry.p || 0) * factor).toFixed(1)),
+    f: Number((Number(entry.f || 0) * factor).toFixed(1)),
+    c: Number((Number(entry.c || 0) * factor).toFixed(1)),
+    defPortion: amt,
+    unit,
+    portionLabel: `${amt} ${unit}`,
+    isLiquid: unit === 'мл',
+    source: 'mine',
+    lastDate: entry.date,
+    lastKcal: Math.round(entry.kcal || 0)
+  };
+}
+
+function buildCatalogLookupMap() {
+  const map = new Map();
+  const all = getLocalFoodCatalog();
+  for (let i = 0; i < all.length; i++) {
+    const k = normFoodText(all[i].name);
+    if (!map.has(k)) map.set(k, all[i]);
+  }
+  return map;
+}
+
+function renderTopFoodsTab() {
+  const box = document.getElementById('nm-top-list');
+  if (!box) return;
+  const hist = Array.isArray(state.nutrition) ? state.nutrition : [];
+  const catMap = buildCatalogLookupMap();
+  const stats = new Map();
+
+  hist.forEach((entry, idx) => {
+    const key = normFoodText(entry.name);
+    if (!key) return;
+    if (!stats.has(key)) {
+      stats.set(key, {
+        count: 1,
+        firstIdx: idx,
+        item: historyEntryToFoodItem(entry, catMap)
+      });
+    } else {
+      stats.get(key).count += 1;
+    }
+  });
+
+  const sorted = Array.from(stats.values())
+    .sort((a, b) => (b.count - a.count) || (a.firstIdx - b.firstIdx))
+    .slice(0, 10);
+
+  nutTopList = sorted.map(s => Object.assign({}, s.item, { uses: s.count }));
+
+  if (!nutTopList.length) {
+    box.innerHTML = `<div class="empty">Пока пусто. Как только добавите еду через поиск или вручную, здесь появится ваш личный Топ-10 любимых продуктов.</div>`;
+    return;
+  }
+
+  box.innerHTML = nutTopList.map((item, idx) => {
+    const portionKcal = Math.round((item.kcal * item.defPortion) / 100);
+    return `
+      <div class="food-res-row" onclick="selectFoodFromList('top', ${idx})">
+        <div class="item-main">
+          <div class="item-title" style="font-size:14px">
+            <span style="color:var(--amber);font-weight:800;margin-right:4px">${idx + 1}.</span>${esc(item.name)}
+            <span class="food-src-pill mine">${item.uses}×</span>
+          </div>
+          <div class="item-sub">${esc(item.portionLabel)} • <b>${portionKcal} ккал</b> • Б ${Number((item.p * item.defPortion / 100).toFixed(1))} / Ж ${Number((item.f * item.defPortion / 100).toFixed(1))} / У ${Number((item.c * item.defPortion / 100).toFixed(1))}</div>
+        </div>
+        <button type="button" class="mx-add" style="flex-shrink:0;background:var(--blue-glow);color:var(--blue);border-color:transparent" onclick="event.stopPropagation(); quickAddFromList('top', ${idx})" title="Добавить сразу">+</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderRecentFoodsTab() {
+  const box = document.getElementById('nm-recent-list');
+  if (!box) return;
+  const hist = Array.isArray(state.nutrition) ? state.nutrition : [];
+  const catMap = buildCatalogLookupMap();
+  const seen = new Set();
+  const list = [];
+
+  for (let i = 0; i < hist.length; i++) {
+    const entry = hist[i];
+    const key = normFoodText(entry.name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    list.push(historyEntryToFoodItem(entry, catMap));
+    if (list.length >= 25) break;
+  }
+
+  nutRecentList = list;
+
+  if (!nutRecentList.length) {
+    box.innerHTML = `<div class="empty">Вы ещё не добавляли еду. Недавние блюда и напитки появятся здесь для быстрого повтора.</div>`;
+    return;
+  }
+
+  const today = todayStr();
+  box.innerHTML = nutRecentList.map((item, idx) => {
+    const portionKcal = Math.round((item.kcal * item.defPortion) / 100);
+    const dateLbl = item.lastDate === today ? 'сегодня' : prettyDate(item.lastDate);
+    return `
+      <div class="food-res-row" onclick="selectFoodFromList('recent', ${idx})">
+        <div class="item-main">
+          <div class="item-title" style="font-size:14px">${esc(item.name)}</div>
+          <div class="item-sub">${esc(item.portionLabel)} • <b>${portionKcal} ккал</b> • ${esc(dateLbl)}</div>
+        </div>
+        <button type="button" class="mx-add" style="flex-shrink:0;background:var(--blue-glow);color:var(--blue);border-color:transparent" onclick="event.stopPropagation(); quickAddFromList('recent', ${idx})" title="Добавить сразу">+</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function getFoodItemFromList(listType, idx) {
+  if (listType === 'top') return nutTopList[idx] || null;
+  if (listType === 'recent') return nutRecentList[idx] || null;
+  return nutSearchResults[idx] || null;
+}
+
+function quickAddFromList(listType, idx) {
+  const item = getFoodItemFromList(listType, idx);
+  if (!item) return;
+  const amt = item.defPortion || 100;
+  const date = document.getElementById('nm-date').value || selectedDate || todayStr();
+  const mult = amt / 100;
+  const kcal = Math.round(item.kcal * mult);
+  const p = Number((item.p * mult).toFixed(1));
+  const f = Number((item.f * mult).toFixed(1));
+  const c = Number((item.c * mult).toFixed(1));
+
+  if (!Array.isArray(state.nutrition)) state.nutrition = [];
+  state.nutrition.unshift({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    date,
+    meal: nutSelectedMeal,
+    name: item.name,
+    amount: amt,
+    unit: item.unit,
+    kcal, p, f, c
+  });
+
+  if (item.isLiquid) {
+    if (!Array.isArray(state.metrics)) state.metrics = [];
+    state.metrics.unshift({
+      id: Date.now() + Math.floor(Math.random() * 1000) + 7,
+      date,
+      name: 'Жидкости',
+      value: Math.round(amt),
+      rawValue: Math.round(amt),
+      drinkType: item.name,
+      unit: 'мл',
+      mode: 'daily_sum',
+      note: item.name,
+      source: 'nutrition'
+    });
+  }
+
+  closeNutritionModal();
+  haptic('success');
+  saveAndRender();
+  showToast(`+${item.name} (${kcal} ккал)`);
+}
+
+function selectFoodFromList(listType, idx) {
+  const item = getFoodItemFromList(listType, idx);
   if (!item) return;
   nutSelectedFood = item;
 
-  document.getElementById('nm-search-stage').style.display = 'none';
+  document.getElementById('nm-tab-search').style.display = 'none';
+  document.getElementById('nm-tab-top').style.display = 'none';
+  document.getElementById('nm-tab-recent').style.display = 'none';
+  document.getElementById('nm-tab-manual').style.display = 'none';
   document.getElementById('nm-portion-stage').style.display = 'block';
 
   document.getElementById('nmp-name').textContent = item.name;
@@ -394,7 +901,7 @@ function setNmpAmount(val) {
 function backToFoodSearch() {
   nutSelectedFood = null;
   document.getElementById('nm-portion-stage').style.display = 'none';
-  document.getElementById('nm-search-stage').style.display = 'block';
+  setNutModalTab(nutModalTab);
 }
 
 function updateNmpPreview() {
@@ -456,6 +963,7 @@ function confirmAddSelectedFood() {
         portionLabel: `${amt} ${nutSelectedFood.unit}`,
         isLiquid: nutSelectedFood.isLiquid
       });
+      foodSearchIndexCache = null;
     }
   }
 
@@ -482,13 +990,28 @@ function confirmAddSelectedFood() {
   showToast(`Добавлено: ${nutSelectedFood.name} (+${kcal} ккал)`);
 }
 
-/* --- Ручной ввод КБЖУ --- */
+/* --- Переключение вкладок шторки и ручной ввод --- */
 function setNutModalTab(tab) {
   nutModalTab = tab;
-  document.getElementById('nmt-search').classList.toggle('active', tab === 'search');
-  document.getElementById('nmt-manual').classList.toggle('active', tab === 'manual');
-  document.getElementById('nm-tab-search').style.display = tab === 'search' ? 'block' : 'none';
-  document.getElementById('nm-tab-manual').style.display = tab === 'manual' ? 'block' : 'none';
+  nutSelectedFood = null;
+  const tabs = ['search', 'top', 'recent', 'manual'];
+  tabs.forEach(t => {
+    const btn = document.getElementById('nmt-' + t);
+    const panel = document.getElementById('nm-tab-' + t);
+    if (btn) btn.classList.toggle('active', t === tab);
+    if (panel) panel.style.display = (t === tab) ? 'block' : 'none';
+  });
+  const portionStage = document.getElementById('nm-portion-stage');
+  if (portionStage) portionStage.style.display = 'none';
+
+  if (tab === 'search') {
+    updateFoodDbStatus();
+    runFoodSearch(true);
+  } else if (tab === 'top') {
+    renderTopFoodsTab();
+  } else if (tab === 'recent') {
+    renderRecentFoodsTab();
+  }
 }
 
 function setNutMeal(mealId) {
@@ -568,6 +1091,7 @@ function saveManualNutrition() {
       portionLabel: `${amt} ${unit}`,
       isLiquid: unit === 'мл'
     });
+    foodSearchIndexCache = null;
   }
 
   closeNutritionModal();
@@ -587,8 +1111,6 @@ function openNutritionModal(opts) {
 
   document.getElementById('nm-date').value = o.date || selectedDate || todayStr();
   document.getElementById('nm-search-input').value = '';
-  document.getElementById('nm-search-stage').style.display = 'block';
-  document.getElementById('nm-portion-stage').style.display = 'none';
 
   document.getElementById('nmm-name').value = '';
   document.getElementById('nmm-kcal').value = '';
@@ -597,10 +1119,8 @@ function openNutritionModal(opts) {
   document.getElementById('nmm-c').value = '';
   document.getElementById('nmm-amount').value = '100';
 
-  setNutModalTab(o.tab || 'search');
   setNutManualMode('portion');
-  updateFoodDbStatus();
-  runFoodSearch(true);
+  setNutModalTab(o.tab || 'search');
 
   document.getElementById('nutrition-modal').classList.add('open');
 }
