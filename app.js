@@ -55,6 +55,7 @@ function syncFloatingActionButtons() {
   if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
   if (typeof updateFloatingAutoBtn === 'function') updateFloatingAutoBtn();
   if (typeof updateFloatingMetricsBtn === 'function') updateFloatingMetricsBtn();
+  if (typeof updateFloatingNutritionBtn === 'function') updateFloatingNutritionBtn();
 }
 
 function openSphere(sphereId) {
@@ -71,7 +72,7 @@ function openSphere(sphereId) {
     return;
   }
 
-  const readyIds = ['finance', 'auto', 'sleep', 'metrics'];
+  const readyIds = ['finance', 'auto', 'sleep', 'metrics', 'nutrition'];
   if (readyIds.includes(activeSphere)) {
     const subEl = document.getElementById('sphere-sub-' + activeSphere);
     if (subEl) subEl.style.display = 'block';
@@ -79,6 +80,7 @@ function openSphere(sphereId) {
     if (activeSphere === 'auto' && typeof renderAutoSphere === 'function') renderAutoSphere();
     if (activeSphere === 'sleep' && typeof renderSleepSphere === 'function') renderSleepSphere();
     if (activeSphere === 'metrics' && typeof renderMetricsSphere === 'function') renderMetricsSphere();
+    if (activeSphere === 'nutrition' && typeof renderNutritionSphere === 'function') renderNutritionSphere();
   } else {
     const mod = MODULES_CATALOG.find(m => m.id === activeSphere);
     const soonEl = document.getElementById('sphere-sub-soon');
@@ -127,6 +129,7 @@ function openQuickModal(type) {
   if (type === 'finance') return openFinanceModal({ date: selectedDate });
   if (type === 'sleep' && typeof openSleepModal === 'function') return openSleepModal(selectedDate);
   if (type === 'metric' && typeof openMetricsModal === 'function') return openMetricsModal({ date: selectedDate });
+  if (type === 'nutrition' && typeof openNutritionModal === 'function') return openNutritionModal({ date: selectedDate });
   setFormType('metric');
   const lbl = document.getElementById('modal-date-lbl');
   if (lbl) lbl.textContent = 'Дата: ' + prettyDate(selectedDate);
@@ -225,7 +228,7 @@ function restoreBackup() {
       tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
-      sleep: [], metrics: [], metricConfigs: {}
+      sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: []
     }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
@@ -243,11 +246,12 @@ function restoreBackup() {
 }
 
 function clearAllData() {
-  if (!confirm('Удалить все задачи, привычки, расходы, долги, данные авто, сон и замеры?')) return;
+  if (!confirm('Удалить все задачи, привычки, расходы, долги, данные авто, сон, замеры и питание?')) return;
   state.tasks = []; state.habits = []; state.finances = []; state.finGoals = [];
   state.finRecurring = []; state.finDebts = []; state.autoLogs = [];
   state.autoReminders = []; state.autoRemindersInit = false;
   state.sleep = []; state.metrics = []; state.metricConfigs = {};
+  state.nutrition = []; state.customFoods = [];
   saveAndRender();
   showToast('Все записи очищены');
 }
@@ -429,6 +433,25 @@ function renderHomeTiles() {
     `);
   }
 
+  if (isModuleEnabled('nutrition') && typeof getDayNutritionSummary === 'function' && typeof calcNutritionTargets === 'function') {
+    const nSum = getDayNutritionSummary(selectedDate);
+    const nTgt = calcNutritionTargets();
+    const nPct = nTgt.kcal > 0 ? Math.min(100, Math.round((nSum.kcal / nTgt.kcal) * 100)) : 0;
+    tiles.push(`
+      <div class="tile amber" onclick="switchTab('spheres', 'nutrition')">
+        <div>
+          <div class="tile-head">${SPHERE_ICONS.nutrition}<span>Питание</span></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${nPct}%"></div></div>
+        </div>
+        <div>
+          <div class="tile-row"><div class="tile-num">${Math.round(nSum.kcal)}</div><div class="tile-pct">${nPct}%</div></div>
+          <div class="tile-of">из ${nTgt.kcal} ккал</div>
+          <div class="tile-foot">Б ${Math.round(nSum.p)} • Ж ${Math.round(nSum.f)} • У ${Math.round(nSum.c)}</div>
+        </div>
+      </div>
+    `);
+  }
+
   grid.innerHTML = tiles.join('');
 }
 
@@ -466,6 +489,11 @@ function renderSpheresHub() {
           ? (lastMet.name + ': ' + (state.settings.hideNumbers ? '•••' : lastMet.value + ' ' + (lastMet.unit || '')))
           : 'Нет замеров';
       }
+    }
+    else if (mod.id === 'nutrition' && typeof getDayNutritionSummary === 'function' && typeof calcNutritionTargets === 'function') {
+      const nSum = getDayNutritionSummary(selectedDate);
+      const nTgt = calcNutritionTargets();
+      valHtml = Math.round(nSum.kcal) + ' <small>/ ' + nTgt.kcal + ' ккал</small>';
     }
     else valHtml = '<span class="soon-pill">Следующее обновление</span>';
 
@@ -616,6 +644,7 @@ function render() {
   try { if (typeof renderAutoSphere === 'function') renderAutoSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderSleepSphere === 'function') renderSleepSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderMetricsSphere === 'function') renderMetricsSphere(); } catch (e) { console.error(e); }
+  try { if (typeof renderNutritionSphere === 'function') renderNutritionSphere(); } catch (e) { console.error(e); }
   try { renderAnalysis(); } catch (e) { console.error(e); }
   try {
     const dm = document.getElementById('date-tasks-modal');
@@ -632,7 +661,7 @@ DB.load(saved => {
       tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
-      sleep: [], metrics: [], metricConfigs: {}
+      sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: []
     }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
