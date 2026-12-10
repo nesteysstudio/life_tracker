@@ -1,4 +1,4 @@
-const APP_VERSION = '0.1';
+const APP_VERSION = '0.3';
 const DEV_USERNAME = 'danyagalitsky';
 const STORAGE_KEY = 'life_tracker_data_v1';
 
@@ -47,7 +47,7 @@ const DEFAULT_WALLETS = [
 
 const MODULES_CATALOG = [
   { id: 'finance',    title: 'Финансы',      subtitle: 'Доходы, расходы, долги и бюджет',    color: 'amber',  ready: true,  planned: [] },
-  { id: 'auto',       title: 'Авто',         subtitle: 'Гараж, топливо, ТО и пробег',       color: 'purple', ready: true,  planned: [] },
+  { id: 'auto',       title: 'Авто',         subtitle: 'Гараж, расход л/100 км, ТО и 1 км',   color: 'purple', ready: true,  planned: [] },
   { id: 'sleep',      title: 'Сон',          subtitle: 'Режим, качество и норма по возрасту', color: 'blue',   ready: true,  planned: [] },
   { id: 'metrics',    title: 'Замеры',       subtitle: 'Вес, вода, сахар и свои метрики',     color: 'mint',   ready: true,  planned: [] },
   { id: 'nutrition',  title: 'Питание',      subtitle: 'Калории, БЖУ, вода и рацион',         color: 'amber',  ready: false, planned: ['Норма калорий и белка по параметрам тела', 'Дневник приёмов пищи и воды'] },
@@ -86,6 +86,10 @@ let state = {
   finGoals: [],
   finRecurring: [],
   finDebts: [],
+  autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
+  autoLogs: [],
+  autoReminders: [],
+  autoRemindersInit: false,
   sleep: [],
   metrics: [],
   settings: Object.assign({}, DEFAULT_SETTINGS)
@@ -173,6 +177,29 @@ function migrateFinance(f) {
   return f;
 }
 
+function migrateLegacyAutoLogs() {
+  if (!Array.isArray(state.autoLogs)) state.autoLogs = [];
+  if (state.autoLogs.length > 0) return;
+  const legacyCar = (state.finances || []).filter(f => f.type === 'expense' && f.isCar);
+  legacyCar.forEach(f => {
+    const isFuel = f.category === 'Авто: Бензин';
+    state.autoLogs.push({
+      id: f.id + 50000,
+      type: isFuel ? 'fuel' : 'service',
+      amount: f.amount,
+      date: f.date,
+      odometer: 0,
+      liters: 0,
+      pricePerLiter: 0,
+      fullTank: false,
+      category: isFuel ? 'Заправка АИ-95' : 'Плановое ТО / Диагностика',
+      walletId: f.walletId || 'card',
+      note: f.note || '',
+      linkedFinanceId: f.id
+    });
+  });
+}
+
 function getHealthySleepNorm(ageVal) {
   const age = parseInt(ageVal, 10);
   if (!age || age < 1) return { min: 7, max: 9, label: '7–9 ч', group: 'взрослые' };
@@ -255,6 +282,9 @@ function haptic(type) {
 
 function delItem(list, id) {
   state[list] = (state[list] || []).filter(x => x.id !== id);
+  if (list === 'finances') {
+    state.autoLogs = (state.autoLogs || []).filter(l => l.linkedFinanceId !== id);
+  }
   haptic('light');
   saveAndRender();
   showToast('Запись удалена');
