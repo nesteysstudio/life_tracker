@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=24">
+  <link rel="stylesheet" href="style.css?c=25">
 </head>
 <body>
 
@@ -184,6 +184,19 @@
       <div id="nut-meals-wrap"></div>
     </div>
 
+    <!-- Спорт -->
+    <div id="sphere-sub-sport" class="sphere-sub tasks-scroll-pad" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title">Спорт</h2>
+      </div>
+      <div class="card" id="sport-hero-card"></div>
+      <div id="sport-recovery-wrap"></div>
+      <div class="card" id="sport-muscles-card"></div>
+      <div id="sport-templates-wrap"></div>
+      <div class="card" id="sport-list"></div>
+    </div>
+
     <!-- В планах -->
     <div id="sphere-sub-soon" class="sphere-sub" style="display:none">
       <div class="sphere-bar">
@@ -283,7 +296,7 @@
     <div class="card">
       <div class="about-row">
         <div><div class="item-title" style="font-size:14px">Версия приложения</div><div class="item-sub">Life Tracker</div></div>
-        <span class="version-pill" id="app-version">v0.2</span>
+        <span class="version-pill" id="app-version">v0.3</span>
       </div>
       <span class="field-lbl">Есть идея или нашли баг?</span>
       <button class="btn-dev" onclick="openDevChat()">
@@ -316,6 +329,9 @@
   <div class="fab-task-wrap" id="fab-nutrition-wrap">
     <button class="btn-blue-float" onclick="openNutritionModal({ date: selectedDate })">+ Добавить еду</button>
   </div>
+  <div class="fab-task-wrap" id="fab-sport-wrap">
+    <button class="btn-blue-float" onclick="openSportModal({ date: selectedDate })">+ Записать тренировку</button>
+  </div>
 
   <!-- НИЖНЯЯ НАВИГАЦИЯ -->
   <div class="nav-wrap">
@@ -341,6 +357,186 @@
         <span>Настройки</span>
       </button>
     </nav>
+  </div>
+
+  <!-- ШТОРКА СПОРТА -->
+  <div class="modal-bg" id="sport-modal" onclick="if(event.target===this) closeSportModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">Записать тренировку</div>
+        <button class="del" onclick="closeSportModal()">×</button>
+      </div>
+
+      <div class="seg col-4" style="margin-bottom:12px">
+        <button type="button" id="spt-search" class="active" style="font-size:12px" onclick="setSportModalTab('search')">База</button>
+        <button type="button" id="spt-top" style="font-size:12px" onclick="setSportModalTab('top')">Топ-10</button>
+        <button type="button" id="spt-recent" style="font-size:12px" onclick="setSportModalTab('recent')">Недавние</button>
+        <button type="button" id="spt-manual" style="font-size:12px" onclick="setSportModalTab('manual')">Своё</button>
+      </div>
+
+      <!-- Вкладка 1: Поиск по базе упражнений -->
+      <div id="spm-tab-search">
+        <div class="field" style="margin-bottom:8px">
+          <input id="spm-search-input" type="text" placeholder="Поиск: планка, бег, жим, турник, бокс..." oninput="runExerciseSearch()">
+        </div>
+        <div class="mx-filter-scroll" id="spm-group-filter" style="margin-bottom:4px"></div>
+        <div class="nut-search-list" id="spm-search-results"></div>
+      </div>
+
+      <!-- Вкладка 2: Топ-10 упражнений -->
+      <div id="spm-tab-top" style="display:none">
+        <div class="item-sub" style="margin-bottom:6px">Нажмите для правки или «+» для быстрого повтора</div>
+        <div class="nut-search-list" id="spm-top-list"></div>
+      </div>
+
+      <!-- Вкладка 3: Недавние -->
+      <div id="spm-tab-recent" style="display:none">
+        <div class="item-sub" style="margin-bottom:6px">Последние записанные упражнения</div>
+        <div class="nut-search-list" id="spm-recent-list"></div>
+      </div>
+
+      <!-- Экран ввода параметров упражнения -->
+      <div id="spm-entry-stage" style="display:none">
+        <button type="button" class="back-btn" style="margin-bottom:10px" onclick="backToExerciseSearch()">‹ Назад</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <div class="item-title" id="spe-name" style="font-size:17px"></div>
+          <span id="spe-pr-badge" class="food-src-pill" style="display:none;background:var(--amber-glow);color:var(--amber)">🏆 Новый рекорд!</span>
+        </div>
+        <div class="item-sub" id="spe-meta" style="margin-bottom:12px"></div>
+
+        <!-- Режим: На время (планка, бег, кардио, растяжка) -->
+        <div id="spe-time-wrap" style="display:none">
+          <div class="sp-sw-box">
+            <div>
+              <div class="item-sub" style="margin-top:0">Секундомер</div>
+              <div class="sp-sw-time" id="sp-sw-display">00:00</div>
+            </div>
+            <div class="sp-sw-btns">
+              <button type="button" id="sp-sw-toggle" class="qdate-btn" style="color:var(--mint);border-color:var(--mint)" onclick="toggleSportStopwatch()">Старт</button>
+              <button type="button" class="qdate-btn" onclick="resetSportStopwatch()">Сброс</button>
+              <button type="button" class="qdate-btn" style="color:var(--blue);border-color:var(--blue)" onclick="applyStopwatchToInput()">В поле</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-lbl" for="spe-minutes">Длительность, минут</label>
+            <input id="spe-minutes" type="number" step="0.5" inputmode="decimal" oninput="updateSportEntryPreview()">
+            <div class="quick-dates" id="spe-quick-mins"></div>
+          </div>
+        </div>
+
+        <!-- Дистанция (для бега, ходьбы, велосипеда, плавания) -->
+        <div class="field" id="spe-dist-wrap" style="display:none">
+          <label class="field-lbl" for="spe-dist">Дистанция, км (необяз.)</label>
+          <input id="spe-dist" type="number" step="0.1" inputmode="decimal" placeholder="Напр. 5.0" oninput="updateSportEntryPreview()">
+        </div>
+
+        <!-- Режим: Подходы и повторения -->
+        <div id="spe-reps-wrap" style="display:none">
+          <div class="row">
+            <div style="flex:1"><label class="field-lbl" for="spe-sets">Подходов</label><input id="spe-sets" type="number" inputmode="numeric" value="3" oninput="updateSportEntryPreview()"></div>
+            <div style="flex:1"><label class="field-lbl" for="spe-reps">Повторений</label><input id="spe-reps" type="number" inputmode="numeric" value="12" oninput="updateSportEntryPreview()"></div>
+          </div>
+        </div>
+
+        <!-- Рабочий вес (для зала) -->
+        <div class="field" id="spe-weight-wrap" style="display:none">
+          <label class="field-lbl" for="spe-weight">Рабочий вес, кг</label>
+          <input id="spe-weight" type="number" step="0.5" inputmode="decimal" placeholder="Напр. 60" oninput="updateSportEntryPreview()">
+        </div>
+
+        <!-- Интенсивность -->
+        <div class="field">
+          <span class="field-lbl">Ощущение тяжести</span>
+          <div class="seg col-3" style="margin-bottom:0">
+            <button type="button" id="spi-light" onclick="setSpIntensity('light')">Лёгкая</button>
+            <button type="button" id="spi-medium" class="active" onclick="setSpIntensity('medium')">Средняя</button>
+            <button type="button" id="spi-hard" onclick="setSpIntensity('hard')">Жёсткая</button>
+          </div>
+        </div>
+
+        <div id="spe-preview" style="margin-bottom:12px"></div>
+
+        <!-- Связка с Шагами в Замерах -->
+        <label class="toggle-row" id="spe-steps-sync-wrap" style="display:none;margin-bottom:10px;cursor:pointer">
+          <div>
+            <div class="item-title" style="font-size:14px">Также добавить в «Шаги»</div>
+            <div class="item-sub" id="spe-steps-hint">Зачтёт примерные шаги в Замеры</div>
+          </div>
+          <input id="spe-steps-sync" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--mint)">
+        </label>
+
+        <div class="field">
+          <label class="field-lbl" for="spe-note">Заметка (необяз.)</label>
+          <input id="spe-note" type="text" placeholder="Самочувствие, техника, инвентарь...">
+        </div>
+
+        <button class="btn-blue" onclick="confirmAddSelectedExercise()">Сохранить упражнение</button>
+      </div>
+
+      <!-- Вкладка 4: Своё упражнение вручную -->
+      <div id="spm-tab-manual" style="display:none">
+        <div class="field">
+          <label class="field-lbl" for="spmm-name">Название активности</label>
+          <input id="spmm-name" type="text" placeholder="Напр. Падел-теннис, ОФП, Сквош">
+        </div>
+        <div class="field">
+          <label class="field-lbl" for="spmm-group">Категория</label>
+          <select id="spmm-group">
+            <option value="fullbody">Всё тело</option>
+            <option value="cardio">Кардио</option>
+            <option value="core">Пресс и кор</option>
+            <option value="chest">Грудь</option>
+            <option value="back">Спина</option>
+            <option value="legs">Ноги</option>
+            <option value="shoulders">Плечи</option>
+            <option value="arms">Руки</option>
+            <option value="mobility">Растяжка</option>
+          </select>
+        </div>
+        <div class="row">
+          <div style="flex:1"><label class="field-lbl" for="spmm-minutes">Длительность, мин</label><input id="spmm-minutes" type="number" inputmode="decimal" value="20"></div>
+          <div style="flex:1"><label class="field-lbl" for="spmm-kcal">Ккал (пусто = авто)</label><input id="spmm-kcal" type="number" inputmode="numeric" placeholder="Авто по весу"></div>
+        </div>
+        <div class="field">
+          <label class="field-lbl" for="spmm-note">Заметка</label>
+          <input id="spmm-note" type="text" placeholder="Необязательно">
+        </div>
+        <label class="toggle-row" style="margin-bottom:12px;cursor:pointer">
+          <div>
+            <div class="item-title" style="font-size:14px">Сохранить в мою базу упражнений</div>
+            <div class="item-sub">Чтобы в следующий раз выбирать через поиск</div>
+          </div>
+          <input id="spmm-save-db" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--mint)">
+        </label>
+        <button class="btn-blue" onclick="saveManualSport()">Сохранить активность</button>
+      </div>
+
+      <div class="field" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+        <label class="field-lbl" for="spm-date">Дата тренировки</label>
+        <input id="spm-date" type="date">
+      </div>
+    </div>
+  </div>
+
+  <!-- ШТОРКА ЦЕЛИ ПО СПОРТУ -->
+  <div class="modal-bg" id="sport-goal-modal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">Цель по спорту</div><button class="del" onclick="document.getElementById('sport-goal-modal').classList.remove('open')">×</button></div>
+      <div class="field">
+        <label class="field-lbl" for="spg-weekly">Сколько дней в неделю хотите тренироваться?</label>
+        <select id="spg-weekly">
+          <option value="1">1 день в неделю</option>
+          <option value="2">2 дня в неделю</option>
+          <option value="3">3 дня в неделю (оптимально)</option>
+          <option value="4">4 дня в неделю</option>
+          <option value="5">5 дней в неделю</option>
+          <option value="6">6 дней в неделю</option>
+          <option value="7">Каждый день (7 дн.)</option>
+        </select>
+      </div>
+      <button class="btn-blue" onclick="saveSportGoal()">Сохранить цель</button>
+    </div>
   </div>
 
   <!-- ШТОРКА ПИТАНИЯ -->
@@ -482,6 +678,13 @@
         <label class="field-lbl" for="ng-custom-kcal">Своя норма ккал (оставьте пустым для авторасчёта)</label>
         <input id="ng-custom-kcal" type="number" inputmode="numeric" placeholder="Авто по росту, весу и возрасту">
       </div>
+      <label class="toggle-row" style="margin-bottom:12px;cursor:pointer">
+        <div>
+          <div class="item-title" style="font-size:14px">Добавлять ккал от тренировок</div>
+          <div class="item-sub">Увеличит дневную норму на сожжённое в «Спорте»</div>
+        </div>
+        <input id="ng-include-burned" type="checkbox" style="width:22px;height:22px;accent-color:var(--mint)">
+      </label>
       <button class="btn-blue" onclick="saveNutritionGoal()">Сохранить цель</button>
     </div>
   </div>
@@ -814,14 +1017,15 @@
     </div>
   </div>
 
-  <script src="storage.js?c=24"></script>
-  <script src="tasks.js?c=24"></script>
-  <script src="finance.js?c=24"></script>
-  <script src="sleep.js?c=24"></script>
-  <script src="metrics.js?c=24"></script>
-  <script src="nutrition.js?c=24"></script>
-  <script src="auto.js?c=24"></script>
-  <script src="snow.js?c=24"></script>
-  <script src="app.js?c=24"></script>
+  <script src="storage.js?c=25"></script>
+  <script src="tasks.js?c=25"></script>
+  <script src="finance.js?c=25"></script>
+  <script src="sleep.js?c=25"></script>
+  <script src="metrics.js?c=25"></script>
+  <script src="nutrition.js?c=25"></script>
+  <script src="sport.js?c=25"></script>
+  <script src="auto.js?c=25"></script>
+  <script src="snow.js?c=25"></script>
+  <script src="app.js?c=25"></script>
 </body>
 </html>
