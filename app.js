@@ -74,9 +74,10 @@ function openSphere(sphereId) {
   if (readyIds.includes(activeSphere)) {
     const subEl = document.getElementById('sphere-sub-' + activeSphere);
     if (subEl) subEl.style.display = 'block';
-    if (activeSphere === 'finance') renderFinanceList();
-    if (activeSphere === 'auto') renderAutoSphere();
-    if (activeSphere === 'sleep' || activeSphere === 'metrics') renderBodyLists();
+    if (activeSphere === 'finance' && typeof renderFinanceList === 'function') renderFinanceList();
+    if (activeSphere === 'auto' && typeof renderAutoSphere === 'function') renderAutoSphere();
+    if (activeSphere === 'sleep' && typeof renderSleepSphere === 'function') renderSleepSphere();
+    if (activeSphere === 'metrics' && typeof renderMetricsSphere === 'function') renderMetricsSphere();
   } else {
     const mod = MODULES_CATALOG.find(m => m.id === activeSphere);
     const soonEl = document.getElementById('sphere-sub-soon');
@@ -123,7 +124,8 @@ function setAnalysisPeriod(days) {
 function openQuickModal(type) {
   if (type === 'task') return openTaskModal({ date: selectedDate });
   if (type === 'finance') return openFinanceModal({ date: selectedDate });
-  setFormType(type || 'sleep');
+  if (type === 'sleep' && typeof openSleepModal === 'function') return openSleepModal(selectedDate);
+  setFormType('metric');
   const lbl = document.getElementById('modal-date-lbl');
   if (lbl) lbl.textContent = 'Дата: ' + prettyDate(selectedDate);
   document.getElementById('quick-modal').classList.add('open');
@@ -136,12 +138,8 @@ function closeModal() {
 }
 
 function setFormType(type) {
-  ['sleep', 'metric'].forEach(t => {
-    const f = document.getElementById('form-' + t);
-    const s = document.getElementById('seg-' + t);
-    if (f) f.style.display = (t === type) ? 'block' : 'none';
-    if (s) s.classList.toggle('active', t === type);
-  });
+  const f = document.getElementById('form-metric');
+  if (f) f.style.display = 'block';
 }
 
 function renderSettingsModules() {
@@ -586,7 +584,8 @@ function render() {
   try { renderSpheresHub(); } catch (e) { console.error(e); }
   try { if (typeof renderFinanceList === 'function') renderFinanceList(); } catch (e) { console.error(e); }
   try { if (typeof renderAutoSphere === 'function') renderAutoSphere(); } catch (e) { console.error(e); }
-  try { if (typeof renderBodyLists === 'function') renderBodyLists(); } catch (e) { console.error(e); }
+  try { if (typeof renderSleepSphere === 'function') renderSleepSphere(); } catch (e) { console.error(e); }
+  try { if (typeof renderMetricsSphere === 'function') renderMetricsSphere(); } catch (e) { console.error(e); }
   try { renderAnalysis(); } catch (e) { console.error(e); }
   try {
     const dm = document.getElementById('date-tasks-modal');
