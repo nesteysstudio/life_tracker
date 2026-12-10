@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=10">
+  <link rel="stylesheet" href="style.css?c=11">
 </head>
 <body>
 
@@ -131,13 +131,22 @@
     </div>
 
     <!-- Авто -->
-    <div id="sphere-sub-auto" class="sphere-sub" style="display:none">
+    <div id="sphere-sub-auto" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
         <h2 class="sec-title">Авто</h2>
       </div>
-      <button class="btn-primary" onclick="openAutoExpenseModal()">+ Расход на авто</button>
-      <div class="card" id="auto-summary"></div>
+      <div class="card" id="auto-garage-card"></div>
+      <div class="auto-kpi-grid" id="auto-kpi-grid"></div>
+      <div class="card" id="auto-reminders-card"></div>
+      <div class="card" id="auto-trip-card"></div>
+
+      <div class="seg col-4">
+        <button id="af-all" class="active" onclick="setAutoFilter('all')">Все</button>
+        <button id="af-fuel" onclick="setAutoFilter('fuel')">Заправки</button>
+        <button id="af-service" onclick="setAutoFilter('service')">ТО</button>
+        <button id="af-expense" onclick="setAutoFilter('expense')">Прочее</button>
+      </div>
       <div class="card" id="auto-list"></div>
     </div>
 
@@ -278,6 +287,9 @@
   <div class="fab-task-wrap" id="fab-fin-wrap">
     <button class="btn-blue-float" onclick="openFinanceModal({ date: selectedDate })">+ Новая операция</button>
   </div>
+  <div class="fab-task-wrap" id="fab-auto-wrap">
+    <button class="btn-blue-float" onclick="openAutoModal({ date: selectedDate })">+ Запись по авто</button>
+  </div>
 
   <!-- НИЖНЯЯ НАВИГАЦИЯ -->
   <div class="nav-wrap">
@@ -329,6 +341,92 @@
       </div>
       <div class="field"><span class="field-lbl">Теги</span><div class="tag-picker" id="tm-tags-picker"></div></div>
       <button class="btn-blue" id="tm-submit-btn" onclick="saveTaskFromModal()">Создать задачу</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА ЗАПИСИ ПО АВТО -->
+  <div class="modal-bg" id="auto-modal" onclick="if(event.target===this) closeAutoModal()">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title" id="am-modal-title">Новая запись по авто</div><button class="del" onclick="closeAutoModal()">×</button></div>
+      <div class="seg col-3">
+        <button type="button" id="at-fuel" class="active" onclick="setAutoOpType('fuel')">Заправка</button>
+        <button type="button" id="at-service" onclick="setAutoOpType('service')">ТО / Ремонт</button>
+        <button type="button" id="at-expense" onclick="setAutoOpType('expense')">Прочее</button>
+      </div>
+
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="am-amount">Сумма, ₽</label><input id="am-amount" type="number" inputmode="decimal" placeholder="0" oninput="syncFuelInputs('amount')"></div>
+        <div style="flex:1"><label class="field-lbl" for="am-odometer">Пробег, км</label><input id="am-odometer" type="number" inputmode="numeric" placeholder="Напр. 125400"></div>
+      </div>
+
+      <div id="am-fuel-wrap">
+        <div class="row">
+          <div style="flex:1"><label class="field-lbl" for="am-liters">Литров</label><input id="am-liters" type="number" step="0.1" inputmode="decimal" placeholder="Напр. 35" oninput="syncFuelInputs('liters')"></div>
+          <div style="flex:1"><label class="field-lbl" for="am-price-l">Цена за 1 л, ₽</label><input id="am-price-l" type="number" step="0.01" inputmode="decimal" placeholder="58.50" oninput="syncFuelInputs('price')"></div>
+        </div>
+        <label class="toggle-row" style="margin-bottom:10px;cursor:pointer">
+          <div>
+            <div class="item-title" style="font-size:14px">Заправка до полного бака</div>
+            <div class="item-sub">Для точного расчёта л/100 км</div>
+          </div>
+          <input id="am-full-tank" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--mint)">
+        </label>
+      </div>
+
+      <div class="field" id="am-cat-wrap" style="display:none">
+        <label class="field-lbl" for="am-cat">Статья расхода</label>
+        <select id="am-cat"></select>
+      </div>
+
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="am-date">Дата</label><input id="am-date" type="date"></div>
+        <div style="flex:1">
+          <label class="field-lbl" for="am-wallet">Счёт оплаты</label>
+          <select id="am-wallet"><option value="card">💳 Карта</option><option value="cash">💵 Наличные</option><option value="savings">🏦 Накопления</option></select>
+        </div>
+      </div>
+
+      <div class="field"><label class="field-lbl" for="am-note">Комментарий</label><input id="am-note" type="text" placeholder="АЗС, марка масла, артикул..."></div>
+      <button class="btn-blue" id="am-submit-btn" onclick="saveAutoFromModal()">Сохранить запись</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА ПРОФИЛЯ АВТОМОБИЛЯ -->
+  <div class="modal-bg" id="auto-profile-modal" onclick="if(event.target===this) closeAutoProfileModal()">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">Мой автомобиль</div><button class="del" onclick="closeAutoProfileModal()">×</button></div>
+      <div class="field"><label class="field-lbl" for="ap-name">Марка и модель</label><input id="ap-name" type="text" placeholder="Напр. Lada Kalina 2"></div>
+      <div class="row">
+        <div style="flex:1">
+          <label class="field-lbl" for="ap-fuel-type">Топливо</label>
+          <select id="ap-fuel-type">
+            <option value="АИ-92">АИ-92</option>
+            <option value="АИ-95">АИ-95</option>
+            <option value="АИ-100">АИ-100</option>
+            <option value="Дизель">Дизель</option>
+            <option value="Газ (Пропан/Метан)">Газ</option>
+          </select>
+        </div>
+        <div style="flex:1"><label class="field-lbl" for="ap-odometer">Текущий пробег, км</label><input id="ap-odometer" type="number" inputmode="numeric" placeholder="0"></div>
+      </div>
+      <button class="btn-blue" onclick="saveAutoProfile()">Сохранить</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА РЕГЛАМЕНТА ТО -->
+  <div class="modal-bg" id="auto-rem-modal" onclick="if(event.target===this) closeAutoRemModal()">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title" id="arm-modal-title">Напоминание ТО</div><button class="del" onclick="closeAutoRemModal()">×</button></div>
+      <div class="field"><label class="field-lbl" for="arm-title">Работа или документ</label><input id="arm-title" type="text" placeholder="Напр. Замена масла ДВС"></div>
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="arm-km">Интервал, км (0 = без)</label><input id="arm-km" type="number" inputmode="numeric" placeholder="8000"></div>
+        <div style="flex:1"><label class="field-lbl" for="arm-days">Интервал, дн. (0 = без)</label><input id="arm-days" type="number" inputmode="numeric" placeholder="365"></div>
+      </div>
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="arm-last-odo">Пробег при замене</label><input id="arm-last-odo" type="number" inputmode="numeric"></div>
+        <div style="flex:1"><label class="field-lbl" for="arm-last-date">Дата замены</label><input id="arm-last-date" type="date"></div>
+      </div>
+      <button class="btn-blue" onclick="saveAutoReminder()">Сохранить регламент</button>
     </div>
   </div>
 
@@ -463,10 +561,11 @@
     </div>
   </div>
 
-  <script src="storage.js?c=10"></script>
-  <script src="tasks.js?c=10"></script>
-  <script src="finance.js?c=10"></script>
-  <script src="body.js?c=10"></script>
-  <script src="app.js?c=10"></script>
+  <script src="storage.js?c=11"></script>
+  <script src="tasks.js?c=11"></script>
+  <script src="finance.js?c=11"></script>
+  <script src="body.js?c=11"></script>
+  <script src="auto.js?c=11"></script>
+  <script src="app.js?c=11"></script>
 </body>
 </html>
