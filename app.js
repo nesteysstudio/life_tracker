@@ -17,6 +17,12 @@ let calViewMonth = new Date().getMonth();
 let calStripInitialScrolled = false;
 let noteEditingId = null;
 
+function getDaySleepHours(dateKey) {
+  const list = (state.sleep || []).filter(s => s.date === dateKey);
+  if (!list.length) return 0;
+  return Number(list.reduce((a, s) => a + Number(s.hours || 0), 0).toFixed(1));
+}
+
 function applyTheme(theme) {
   const t = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', t);
@@ -480,10 +486,10 @@ function calcDayScore(dateKey) {
     parts.push((doneH / schedHabits.length) * 100);
   }
 
-  const dSleep = state.sleep.find(s => s.date === dateKey);
-  if (dSleep) {
+  const sHours = getDaySleepHours(dateKey);
+  if (sHours > 0) {
     const norm = getHealthySleepNorm(state.settings.age);
-    parts.push(dSleep.hours >= norm.min ? 100 : Math.round((dSleep.hours / norm.min) * 100));
+    parts.push(sHours >= norm.min ? 100 : Math.round((sHours / norm.min) * 100));
   }
   return parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : 0;
 }
@@ -574,12 +580,11 @@ function renderHomeTiles() {
   }
 
   if (isModuleEnabled('sleep')) {
-    const dSleep = state.sleep.find(s => s.date === selectedDate);
+    const sHours = getDaySleepHours(selectedDate);
     const sleepNorm = getHealthySleepNorm(state.settings.age);
-    const sHours = dSleep ? dSleep.hours : 0;
-    const sPct = dSleep ? (sHours >= sleepNorm.min ? 100 : Math.round((sHours / sleepNorm.min) * 100)) : 0;
-    const s7 = state.sleep.filter(s => last7.includes(s.date));
-    const s7Avg = s7.length ? (s7.reduce((a, s) => a + s.hours, 0) / s7.length).toFixed(1) : null;
+    const sPct = sHours > 0 ? (sHours >= sleepNorm.min ? 100 : Math.round((sHours / sleepNorm.min) * 100)) : 0;
+    const s7Totals = last7.map(k => getDaySleepHours(k)).filter(h => h > 0);
+    const s7Avg = s7Totals.length ? (s7Totals.reduce((a, h) => a + h, 0) / s7Totals.length).toFixed(1) : null;
     tiles.push(`
       <div class="tile blue" onclick="switchTab('spheres', 'sleep')">
         <div>
@@ -587,7 +592,7 @@ function renderHomeTiles() {
           <div class="mini-track"><div class="mini-fill" style="width:${sPct}%"></div></div>
         </div>
         <div>
-          <div class="tile-row"><div class="tile-num">${dSleep ? sHours + ' ч' : '—'}</div><div class="tile-pct">${dSleep ? (sHours > sleepNorm.max ? 'выше' : sPct + '%') : '0%'}</div></div>
+          <div class="tile-row"><div class="tile-num">${sHours > 0 ? sHours + ' ч' : '—'}</div><div class="tile-pct">${sHours > 0 ? (sHours > sleepNorm.max ? 'выше' : sPct + '%') : '0%'}</div></div>
           <div class="tile-of">норма ${esc(sleepNorm.label)}</div>
           <div class="tile-foot">${s7Avg ? 'ср. ' + s7Avg + ' ч за 7 дн.' : 'нет записей за 7 дн.'}</div>
         </div>
@@ -771,7 +776,10 @@ function renderSpheresHub() {
     let valHtml = '';
     if (mod.id === 'finance') valHtml = fmtMoney(mEarned - mSpent) + ' <small>остаток мес.</small>';
     else if (mod.id === 'auto') valHtml = fmtMoney(mCar) + ' <small>за месяц</small>';
-    else if (mod.id === 'sleep') valHtml = lastSleep ? (lastSleep.hours + ' ч <small>' + prettyDate(lastSleep.date) + '</small>') : 'Нет записей';
+    else if (mod.id === 'sleep') {
+      const sHrs = lastSleep ? getDaySleepHours(lastSleep.date) : 0;
+      valHtml = lastSleep ? (sHrs + ' ч <small>' + prettyDate(lastSleep.date) + '</small>') : 'Нет записей';
+    }
     else if (mod.id === 'metrics') {
       if (lastMet && String(lastMet.name || '').toLowerCase() === 'жидкости') {
         const dayLiquids = (state.metrics || [])
@@ -865,7 +873,9 @@ function renderAnalysis() {
 
   const insights = [];
   const sleepMap = {};
-  state.sleep.forEach(s => { sleepMap[s.date] = s.hours; });
+  state.sleep.forEach(s => {
+    sleepMap[s.date] = Number(((sleepMap[s.date] || 0) + Number(s.hours || 0)).toFixed(1));
+  });
   const norm = getHealthySleepNorm(state.settings.age);
   const goodSleep = [], lowSleep = [];
   Array.from(new Set([...state.tasks.map(t => t.date), ...state.sleep.map(s => s.date)])).forEach(k => {
