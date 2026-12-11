@@ -93,8 +93,19 @@ body {
   background: var(--card); border: 1px solid var(--border); border-radius: 16px;
   padding: 10px 4px 9px; text-align: center; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.cal-day.ah-clean {
+  background: var(--mint-glow);
+  border-color: rgba(116, 217, 159, 0.38);
+}
+.cal-day.ah-relapse {
+  background: var(--danger-soft);
+  border-color: rgba(239, 68, 68, 0.38);
 }
 .cal-day.active { background: var(--card-elev); border-color: var(--border-strong); }
+.cal-day.ah-clean.active { background: var(--mint-glow); border-color: var(--mint); }
+.cal-day.ah-relapse.active { background: var(--danger-soft); border-color: var(--danger); }
 .cal-wd { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
 .cal-num { font-size: 15px; font-weight: 700; color: var(--text); }
 .cal-dots { display: flex; gap: 3px; height: 6px; align-items: center; }
@@ -419,7 +430,7 @@ body {
 .quick-dates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .qdate-btn { padding: 5px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--card-elev); color: var(--text-soft); font-size: 12px; font-weight: 600; cursor: pointer; }
 
-/* Привычки */
+/* Привычки и Антипривычки */
 .habit-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 13px 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
 .habit-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .streak-pill { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 99px; background: var(--card-elev); color: var(--muted); flex-shrink: 0; }
@@ -429,6 +440,7 @@ body {
 .h-dot span { font-size: 9px; font-weight: 600; }
 .h-dot b { font-size: 12px; }
 .h-dot.ok { background: var(--mint-glow); border-color: var(--mint); color: var(--mint); }
+.h-dot.relapse { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
 .h-dot.sel { box-shadow: inset 0 0 0 1px var(--border-strong); }
 
 /* Матрица Эйзенхауэра */
