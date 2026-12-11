@@ -1,4 +1,4 @@
-const APP_VERSION = '0.6';
+const APP_VERSION = '0.7';
 const DEV_USERNAME = 'danyagalitsky';
 const STORAGE_KEY = 'life_tracker_data_v1';
 
@@ -67,12 +67,15 @@ const MODULES_CATALOG = [
   { id: 'nutrition',  title: 'Питание',      subtitle: 'Калории, БЖУ, база еды и приёмы пищи', color: 'amber',  ready: true, planned: [] },
   { id: 'sport',      title: 'Спорт',        subtitle: 'Тренировки, ккал, рекорды и таймер',   color: 'mint',   ready: true, planned: [] },
   { id: 'mood',       title: 'Состояние',    subtitle: 'Настроение, энергия, стресс и факторы',color: 'blue',   ready: true, planned: [] },
-  { id: 'antihabits', title: 'Антипривычки', subtitle: 'Чистые дни, экономия и триггеры',      color: 'purple', ready: true, planned: [] }
+  { id: 'antihabits', title: 'Антипривычки', subtitle: 'Чистые дни, экономия и триггеры',      color: 'purple', ready: true, planned: [] },
+  { id: 'cycle',      title: 'Цикл',         subtitle: 'Календарь месячных, прогноз и симптомы', color: 'pink', ready: true, femaleOnly: true, planned: [] },
+  { id: 'intimacy',   title: 'Секс',         subtitle: 'Трекер близости, защита и статистика', color: 'purple', ready: true, adultOnly: true, planned: [] }
 ];
 
 const DEFAULT_MODULES = {
   finance: true, auto: true, sleep: true, metrics: true,
-  nutrition: true, sport: true, mood: true, antihabits: true
+  nutrition: true, sport: true, mood: true, antihabits: true,
+  cycle: true, intimacy: true
 };
 
 const DEFAULT_SETTINGS = {
@@ -84,6 +87,7 @@ const DEFAULT_SETTINGS = {
   height: '',
   weight: '',
   hideNumbers: false,
+  adultMode: false,
   budgetRule: { needs: 50, wants: 30, savings: 20 },
   nutritionGoalType: 'maintain',
   nutritionActivity: 1.375,
@@ -124,6 +128,8 @@ let state = {
   moods: [],
   customMoodTags: [],
   antihabits: [],
+  cycle: [],
+  intimacy: [],
   settings: Object.assign({}, DEFAULT_SETTINGS)
 };
 
@@ -163,7 +169,16 @@ const DB = {
   }
 };
 
+function isModuleAvailable(mod) {
+  if (!mod) return false;
+  if (mod.femaleOnly && state.settings.gender !== 'female') return false;
+  if (mod.adultOnly && !state.settings.adultMode) return false;
+  return true;
+}
+
 function isModuleEnabled(id) {
+  const mod = MODULES_CATALOG.find(m => m.id === id);
+  if (mod && !isModuleAvailable(mod)) return false;
   const mods = (state.settings && state.settings.enabledModules) || DEFAULT_MODULES;
   return mods[id] !== false;
 }
@@ -352,4 +367,4 @@ function openDevChat() {
   } else {
     window.open(url, '_blank');
   }
-} 
+}
