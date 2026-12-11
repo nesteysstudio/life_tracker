@@ -5,11 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=30">
+  <link rel="stylesheet" href="style.css?c=31">
 </head>
 <body>
 
   <div class="toast" id="toast">✓ Данные сохранены</div>
+
+  <!-- ЭКРАН БЛОКИРОВКИ (PIN + FaceID / TouchID) -->
+  <div class="lock-screen" id="lock-screen">
+    <div style="font-size:34px;margin-bottom:10px">🔒</div>
+    <div class="lock-title">Life Tracker</div>
+    <div class="lock-sub">Введите 4-значный PIN-код</div>
+    <div class="lock-dots" id="lock-dots"></div>
+    <div class="lock-err" id="lock-err"></div>
+    <div class="lock-pad">
+      <button type="button" class="lock-key" onclick="lockKeyPress(1)">1</button>
+      <button type="button" class="lock-key" onclick="lockKeyPress(2)">2</button>
+      <button type="button" class="lock-key" onclick="lockKeyPress(3)">3</button>
+      <button type="button" class="lock-key" onclick="lockKeyPress(4)">4</button>
+      <button type="button" class="lock-key" onclick="lockKeyPress(5)">5</button>
+      <button type="button" class="lock-key" onclick="lockKeyPress(6)">6</button>
+      <button type="button" class="lock-key" onclick="lockKeyPress(7)">7</button>
+      <button type="button" class="lock-key" onclick="lockKeyPress(8)">8</button>
+      <button type="button" class="lock-key" onclick="lockKeyPress(9)">9</button>
+      <button type="button" class="lock-key ghost" id="lock-bio-btn" style="display:none" onclick="tryBiometricUnlock(false)" aria-label="Биометрия">🔐</button>
+      <button type="button" class="lock-key" onclick="lockKeyPress(0)">0</button>
+      <button type="button" class="lock-key ghost" onclick="lockBackspace()" aria-label="Стереть">⌫</button>
+    </div>
+  </div>
 
   <!-- 1. СЕГОДНЯ -->
   <div id="view-today" class="view active">
@@ -38,6 +61,14 @@
 
     <div class="cal-strip" id="cal-strip"></div>
     <div class="full-cal-card" id="full-cal-wrap" style="display:none"></div>
+
+    <button type="button" class="checkin-banner" onclick="openDailyCheckin()">
+      <div>
+        <div class="checkin-banner-title">✨ Итог дня за 30 секунд</div>
+        <div class="checkin-banner-sub">Сон, состояние, антипривычки и мысль дня в 4 шага</div>
+      </div>
+      <span class="checkin-banner-pill">Начать</span>
+    </button>
 
     <div class="progress-card">
       <div class="prog-top">
@@ -131,6 +162,7 @@
       <div id="fin-wallets-wrap"></div>
       <div id="fin-salary-wrap"></div>
       <div id="fin-cats-wrap"></div>
+      <div id="fin-recurring-wrap"></div>
       <div id="fin-debts-wrap"></div>
       <div id="fin-goals-wrap"></div>
 
@@ -311,6 +343,24 @@
     </div>
 
     <div class="card">
+      <span class="field-lbl">Защита входа (по желанию)</span>
+      <div class="toggle-row" style="padding:6px 0">
+        <div>
+          <div class="item-title" style="font-size:14px">🔒 PIN-код на вход</div>
+          <div class="item-sub">Запрашивать 4 цифры при открытии</div>
+        </div>
+        <button class="switch" id="sw-pin" onclick="togglePinLock()"></button>
+      </div>
+      <div class="toggle-row" id="bio-setting-row" style="display:none;padding-top:10px;border-top:1px solid var(--border)">
+        <div>
+          <div class="item-title" style="font-size:14px">FaceID / TouchID</div>
+          <div class="item-sub">Быстрая разблокировка через Telegram</div>
+        </div>
+        <button class="switch" id="sw-bio" onclick="toggleBiometricSetting()"></button>
+      </div>
+    </div>
+
+    <div class="card">
       <span class="field-lbl">Активные сферы жизни</span>
       <div id="settings-modules-list"></div>
     </div>
@@ -356,7 +406,7 @@
     <div class="card">
       <div class="about-row">
         <div><div class="item-title" style="font-size:14px">Версия приложения</div><div class="item-sub">Life Tracker</div></div>
-        <span class="version-pill" id="app-version">v0.7</span>
+        <span class="version-pill" id="app-version">v0.8</span>
       </div>
       <span class="field-lbl">Есть идея или нашли баг?</span>
       <button class="btn-dev" onclick="openDevChat()">
@@ -433,6 +483,39 @@
         <span>Настройки</span>
       </button>
     </nav>
+  </div>
+
+  <!-- ШТОРКА УСТАНОВКИ PIN-КОДА -->
+  <div class="modal-bg" id="pin-setup-modal" onclick="if(event.target===this) closePinSetupModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">Установить PIN-код</div>
+        <button class="del" onclick="closePinSetupModal()">×</button>
+      </div>
+      <div class="field">
+        <label class="field-lbl" for="pin-setup-input">Придумайте 4 цифры</label>
+        <input id="pin-setup-input" type="password" maxlength="4" inputmode="numeric" placeholder="••••" style="text-align:center;font-size:24px;letter-spacing:10px">
+      </div>
+      <button class="btn-blue" onclick="savePinSetup()">Сохранить PIN-код</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА «ИТОГ ДНЯ ЗА 30 СЕКУНД» -->
+  <div class="modal-bg" id="daily-checkin-modal" onclick="if(event.target===this) closeDailyCheckin()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">Итог дня</div>
+          <div class="sheet-date" id="dc-step-lbl">Шаг 1</div>
+        </div>
+        <button class="del" onclick="closeDailyCheckin()">×</button>
+      </div>
+      <div id="dc-body" style="margin-bottom:16px"></div>
+      <div class="row" style="margin-bottom:0">
+        <button type="button" class="btn-ghost" id="dc-prev-btn" style="flex:1;display:none" onclick="dcPrev()">← Назад</button>
+        <button type="button" class="btn-blue" id="dc-next-btn" style="flex:2" onclick="dcNext()">Далее →</button>
+      </div>
+    </div>
   </div>
 
   <!-- ШТОРКА ДНЯ ЦИКЛА -->
@@ -1247,144 +1330,4 @@
   </div>
 
   <!-- ШТОРКА ФИНАНСОВОЙ ОПЕРАЦИИ И ДОЛГОВ -->
-  <div class="modal-bg" id="finance-modal" onclick="if(event.target===this) closeFinanceModal()">
-    <div class="sheet">
-      <div class="sheet-head"><div class="sheet-title" id="fm-modal-title">Новая операция</div><button class="del" onclick="closeFinanceModal()">×</button></div>
-      <div class="seg col-4">
-        <button type="button" id="ft-expense" class="active" onclick="setFmOpType('expense')">Расход</button>
-        <button type="button" id="ft-income" onclick="setFmOpType('income')">Доход</button>
-        <button type="button" id="ft-transfer" onclick="setFmOpType('transfer')">Перевод</button>
-        <button type="button" id="ft-debt" onclick="setFmOpType('debt')">Долг</button>
-      </div>
-
-      <div id="fm-debt-dir-wrap" style="display:none">
-        <div class="seg" style="margin-bottom:10px">
-          <button type="button" id="dd-lent" class="active" onclick="setFmDebtDir('lent')">Дал в долг</button>
-          <button type="button" id="dd-borrowed" onclick="setFmDebtDir('borrowed')">Взял в долг</button>
-        </div>
-      </div>
-
-      <div class="field" id="fm-person-wrap" style="display:none">
-        <label class="field-lbl" id="fm-person-lbl" for="fm-person">Кому заняли</label>
-        <input id="fm-person" type="text" placeholder="Имя (напр. Алексей)">
-      </div>
-
-      <div class="row">
-        <div style="flex:1"><label class="field-lbl" for="fm-amount">Сумма, ₽</label><input id="fm-amount" type="number" inputmode="decimal" placeholder="0"></div>
-        <div style="flex:1"><label class="field-lbl" id="fm-date-lbl" for="fm-date">Дата</label><input id="fm-date" type="date"></div>
-      </div>
-
-      <div class="field" id="fm-due-wrap" style="display:none">
-        <label class="field-lbl" for="fm-due-date">Срок возврата</label>
-        <input id="fm-due-date" type="date">
-        <div class="quick-dates">
-          <button type="button" class="qdate-btn" onclick="setFmDueQuick(7)">+7 дн.</button>
-          <button type="button" class="qdate-btn" onclick="setFmDueQuick(14)">+14 дн.</button>
-          <button type="button" class="qdate-btn" onclick="setFmDueQuick(30)">+30 дн.</button>
-        </div>
-      </div>
-
-      <div class="field" id="fm-cat-wrap">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-          <label class="field-lbl" style="margin:0" for="fm-cat">Категория</label>
-          <button type="button" id="fm-add-cat-btn" class="link-btn" style="padding:0;font-size:12px" onclick="addCustomExpenseCat()">+ Своя категория</button>
-        </div>
-        <select id="fm-cat"></select>
-      </div>
-
-      <div class="row">
-        <div style="flex:1">
-          <label class="field-lbl" id="fm-wallet-lbl" for="fm-wallet">Счёт</label>
-          <select id="fm-wallet"><option value="card">💳 Карта</option><option value="cash">💵 Наличные</option><option value="savings">🏦 Накопления</option></select>
-        </div>
-        <div style="flex:1;display:none" id="fm-to-wallet-wrap">
-          <label class="field-lbl" for="fm-to-wallet">Куда</label>
-          <select id="fm-to-wallet"><option value="savings">🏦 Накопления</option><option value="card">💳 Карта</option><option value="cash">💵 Наличные</option></select>
-        </div>
-      </div>
-
-      <div class="field"><label class="field-lbl" for="fm-note">Комментарий</label><input id="fm-note" type="text" placeholder="Необязательно"></div>
-      <button class="btn-blue" id="fm-submit-btn" onclick="saveFinanceFromModal()">Сохранить операцию</button>
-    </div>
-  </div>
-
-  <!-- ШТОРКИ: ПРАВИЛО БЮДЖЕТА / ЦЕЛИ / РЕГУЛЯРНЫЕ -->
-  <div class="modal-bg" id="budget-rule-modal" onclick="if(event.target===this) this.classList.remove('open')">
-    <div class="sheet">
-      <div class="sheet-head"><div class="sheet-title">Правило бюджета от дохода (%)</div><button class="del" onclick="document.getElementById('budget-rule-modal').classList.remove('open')">×</button></div>
-      <div class="row">
-        <div><label class="field-lbl">Обязательные %</label><input id="br-needs" type="number" inputmode="numeric"></div>
-        <div><label class="field-lbl">Желания %</label><input id="br-wants" type="number" inputmode="numeric"></div>
-        <div><label class="field-lbl">Накопления %</label><input id="br-savings" type="number" inputmode="numeric"></div>
-      </div>
-      <button class="btn-blue" onclick="saveBudgetRule()">Сохранить правило</button>
-    </div>
-  </div>
-
-  <div class="modal-bg" id="goal-modal" onclick="if(event.target===this) this.classList.remove('open')">
-    <div class="sheet">
-      <div class="sheet-head"><div class="sheet-title">Новая цель накопления</div><button class="del" onclick="document.getElementById('goal-modal').classList.remove('open')">×</button></div>
-      <div class="field"><label class="field-lbl">Название цели</label><input id="gm-title" type="text" placeholder="Напр. Подушка безопасности"></div>
-      <div class="row">
-        <div><label class="field-lbl">Нужная сумма, ₽</label><input id="gm-target" type="number" inputmode="decimal"></div>
-        <div><label class="field-lbl">Уже отложено, ₽</label><input id="gm-saved" type="number" inputmode="decimal" placeholder="0"></div>
-      </div>
-      <button class="btn-blue" onclick="saveGoalFromModal()">Создать цель</button>
-    </div>
-  </div>
-
-  <div class="modal-bg" id="rec-modal" onclick="if(event.target===this) this.classList.remove('open')">
-    <div class="sheet">
-      <div class="sheet-head"><div class="sheet-title">Обязательный платёж</div><button class="del" onclick="document.getElementById('rec-modal').classList.remove('open')">×</button></div>
-      <div class="field"><label class="field-lbl">Название</label><input id="rm-title" type="text" placeholder="Напр. Аренда, Интернет, Подписка"></div>
-      <div class="row">
-        <div><label class="field-lbl">Сумма, ₽</label><input id="rm-amount" type="number" inputmode="decimal"></div>
-        <div><label class="field-lbl">День месяца (1–31)</label><input id="rm-day" type="number" inputmode="numeric" value="10"></div>
-      </div>
-      <button class="btn-blue" onclick="saveRecurringFromModal()">Добавить платёж</button>
-    </div>
-  </div>
-
-  <!-- ШТОРКА ЗАДАЧ НА ДАТУ -->
-  <div class="modal-bg" id="date-tasks-modal" onclick="if(event.target===this) closeDateTasksModal()">
-    <div class="sheet">
-      <div class="sheet-head"><div class="sheet-title" id="date-modal-title">Задачи на дату</div><button class="del" onclick="closeDateTasksModal()">×</button></div>
-      <div class="date-modal-scroll" id="date-modal-list"></div>
-      <button class="btn-blue" onclick="openTaskModal({ date: selectedDate })">+ Создать задачу на этот день</button>
-    </div>
-  </div>
-
-  <!-- РЕЗЕРВНАЯ ШТОРКА -->
-  <div class="modal-bg" id="quick-modal" onclick="if(event.target===this) closeModal()">
-    <div class="sheet">
-      <div class="sheet-head">
-        <div><div class="sheet-title">Новый замер</div><div class="sheet-date" id="modal-date-lbl">Дата: сегодня</div></div>
-        <button class="del" onclick="closeModal()">×</button>
-      </div>
-      <div id="form-metric">
-        <div class="row"><input id="met-name" type="text" placeholder="Показатель (Жидкости, Вес, Сахар...)"></div>
-        <div class="row">
-          <input id="met-val" type="number" step="0.1" inputmode="decimal" placeholder="Значение">
-          <input id="met-unit" type="text" placeholder="Ед. (мл, кг, ммоль/л)">
-        </div>
-        <button class="btn-primary" style="margin-bottom:0" onclick="addMetric()">Сохранить замер</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="storage.js?c=30"></script>
-  <script src="tasks.js?c=30"></script>
-  <script src="finance.js?c=30"></script>
-  <script src="sleep.js?c=30"></script>
-  <script src="metrics.js?c=30"></script>
-  <script src="nutrition.js?c=30"></script>
-  <script src="sport.js?c=30"></script>
-  <script src="mood.js?c=30"></script>
-  <script src="antihabits.js?c=30"></script>
-  <script src="cycle.js?c=30"></script>
-  <script src="intimacy.js?c=30"></script>
-  <script src="auto.js?c=30"></script>
-  <script src="snow.js?c=30"></script>
-  <script src="app.js?c=30"></script>
-</body>
-</html>
+  <div class="modal
