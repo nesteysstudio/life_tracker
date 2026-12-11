@@ -1056,6 +1056,10 @@ function render() {
   } catch (e) { console.error(e); }
 }
 
+function parsedOrEmpty(obj) {
+  return (obj && typeof obj === 'object') ? obj : {};
+}
+
 document.getElementById('app-version').textContent = 'v' + APP_VERSION;
 document.getElementById('dev-username').textContent = '@' + DEV_USERNAME;
 
@@ -1083,7 +1087,3 @@ DB.load(saved => {
   syncFloatingActionButtons();
   render();
 });
-
-function parsedOrEmpty(obj) {
-  return (obj && typeof obj === 'object') ? obj : {};
-}
