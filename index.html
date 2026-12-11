@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=29">
+  <link rel="stylesheet" href="style.css?c=30">
 </head>
 <body>
 
@@ -235,6 +235,28 @@
       <div class="card" id="ah-history-card" style="display:none"></div>
     </div>
 
+    <!-- Цикл -->
+    <div id="sphere-sub-cycle" class="sphere-sub" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title">Цикл</h2>
+      </div>
+      <div class="card" id="cycle-hero-card"></div>
+      <div class="card" id="cycle-cal-card"></div>
+      <div class="card" id="cycle-history-card"></div>
+    </div>
+
+    <!-- Секс (18+) -->
+    <div id="sphere-sub-intimacy" class="sphere-sub tasks-scroll-pad" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title">Секс</h2>
+      </div>
+      <div class="card" id="int-hero-card"></div>
+      <div class="card" id="int-stats-card"></div>
+      <div class="card" id="int-list"></div>
+    </div>
+
     <!-- В планах -->
     <div id="sphere-sub-soon" class="sphere-sub" style="display:none">
       <div class="sphere-bar">
@@ -334,7 +356,7 @@
     <div class="card">
       <div class="about-row">
         <div><div class="item-title" style="font-size:14px">Версия приложения</div><div class="item-sub">Life Tracker</div></div>
-        <span class="version-pill" id="app-version">v0.6</span>
+        <span class="version-pill" id="app-version">v0.7</span>
       </div>
       <span class="field-lbl">Есть идея или нашли баг?</span>
       <button class="btn-dev" onclick="openDevChat()">
@@ -348,6 +370,13 @@
       <div class="field"><textarea id="backup-input" rows="3" placeholder="Вставьте сюда скопированный JSON..."></textarea></div>
       <div class="field"><button class="btn-ghost" onclick="restoreBackup()">Восстановить из текста</button></div>
       <div class="field" style="margin-top:16px"><button class="btn-danger" onclick="clearAllData()">Сбросить все записи</button></div>
+    </div>
+
+    <div class="card">
+      <div class="toggle-row" style="padding:2px 0">
+        <div class="item-title" style="font-size:15px">18+</div>
+        <button class="switch" id="sw-adult" onclick="toggleAdultMode()"></button>
+      </div>
     </div>
   </div>
 
@@ -376,6 +405,9 @@
   <div class="fab-task-wrap" id="fab-antihabits-wrap">
     <button class="btn-blue-float" onclick="openAntihabitModal()">+ Добавить антипривычку</button>
   </div>
+  <div class="fab-task-wrap" id="fab-intimacy-wrap">
+    <button class="btn-blue-float" onclick="openIntimacyModal({ date: selectedDate })">+ Добавить запись</button>
+  </div>
 
   <!-- НИЖНЯЯ НАВИГАЦИЯ -->
   <div class="nav-wrap">
@@ -401,6 +433,128 @@
         <span>Настройки</span>
       </button>
     </nav>
+  </div>
+
+  <!-- ШТОРКА ДНЯ ЦИКЛА -->
+  <div class="modal-bg" id="cycle-day-modal" onclick="if(event.target===this) closeCycleDayModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title" id="cyc-modal-title">Отметка цикла</div>
+        <button class="del" onclick="closeCycleDayModal()">×</button>
+      </div>
+
+      <div class="toggle-row" style="margin-bottom:12px">
+        <div>
+          <div class="item-title" style="font-size:15px">🩸 Месячные в этот день</div>
+          <div class="item-sub">Отобразится в календаре цикла и на главном экране</div>
+        </div>
+        <button type="button" class="switch on" id="cyc-sw-period" onclick="toggleCycPeriodSwitch()"></button>
+      </div>
+
+      <div class="field" id="cyc-flow-wrap">
+        <span class="field-lbl">Интенсивность</span>
+        <div class="seg col-3" style="margin-bottom:0">
+          <button type="button" id="cycf-light" onclick="setCycFlow('light')">Лёгкие</button>
+          <button type="button" id="cycf-medium" class="active" onclick="setCycFlow('medium')">Средние</button>
+          <button type="button" id="cycf-heavy" onclick="setCycFlow('heavy')">Обильные</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Симптомы</span>
+        <div class="tag-picker" id="cyc-symptoms-picker" style="margin-bottom:0"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-lbl" for="cyc-note">Заметка (необяз.)</label>
+        <input id="cyc-note" type="text" placeholder="Самочувствие, лекарства...">
+      </div>
+
+      <button class="btn-blue" onclick="saveCycleDayFromModal()">Сохранить</button>
+      <button class="btn-danger" id="cyc-delete-btn" style="display:none;margin-top:8px" onclick="deleteCycleDayFromModal()">Удалить отметку</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА СФЕРЫ СЕКС (18+) -->
+  <div class="modal-bg" id="intimacy-modal" onclick="if(event.target===this) closeIntimacyModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title" id="int-modal-title">Новая запись</div>
+        <button class="del" onclick="closeIntimacyModal()">×</button>
+      </div>
+
+      <div class="seg" style="margin-bottom:12px">
+        <button type="button" id="int-m-partner" class="active" onclick="setIntMode('partner')">С партнёром</button>
+        <button type="button" id="int-m-solo" onclick="setIntMode('solo')">Соло</button>
+      </div>
+
+      <div class="field" id="int-partner-wrap">
+        <label class="field-lbl" for="int-partner">Партнёр (необяз.)</label>
+        <input id="int-partner" type="text" placeholder="Имя или метка">
+        <div class="quick-dates" id="int-partner-chips"></div>
+      </div>
+
+      <div class="field" id="int-prot-wrap">
+        <span class="field-lbl">Защита</span>
+        <div class="tag-picker" id="int-prot-picker" style="margin-bottom:0"></div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1">
+          <span class="field-lbl">Оргазм</span>
+          <div class="seg" style="margin-bottom:0">
+            <button type="button" id="int-org-yes" class="active" onclick="setIntOrgasm(true)">Да</button>
+            <button type="button" id="int-org-no" onclick="setIntOrgasm(false)">Нет</button>
+          </div>
+        </div>
+        <div style="flex:1">
+          <label class="field-lbl" for="int-duration">Длительность, мин</label>
+          <input id="int-duration" type="number" inputmode="numeric" value="20">
+        </div>
+      </div>
+
+      <div class="quick-dates" style="margin-top:-4px;margin-bottom:12px">
+        <button type="button" class="qdate-btn" onclick="setIntDurQuick(10)">10 мин</button>
+        <button type="button" class="qdate-btn" onclick="setIntDurQuick(20)">20 мин</button>
+        <button type="button" class="qdate-btn" onclick="setIntDurQuick(30)">30 мин</button>
+        <button type="button" class="qdate-btn" onclick="setIntDurQuick(45)">45 мин</button>
+        <button type="button" class="qdate-btn" onclick="setIntDurQuick(60)">60 мин</button>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Оценка (1–5)</span>
+        <div class="mood-scale">
+          <button type="button" id="int-r-1" onclick="setIntRating(1)">★ 1</button>
+          <button type="button" id="int-r-2" onclick="setIntRating(2)">★ 2</button>
+          <button type="button" id="int-r-3" onclick="setIntRating(3)">★ 3</button>
+          <button type="button" id="int-r-4" onclick="setIntRating(4)">★ 4</button>
+          <button type="button" id="int-r-5" class="active" onclick="setIntRating(5)">★ 5</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Место</span>
+        <div class="tag-picker" id="int-place-picker" style="margin-bottom:0"></div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Теги</span>
+        <div class="tag-picker" id="int-tags-picker" style="margin-bottom:0"></div>
+      </div>
+
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="int-date">Дата</label><input id="int-date" type="date"></div>
+        <div style="flex:1"><label class="field-lbl" for="int-time">Время</label><input id="int-time" type="time"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-lbl" for="int-note">Заметка (необяз.)</label>
+        <input id="int-note" type="text" placeholder="Детали или впечатления...">
+      </div>
+
+      <button class="btn-blue" onclick="saveIntimacyFromModal()">Сохранить</button>
+      <button class="btn-danger" id="int-delete-btn" style="display:none;margin-top:8px" onclick="deleteIntimacyFromModal()">Удалить запись</button>
+    </div>
   </div>
 
   <!-- ШТОРКА ЗАМЕТКИ -->
@@ -1218,17 +1372,19 @@
     </div>
   </div>
 
-  <script src="storage.js?c=29"></script>
-  <script src="tasks.js?c=29"></script>
-  <script src="finance.js?c=29"></script>
-  <script src="sleep.js?c=29"></script>
-  <script src="metrics.js?c=29"></script>
-  <script src="nutrition.js?c=29"></script>
-  <script src="sport.js?c=29"></script>
-  <script src="mood.js?c=29"></script>
-  <script src="antihabits.js?c=29"></script>
-  <script src="auto.js?c=29"></script>
-  <script src="snow.js?c=29"></script>
-  <script src="app.js?c=29"></script>
+  <script src="storage.js?c=30"></script>
+  <script src="tasks.js?c=30"></script>
+  <script src="finance.js?c=30"></script>
+  <script src="sleep.js?c=30"></script>
+  <script src="metrics.js?c=30"></script>
+  <script src="nutrition.js?c=30"></script>
+  <script src="sport.js?c=30"></script>
+  <script src="mood.js?c=30"></script>
+  <script src="antihabits.js?c=30"></script>
+  <script src="cycle.js?c=30"></script>
+  <script src="intimacy.js?c=30"></script>
+  <script src="auto.js?c=30"></script>
+  <script src="snow.js?c=30"></script>
+  <script src="app.js?c=30"></script>
 </body>
 </html>
