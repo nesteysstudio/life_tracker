@@ -1330,4 +1330,145 @@
   </div>
 
   <!-- ШТОРКА ФИНАНСОВОЙ ОПЕРАЦИИ И ДОЛГОВ -->
-  <div class="modal
+  <div class="modal-bg" id="finance-modal" onclick="if(event.target===this) closeFinanceModal()">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title" id="fm-modal-title">Новая операция</div><button class="del" onclick="closeFinanceModal()">×</button></div>
+      <div class="seg col-4">
+        <button type="button" id="ft-expense" class="active" onclick="setFmOpType('expense')">Расход</button>
+        <button type="button" id="ft-income" onclick="setFmOpType('income')">Доход</button>
+        <button type="button" id="ft-transfer" onclick="setFmOpType('transfer')">Перевод</button>
+        <button type="button" id="ft-debt" onclick="setFmOpType('debt')">Долг</button>
+      </div>
+
+      <div id="fm-debt-dir-wrap" style="display:none">
+        <div class="seg" style="margin-bottom:10px">
+          <button type="button" id="dd-lent" class="active" onclick="setFmDebtDir('lent')">Дал в долг</button>
+          <button type="button" id="dd-borrowed" onclick="setFmDebtDir('borrowed')">Взял в долг</button>
+        </div>
+      </div>
+
+      <div class="field" id="fm-person-wrap" style="display:none">
+        <label class="field-lbl" id="fm-person-lbl" for="fm-person">Кому заняли</label>
+        <input id="fm-person" type="text" placeholder="Имя (напр. Алексей)">
+      </div>
+
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="fm-amount">Сумма, ₽</label><input id="fm-amount" type="number" inputmode="decimal" placeholder="0"></div>
+        <div style="flex:1"><label class="field-lbl" id="fm-date-lbl" for="fm-date">Дата</label><input id="fm-date" type="date"></div>
+      </div>
+
+      <div class="field" id="fm-due-wrap" style="display:none">
+        <label class="field-lbl" for="fm-due-date">Срок возврата</label>
+        <input id="fm-due-date" type="date">
+        <div class="quick-dates">
+          <button type="button" class="qdate-btn" onclick="setFmDueQuick(7)">+7 дн.</button>
+          <button type="button" class="qdate-btn" onclick="setFmDueQuick(14)">+14 дн.</button>
+          <button type="button" class="qdate-btn" onclick="setFmDueQuick(30)">+30 дн.</button>
+        </div>
+      </div>
+
+      <div class="field" id="fm-cat-wrap">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <label class="field-lbl" style="margin:0" for="fm-cat">Категория</label>
+          <button type="button" id="fm-add-cat-btn" class="link-btn" style="padding:0;font-size:12px" onclick="addCustomExpenseCat()">+ Своя категория</button>
+        </div>
+        <select id="fm-cat"></select>
+      </div>
+
+      <div class="row">
+        <div style="flex:1">
+          <label class="field-lbl" id="fm-wallet-lbl" for="fm-wallet">Счёт</label>
+          <select id="fm-wallet"><option value="card">💳 Карта</option><option value="cash">💵 Наличные</option><option value="savings">🏦 Накопления</option></select>
+        </div>
+        <div style="flex:1;display:none" id="fm-to-wallet-wrap">
+          <label class="field-lbl" for="fm-to-wallet">Куда</label>
+          <select id="fm-to-wallet"><option value="savings">🏦 Накопления</option><option value="card">💳 Карта</option><option value="cash">💵 Наличные</option></select>
+        </div>
+      </div>
+
+      <div class="field"><label class="field-lbl" for="fm-note">Комментарий</label><input id="fm-note" type="text" placeholder="Необязательно"></div>
+      <button class="btn-blue" id="fm-submit-btn" onclick="saveFinanceFromModal()">Сохранить операцию</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКИ: ПРАВИЛО БЮДЖЕТА / ЦЕЛИ / РЕГУЛЯРНЫЕ -->
+  <div class="modal-bg" id="budget-rule-modal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">Правило бюджета от дохода (%)</div><button class="del" onclick="document.getElementById('budget-rule-modal').classList.remove('open')">×</button></div>
+      <div class="row">
+        <div><label class="field-lbl">Обязательные %</label><input id="br-needs" type="number" inputmode="numeric"></div>
+        <div><label class="field-lbl">Желания %</label><input id="br-wants" type="number" inputmode="numeric"></div>
+        <div><label class="field-lbl">Накопления %</label><input id="br-savings" type="number" inputmode="numeric"></div>
+      </div>
+      <button class="btn-blue" onclick="saveBudgetRule()">Сохранить правило</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="goal-modal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">Новая цель накопления</div><button class="del" onclick="document.getElementById('goal-modal').classList.remove('open')">×</button></div>
+      <div class="field"><label class="field-lbl">Название цели</label><input id="gm-title" type="text" placeholder="Напр. Подушка безопасности"></div>
+      <div class="row">
+        <div><label class="field-lbl">Нужная сумма, ₽</label><input id="gm-target" type="number" inputmode="decimal"></div>
+        <div><label class="field-lbl">Уже отложено, ₽</label><input id="gm-saved" type="number" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <button class="btn-blue" onclick="saveGoalFromModal()">Создать цель</button>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="rec-modal" onclick="if(event.target===this) this.classList.remove('open')">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">Обязательный платёж</div><button class="del" onclick="document.getElementById('rec-modal').classList.remove('open')">×</button></div>
+      <div class="field"><label class="field-lbl">Название</label><input id="rm-title" type="text" placeholder="Напр. Аренда, Интернет, Подписка"></div>
+      <div class="row">
+        <div><label class="field-lbl">Сумма, ₽</label><input id="rm-amount" type="number" inputmode="decimal"></div>
+        <div><label class="field-lbl">День месяца (1–31)</label><input id="rm-day" type="number" inputmode="numeric" value="10"></div>
+      </div>
+      <button class="btn-blue" onclick="saveRecurringFromModal()">Добавить платёж</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА ЗАДАЧ НА ДАТУ -->
+  <div class="modal-bg" id="date-tasks-modal" onclick="if(event.target===this) closeDateTasksModal()">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title" id="date-modal-title">Задачи на дату</div><button class="del" onclick="closeDateTasksModal()">×</button></div>
+      <div class="date-modal-scroll" id="date-modal-list"></div>
+      <button class="btn-blue" onclick="openTaskModal({ date: selectedDate })">+ Создать задачу на этот день</button>
+    </div>
+  </div>
+
+  <!-- РЕЗЕРВНАЯ ШТОРКА -->
+  <div class="modal-bg" id="quick-modal" onclick="if(event.target===this) closeModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div><div class="sheet-title">Новый замер</div><div class="sheet-date" id="modal-date-lbl">Дата: сегодня</div></div>
+        <button class="del" onclick="closeModal()">×</button>
+      </div>
+      <div id="form-metric">
+        <div class="row"><input id="met-name" type="text" placeholder="Показатель (Жидкости, Вес, Сахар...)"></div>
+        <div class="row">
+          <input id="met-val" type="number" step="0.1" inputmode="decimal" placeholder="Значение">
+          <input id="met-unit" type="text" placeholder="Ед. (мл, кг, ммоль/л)">
+        </div>
+        <button class="btn-primary" style="margin-bottom:0" onclick="addMetric()">Сохранить замер</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="storage.js?c=31"></script>
+  <script src="tasks.js?c=31"></script>
+  <script src="finance.js?c=31"></script>
+  <script src="sleep.js?c=31"></script>
+  <script src="metrics.js?c=31"></script>
+  <script src="nutrition.js?c=31"></script>
+  <script src="sport.js?c=31"></script>
+  <script src="mood.js?c=31"></script>
+  <script src="antihabits.js?c=31"></script>
+  <script src="cycle.js?c=31"></script>
+  <script src="intimacy.js?c=31"></script>
+  <script src="auto.js?c=31"></script>
+  <script src="snow.js?c=31"></script>
+  <script src="security.js?c=31"></script>
+  <script src="app.js?c=31"></script>
+</body>
+</html>
