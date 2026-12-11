@@ -1,8 +1,15 @@
-let editingFinId = null;
-let editingDebtId = null;
 let fmOpType = 'expense'; // 'expense' | 'income' | 'transfer' | 'debt'
 let fmDebtDir = 'lent';   // 'lent' | 'borrowed'
-let finCatFilter = null;
+let finCatPeriod = 'month'; // 'month' | '7d' | 'day'
+let finSelectedCatFilter = null;
+let salTempItems = [];
+
+const DEFAULT_SALARY_PARTS = [
+  { name: 'Оклад', amount: '' },
+  { name: 'Премия', amount: '' },
+  { name: 'Переработки / Ночные', amount: '' },
+  { name: 'Надбавки / Бонусы', amount: '' }
+];
 
 function updateFloatingFinBtn() {
   const wrap = document.getElementById('fab-fin-wrap');
@@ -12,115 +19,66 @@ function updateFloatingFinBtn() {
 
 function setFinFilter(f) {
   finFilter = f;
-  if (f !== 'expense') finCatFilter = null;
   ['all', 'expense', 'income', 'transfer'].forEach(k => {
-    const btn = document.getElementById('ff-' + k);
-    if (btn) btn.classList.toggle('active', k === f);
+    const b = document.getElementById('ff-' + k);
+    if (b) b.classList.toggle('active', k === f);
   });
+  renderFinanceList();
+}
+
+function setFinCatPeriod(p) {
+  finCatPeriod = p;
+  finSelectedCatFilter = null;
   renderFinanceList();
 }
 
 function toggleFinCatFilter(catName) {
-  if (finCatFilter === catName) {
-    finCatFilter = null;
-  } else {
-    finCatFilter = catName;
-    finFilter = 'expense';
-    ['all', 'expense', 'income', 'transfer'].forEach(k => {
-      const btn = document.getElementById('ff-' + k);
-      if (btn) btn.classList.toggle('active', k === 'expense');
-    });
-  }
-  renderFinanceList();
-}
-
-function clearFinCatFilter() {
-  finCatFilter = null;
+  finSelectedCatFilter = (finSelectedCatFilter === catName) ? null : catName;
   renderFinanceList();
 }
 
 function getWalletBalances() {
-  const bal = { card: 0, cash: 0, savings: 0 };
+  const bals = { card: 0, cash: 0, savings: 0 };
   (state.finances || []).forEach(f => {
     const amt = Number(f.amount || 0);
     const w = f.walletId || 'card';
     if (f.type === 'income') {
-      bal[w] = (bal[w] || 0) + amt;
+      bals[w] = (bals[w] || 0) + amt;
+    } else if (f.type === 'expense') {
+      bals[w] = (bals[w] || 0) - amt;
     } else if (f.type === 'transfer') {
       const to = f.toWalletId || 'savings';
-      bal[w] = (bal[w] || 0) - amt;
-      bal[to] = (bal[to] || 0) + amt;
-    } else {
-      bal[w] = (bal[w] || 0) - amt;
+      bals[w] = (bals[w] || 0) - amt;
+      bals[to] = (bals[to] || 0) + amt;
     }
   });
-
-  (state.finDebts || []).forEach(d => {
-    const w = d.walletId || 'card';
-    const outstanding = Math.max(0, Number(d.amount || 0) - Number(d.returnedAmount || 0));
-    if (d.direction === 'borrowed') {
-      bal[w] = (bal[w] || 0) + outstanding;
-    } else {
-      bal[w] = (bal[w] || 0) - outstanding;
-    }
-  });
-
-  return bal;
+  return bals;
 }
 
-function getExpenseMeta(catName) {
-  return FIN_EXPENSE_CATS.find(c => c.name === catName) || { name: catName, bucket: 'wants', color: '#94a3b8' };
-}
-
-function getDaysLeftInMonth(dateKey) {
-  const d = parseDateKey(dateKey);
-  const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  return Math.max(1, lastDay - d.getDate() + 1);
-}
-
-function getDebtDueInfo(dueDate) {
-  if (!dueDate) return { text: 'Без срока', cls: '' };
-  const today = parseDateKey(todayStr());
-  const due = parseDateKey(dueDate);
-  const diffDays = Math.round((due - today) / 86400000);
-  if (diffDays < 0) return { text: 'Просрочено на ' + Math.abs(diffDays) + ' дн.', cls: 'overdue' };
-  if (diffDays === 0) return { text: 'Срок сегодня', cls: 'soon' };
-  if (diffDays === 1) return { text: 'Срок завтра', cls: 'soon' };
-  if (diffDays <= 3) return { text: 'Осталось ' + diffDays + ' дн.', cls: 'soon' };
-  return { text: 'До ' + prettyDate(dueDate) + ' (' + diffDays + ' дн.)', cls: '' };
-}
-
-function populateFmCategories(type, selectedCat) {
+function populateFmCategories() {
   const sel = document.getElementById('fm-cat');
   if (!sel) return;
-  if (type === 'income') {
+  if (fmOpType === 'income') {
     sel.innerHTML = FIN_INCOME_CATS.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   } else {
-    sel.innerHTML = FIN_EXPENSE_CATS.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
-  }
-  if (selectedCat) sel.value = selectedCat;
-}
-
-function setFmDebtDir(dir) {
-  fmDebtDir = (dir === 'borrowed') ? 'borrowed' : 'lent';
-  const bLent = document.getElementById('dd-lent');
-  const bBor = document.getElementById('dd-borrowed');
-  if (bLent) bLent.classList.toggle('active', fmDebtDir === 'lent');
-  if (bBor) bBor.classList.toggle('active', fmDebtDir === 'borrowed');
-
-  const pLbl = document.getElementById('fm-person-lbl');
-  const pInp = document.getElementById('fm-person');
-  const wLbl = document.getElementById('fm-wallet-lbl');
-  if (pLbl) pLbl.textContent = fmDebtDir === 'lent' ? 'Кому заняли' : 'У кого заняли';
-  if (pInp) pInp.placeholder = fmDebtDir === 'lent' ? 'Имя (напр. Алексей)' : 'Имя (напр. Дмитрий)';
-  if (wLbl && fmOpType === 'debt') {
-    wLbl.textContent = fmDebtDir === 'lent' ? 'С какого счёта' : 'На какой счёт';
+    const cats = getAllExpenseCats();
+    sel.innerHTML = cats.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
   }
 }
 
-function setFmDueQuick(days) {
-  const inp = document.getElementById('fm-due-date');
-  if (inp) inp.value = shiftDateKey(todayStr(), days);
+function addCustomExpenseCat() {
+  const name = prompt('Название новой категории расходов (напр. Животные, Учёба):', '');
+  if (!name || !name.trim()) return;
+  const clean = name.trim().slice(0, 28);
+  if (!Array.isArray(state.customExpenseCats)) state.customExpenseCats = [];
+  if (!getAllExpenseCats().some(c => c.name.toLowerCase() === clean.toLowerCase())) {
+    state.customExpenseCats.push({ name: clean, bucket: 'wants', color: '#64748b' });
+    DB.save(state);
+  }
+  populateFmCategories();
+  const sel = document.getElementById('fm-cat');
+  if (sel) sel.value = clean;
+  showToast(`Категория «${clean}» добавлена`);
 }
 
 function setFmOpType(type) {
@@ -130,8 +88,8 @@ function setFmOpType(type) {
     if (b) b.classList.toggle('active', t === type);
   });
 
-  const isDebt = (type === 'debt');
-  const isTransfer = (type === 'transfer');
+  const isDebt = type === 'debt';
+  const isTransfer = type === 'transfer';
 
   document.getElementById('fm-debt-dir-wrap').style.display = isDebt ? 'block' : 'none';
   document.getElementById('fm-person-wrap').style.display = isDebt ? 'block' : 'none';
@@ -139,139 +97,58 @@ function setFmOpType(type) {
   document.getElementById('fm-cat-wrap').style.display = (!isDebt && !isTransfer) ? 'block' : 'none';
   document.getElementById('fm-to-wallet-wrap').style.display = isTransfer ? 'block' : 'none';
 
-  const dLbl = document.getElementById('fm-date-lbl');
-  if (dLbl) dLbl.textContent = isDebt ? 'Дата выдачи' : 'Дата';
+  const addCatBtn = document.getElementById('fm-add-cat-btn');
+  if (addCatBtn) addCatBtn.style.display = (type === 'expense') ? 'inline-block' : 'none';
 
-  const wLbl = document.getElementById('fm-wallet-lbl');
-  if (wLbl) {
-    if (isDebt) wLbl.textContent = fmDebtDir === 'lent' ? 'С какого счёта' : 'На какой счёт';
-    else if (isTransfer) wLbl.textContent = 'Откуда';
-    else wLbl.textContent = 'Счёт';
-  }
+  document.getElementById('fm-wallet-lbl').textContent = isTransfer ? 'Откуда' : 'Счёт';
+  document.getElementById('fm-submit-btn').textContent = isDebt ? 'Сохранить долг' : 'Сохранить операцию';
 
-  if (!isDebt && !isTransfer) populateFmCategories(type);
-  if (isDebt) setFmDebtDir(fmDebtDir);
+  if (!isDebt && !isTransfer) populateFmCategories();
+}
+
+function setFmDebtDir(dir) {
+  fmDebtDir = dir;
+  document.getElementById('dd-lent').classList.toggle('active', dir === 'lent');
+  document.getElementById('dd-borrowed').classList.toggle('active', dir === 'borrowed');
+  document.getElementById('fm-person-lbl').textContent = dir === 'lent' ? 'Кому заняли' : 'У кого заняли';
+}
+
+function setFmDueQuick(days) {
+  document.getElementById('fm-due-date').value = shiftDateKey(todayStr(), days);
 }
 
 function openFinanceModal(opts) {
   const o = opts || {};
-  editingFinId = null;
-  editingDebtId = null;
-  const qm = document.getElementById('quick-modal');
-  if (qm) qm.classList.remove('open');
-
-  const startType = o.type || 'expense';
-  document.getElementById('fm-modal-title').textContent = startType === 'debt' ? 'Новый долг' : 'Новая операция';
-  document.getElementById('fm-submit-btn').textContent = startType === 'debt' ? 'Сохранить долг' : 'Сохранить операцию';
   document.getElementById('fm-amount').value = '';
   document.getElementById('fm-date').value = o.date || selectedDate || todayStr();
-  document.getElementById('fm-due-date').value = shiftDateKey(todayStr(), 7);
-  document.getElementById('fm-person').value = '';
-  document.getElementById('fm-wallet').value = 'card';
-  document.getElementById('fm-to-wallet').value = 'savings';
   document.getElementById('fm-note').value = '';
+  document.getElementById('fm-person').value = '';
+  document.getElementById('fm-due-date').value = shiftDateKey(todayStr(), 14);
+  if (o.walletId) document.getElementById('fm-wallet').value = o.walletId;
 
-  fmDebtDir = o.direction || 'lent';
-  setFmOpType(startType);
-  if (o.category && startType !== 'transfer' && startType !== 'debt') {
-    populateFmCategories(startType, o.category);
-  }
-  document.getElementById('finance-modal').classList.add('open');
-}
-
-function openEditFinanceModal(id) {
-  const f = state.finances.find(x => x.id === id);
-  if (!f) return;
-  editingFinId = id;
-  editingDebtId = null;
-
-  document.getElementById('fm-modal-title').textContent = 'Редактировать операцию';
-  document.getElementById('fm-submit-btn').textContent = 'Сохранить изменения';
-  document.getElementById('fm-amount').value = f.amount || '';
-  document.getElementById('fm-date').value = f.date || selectedDate || todayStr();
-  document.getElementById('fm-wallet').value = f.walletId || 'card';
-  document.getElementById('fm-to-wallet').value = f.toWalletId || 'savings';
-  document.getElementById('fm-note').value = f.note || '';
-
-  const type = f.type || 'expense';
-  setFmOpType(type);
-  if (type !== 'transfer' && type !== 'debt') populateFmCategories(type, f.category);
-
-  document.getElementById('finance-modal').classList.add('open');
-}
-
-function openEditDebtModal(id) {
-  const d = (state.finDebts || []).find(x => x.id === id);
-  if (!d) return;
-  editingDebtId = id;
-  editingFinId = null;
-
-  document.getElementById('fm-modal-title').textContent = 'Редактировать долг';
-  document.getElementById('fm-submit-btn').textContent = 'Сохранить изменения';
-  document.getElementById('fm-amount').value = d.amount || '';
-  document.getElementById('fm-date').value = d.date || todayStr();
-  document.getElementById('fm-due-date').value = d.dueDate || '';
-  document.getElementById('fm-person').value = d.person || '';
-  document.getElementById('fm-wallet').value = d.walletId || 'card';
-  document.getElementById('fm-note').value = d.note || '';
-
-  fmDebtDir = d.direction || 'lent';
-  setFmOpType('debt');
+  setFmDebtDir('lent');
+  setFmOpType(o.type || 'expense');
   document.getElementById('finance-modal').classList.add('open');
 }
 
 function closeFinanceModal() {
-  editingFinId = null;
-  editingDebtId = null;
-  if (document.activeElement) {
-    try { document.activeElement.blur(); } catch (e) {}
-  }
+  if (document.activeElement) { try { document.activeElement.blur(); } catch (e) {} }
   document.getElementById('finance-modal').classList.remove('open');
 }
 
 function saveFinanceFromModal() {
   const amount = parseFloat(document.getElementById('fm-amount').value);
-  if (!amount || amount <= 0) {
-    showToast('Укажите сумму');
-    return;
-  }
   const date = document.getElementById('fm-date').value || selectedDate || todayStr();
   const walletId = document.getElementById('fm-wallet').value || 'card';
   const note = document.getElementById('fm-note').value.trim();
 
+  if (!amount || amount <= 0) return showToast('Укажите сумму');
+
   if (fmOpType === 'debt') {
     const person = document.getElementById('fm-person').value.trim();
     const dueDate = document.getElementById('fm-due-date').value || '';
-    if (!person) {
-      showToast('Укажите имя человека');
-      return;
-    }
+    if (!person) return showToast('Укажите имя');
     if (!Array.isArray(state.finDebts)) state.finDebts = [];
-
-    if (editingDebtId !== null) {
-      const item = state.finDebts.find(x => x.id === editingDebtId);
-      if (item) {
-        item.direction = fmDebtDir;
-        item.person = person;
-        item.amount = amount;
-        item.date = date;
-        item.dueDate = dueDate;
-        item.walletId = walletId;
-        item.note = note;
-        if ((item.returnedAmount || 0) >= amount) {
-          item.returnedAmount = amount;
-          item.closed = true;
-        } else {
-          item.closed = false;
-        }
-      }
-      closeFinanceModal();
-      haptic('success');
-      saveAndRender();
-      showToast('Данные сохранены — долг обновлён');
-      return;
-    }
-
     state.finDebts.unshift({
       id: Date.now() + Math.floor(Math.random() * 1000),
       direction: fmDebtDir,
@@ -282,103 +159,118 @@ function saveFinanceFromModal() {
       dueDate,
       walletId,
       note,
-      closed: false,
-      closedDate: ''
+      closed: false
     });
-
     closeFinanceModal();
     haptic('success');
     saveAndRender();
-    showToast('Данные сохранены — долг записан');
+    showToast('Долг записан');
     return;
   }
 
-  const toWalletId = document.getElementById('fm-to-wallet').value || 'savings';
-  const category = (fmOpType === 'transfer') ? 'Перевод' : document.getElementById('fm-cat').value;
+  const category = fmOpType === 'transfer' ? 'Перевод' : (document.getElementById('fm-cat').value || 'Прочее');
+  const toWalletId = fmOpType === 'transfer' ? (document.getElementById('fm-to-wallet').value || 'savings') : '';
+  if (fmOpType === 'transfer' && walletId === toWalletId) return showToast('Выберите разные счета');
 
-  if (fmOpType === 'transfer' && walletId === toWalletId) {
-    showToast('Выберите разные счета для перевода');
-    return;
-  }
-
-  if (editingFinId !== null) {
-    const item = state.finances.find(x => x.id === editingFinId);
-    if (item) {
-      item.type = fmOpType;
-      item.amount = amount;
-      item.date = date;
-      item.walletId = walletId;
-      item.toWalletId = (fmOpType === 'transfer') ? toWalletId : '';
-      item.category = category;
-      item.isCar = (fmOpType === 'expense' && category.startsWith('Авто'));
-      item.note = note;
-    }
-    closeFinanceModal();
-    haptic('success');
-    saveAndRender();
-    showToast('Данные сохранены — операция обновлена');
-    return;
-  }
-
+  if (!Array.isArray(state.finances)) state.finances = [];
   state.finances.unshift({
     id: Date.now() + Math.floor(Math.random() * 1000),
     type: fmOpType,
     amount,
     date,
-    walletId,
-    toWalletId: (fmOpType === 'transfer') ? toWalletId : '',
     category,
-    isCar: (fmOpType === 'expense' && category.startsWith('Авто')),
-    note
+    walletId,
+    toWalletId,
+    note,
+    isCar: fmOpType === 'expense' && category.startsWith('Авто')
   });
 
   closeFinanceModal();
   haptic('success');
   saveAndRender();
-  showToast('Данные сохранены — операция добавлена');
+  showToast('Операция сохранена');
 }
 
-function settleDebtFull(id) {
-  const d = (state.finDebts || []).find(x => x.id === id);
-  if (!d) return;
-  d.returnedAmount = d.amount;
-  d.closed = true;
-  d.closedDate = todayStr();
+/* --- Отдельный квадратик: Детализация зарплаты (Расчётка) --- */
+function getMonthSalaryTotal(monthKey) {
+  return (state.finances || [])
+    .filter(f => f.type === 'income' && (f.date || '').startsWith(monthKey) && (f.category === 'Зарплата' || f.category === 'Аванс / Премия'))
+    .reduce((a, f) => a + Number(f.amount || 0), 0);
+}
+
+function openSalaryModal() {
+  const monthKey = selectedDate.slice(0, 7);
+  const saved = (state.salaryBreakdowns && state.salaryBreakdowns[monthKey]) || null;
+  salTempItems = (saved && Array.isArray(saved.items) && saved.items.length)
+    ? saved.items.map(x => ({ name: x.name, amount: x.amount }))
+    : DEFAULT_SALARY_PARTS.map(x => ({ name: x.name, amount: x.amount }));
+
+  const d = parseDateKey(monthKey + '-01');
+  const titleEl = document.getElementById('sal-modal-title');
+  if (titleEl) titleEl.textContent = `Расчётка: ${MONTHS_NOM[d.getMonth()]} ${d.getFullYear()}`;
+
+  renderSalaryModalRows();
+  document.getElementById('salary-modal').classList.add('open');
+}
+
+function closeSalaryModal() {
+  if (document.activeElement) { try { document.activeElement.blur(); } catch (e) {} }
+  document.getElementById('salary-modal').classList.remove('open');
+}
+
+function updateSalRow(idx, field, val) {
+  if (!salTempItems[idx]) return;
+  salTempItems[idx][field] = val;
+  updateSalaryModalTotal();
+}
+
+function addSalaryRow() {
+  salTempItems.push({ name: '', amount: '' });
+  renderSalaryModalRows();
+}
+
+function removeSalaryRow(idx) {
+  salTempItems.splice(idx, 1);
+  renderSalaryModalRows();
+}
+
+function updateSalaryModalTotal() {
+  const total = salTempItems.reduce((a, x) => a + (parseFloat(x.amount) || 0), 0);
+  const el = document.getElementById('sal-total-preview');
+  if (el) el.textContent = fmtMoney(total);
+}
+
+function renderSalaryModalRows() {
+  const box = document.getElementById('sal-rows-wrap');
+  if (!box) return;
+  box.innerHTML = salTempItems.map((it, idx) => `
+    <div class="row" style="align-items:center;margin-bottom:8px">
+      <input type="text" style="flex:1.4" value="${esc(it.name)}" placeholder="Статья (Оклад, Премия...)" oninput="updateSalRow(${idx}, 'name', this.value)">
+      <input type="number" style="flex:1" inputmode="decimal" value="${esc(String(it.amount))}" placeholder="0 ₽" oninput="updateSalRow(${idx}, 'amount', this.value)">
+      <button type="button" class="del" onclick="removeSalaryRow(${idx})">×</button>
+    </div>
+  `).join('');
+  updateSalaryModalTotal();
+}
+
+function saveSalaryBreakdown() {
+  const monthKey = selectedDate.slice(0, 7);
+  const clean = salTempItems
+    .map(x => ({ name: String(x.name || '').trim(), amount: Math.max(0, parseFloat(x.amount) || 0) }))
+    .filter(x => x.name && x.amount > 0);
+
+  if (!state.salaryBreakdowns || typeof state.salaryBreakdowns !== 'object') state.salaryBreakdowns = {};
+  state.salaryBreakdowns[monthKey] = { items: clean };
+
+  closeSalaryModal();
   haptic('success');
   saveAndRender();
-  showToast('Долг закрыт');
+  showToast('Расчётка сохранена');
 }
 
-function settleDebtPartial(id) {
-  const d = (state.finDebts || []).find(x => x.id === id);
-  if (!d) return;
-  const rem = Math.max(0, d.amount - (d.returnedAmount || 0));
-  const raw = prompt('Сколько вернули (' + d.person + '), ₽? Остаток: ' + rem, String(rem));
-  const add = parseFloat(raw);
-  if (!add || add <= 0) return;
-  d.returnedAmount = Math.min(d.amount, (d.returnedAmount || 0) + add);
-  if (d.returnedAmount >= d.amount) {
-    d.closed = true;
-    d.closedDate = todayStr();
-  }
-  haptic('success');
-  saveAndRender();
-  showToast(d.closed ? 'Долг полностью закрыт' : 'Внесён возврат ' + fmtMoney(add));
-}
-
-function reopenDebt(id) {
-  const d = (state.finDebts || []).find(x => x.id === id);
-  if (!d) return;
-  d.closed = false;
-  d.closedDate = '';
-  if ((d.returnedAmount || 0) >= d.amount) d.returnedAmount = 0;
-  haptic('light');
-  saveAndRender();
-  showToast('Долг снова активен');
-}
-
+/* --- Правило бюджета, Цели, Долги --- */
 function openBudgetRuleModal() {
-  const r = state.settings.budgetRule || { needs: 50, wants: 30, savings: 20 };
+  const r = (state.settings && state.settings.budgetRule) || { needs: 50, wants: 30, savings: 20 };
   document.getElementById('br-needs').value = r.needs;
   document.getElementById('br-wants').value = r.wants;
   document.getElementById('br-savings').value = r.savings;
@@ -386,16 +278,11 @@ function openBudgetRuleModal() {
 }
 
 function saveBudgetRule() {
-  const n = Math.max(0, parseInt(document.getElementById('br-needs').value, 10) || 0);
-  const w = Math.max(0, parseInt(document.getElementById('br-wants').value, 10) || 0);
-  const s = Math.max(0, parseInt(document.getElementById('br-savings').value, 10) || 0);
-  if (n + w + s !== 100) {
-    showToast('Сумма процентов должна быть 100%');
-    return;
-  }
+  const n = parseInt(document.getElementById('br-needs').value, 10) || 50;
+  const w = parseInt(document.getElementById('br-wants').value, 10) || 30;
+  const s = parseInt(document.getElementById('br-savings').value, 10) || 20;
   state.settings.budgetRule = { needs: n, wants: w, savings: s };
   document.getElementById('budget-rule-modal').classList.remove('open');
-  haptic('success');
   saveAndRender();
   showToast('Правило бюджета сохранено');
 }
@@ -411,246 +298,230 @@ function saveGoalFromModal() {
   const title = document.getElementById('gm-title').value.trim();
   const target = parseFloat(document.getElementById('gm-target').value);
   const saved = parseFloat(document.getElementById('gm-saved').value) || 0;
-  if (!title || !target || target <= 0) {
-    showToast('Укажите название и целевую сумму');
-    return;
-  }
+  if (!title || !target || target <= 0) return showToast('Укажите название и сумму');
   if (!Array.isArray(state.finGoals)) state.finGoals = [];
   state.finGoals.unshift({ id: Date.now(), title, target, saved });
   document.getElementById('goal-modal').classList.remove('open');
   haptic('success');
   saveAndRender();
-  showToast('Цель накопления создана');
+  showToast('Цель создана');
 }
 
 function topUpGoal(id) {
   const g = (state.finGoals || []).find(x => x.id === id);
   if (!g) return;
-  const raw = prompt('На сколько пополнить «' + g.title + '», ₽?', '1000');
-  const add = parseFloat(raw);
+  const add = parseFloat(prompt(`Сколько добавить в цель «${g.title}»?`, '1000'));
   if (!add || add <= 0) return;
   g.saved = (g.saved || 0) + add;
   haptic('success');
   saveAndRender();
-  showToast('Копилка пополнена на ' + fmtMoney(add));
+  showToast(`+${fmtMoney(add)} к цели`);
 }
 
-function openRecurringModal() {
+function markDebtPaid(id) {
+  const d = (state.finDebts || []).find(x => x.id === id);
+  if (!d) return;
+  d.closed = true;
+  d.returnedAmount = d.amount;
+  haptic('success');
+  saveAndRender();
+  showToast('Долг закрыт');
+}
+
+function openRecModal() {
   document.getElementById('rm-title').value = '';
   document.getElementById('rm-amount').value = '';
-  document.getElementById('rm-day').value = '10';
   document.getElementById('rec-modal').classList.add('open');
 }
 
 function saveRecurringFromModal() {
   const title = document.getElementById('rm-title').value.trim();
   const amount = parseFloat(document.getElementById('rm-amount').value);
-  const day = Math.min(31, Math.max(1, parseInt(document.getElementById('rm-day').value, 10) || 1));
-  if (!title || !amount || amount <= 0) {
-    showToast('Укажите название и сумму платежа');
-    return;
-  }
+  const day = parseInt(document.getElementById('rm-day').value, 10) || 10;
+  if (!title || !amount || amount <= 0) return showToast('Укажите название и сумму');
   if (!Array.isArray(state.finRecurring)) state.finRecurring = [];
-  state.finRecurring.unshift({ id: Date.now(), title, amount, day, paidMonths: {} });
+  state.finRecurring.push({ id: Date.now(), title, amount, day });
   document.getElementById('rec-modal').classList.remove('open');
-  haptic('success');
   saveAndRender();
-  showToast('Регулярный платёж добавлен');
+  showToast('Платёж добавлен');
 }
 
-function toggleRecurringPaid(id) {
-  const r = (state.finRecurring || []).find(x => x.id === id);
-  if (!r) return;
-  if (!r.paidMonths) r.paidMonths = {};
-  const mKey = selectedDate.slice(0, 7);
-  if (r.paidMonths[mKey]) {
-    delete r.paidMonths[mKey];
-    saveAndRender();
-    showToast('Отметка оплаты снята');
-  } else {
-    r.paidMonths[mKey] = true;
-    state.finances.unshift({
-      id: Date.now(),
-      type: 'expense',
-      amount: r.amount,
-      date: selectedDate,
-      walletId: 'card',
-      category: 'Жильё и связь',
-      isCar: false,
-      note: 'Автоплатёж: ' + r.title
-    });
-    haptic('success');
-    saveAndRender();
-    showToast('Оплачено и записано в расходы');
-  }
-}
-
-function renderDebtsBlock() {
-  const dWrap = document.getElementById('fin-debts-wrap');
-  if (!dWrap) return;
-
-  const allDebts = state.finDebts || [];
-  const activeDebts = allDebts.filter(d => !d.closed);
-  const closedDebts = allDebts.filter(d => d.closed);
-
-  const lentSum = activeDebts
-    .filter(d => d.direction !== 'borrowed')
-    .reduce((a, d) => a + Math.max(0, d.amount - (d.returnedAmount || 0)), 0);
-  const borrowedSum = activeDebts
-    .filter(d => d.direction === 'borrowed')
-    .reduce((a, d) => a + Math.max(0, d.amount - (d.returnedAmount || 0)), 0);
-
-  dWrap.innerHTML = `
-    <div class="card">
-      <div class="home-sec-head" style="margin-bottom:8px">
-        <div class="item-title" style="font-size:15px">Долги и займы</div>
-        <button class="link-btn" onclick="openFinanceModal({ type: 'debt', direction: 'lent' })">+ Долг</button>
-      </div>
-      ${activeDebts.length ? `
-        <div class="debt-totals">
-          <div><span>Мне должны:</span> <b style="color:var(--mint)">${fmtMoney(lentSum)}</b></div>
-          <div><span>Я должен:</span> <b style="color:var(--amber)">${fmtMoney(borrowedSum)}</b></div>
-        </div>
-      ` : ''}
-      ${activeDebts.length ? activeDebts.map(d => {
-        const isBor = d.direction === 'borrowed';
-        const returned = Number(d.returnedAmount || 0);
-        const rem = Math.max(0, d.amount - returned);
-        const due = getDebtDueInfo(d.dueDate);
-        return `
-          <div class="debt-item">
-            <div class="item" style="padding:2px 0 6px;border-bottom:none">
-              <div class="item-main" style="cursor:pointer" onclick="openEditDebtModal(${d.id})">
-                <div class="item-title" style="font-size:14px">
-                  <span class="badge ${isBor ? '' : 'inc'}">${isBor ? 'Я должен' : 'Мне должны'}</span>
-                  ${esc(d.person)} — <b>${fmtMoney(rem)}</b>
-                </div>
-                <div class="item-sub">
-                  <span class="debt-due ${due.cls}">${esc(due.text)}</span>${returned > 0 ? ' • возвращено ' + fmtMoney(returned) + ' из ' + fmtMoney(d.amount) : ''}${d.note ? ' • ' + esc(d.note) : ''}
-                </div>
-              </div>
-              <button class="del" onclick="delItem('finDebts', ${d.id})">×</button>
-            </div>
-            <div style="display:flex;gap:8px">
-              <button class="qdate-btn" style="color:var(--mint)" onclick="settleDebtFull(${d.id})">✓ ${isBor ? 'Вернул' : 'Вернули'}</button>
-              <button class="qdate-btn" onclick="settleDebtPartial(${d.id})">Часть</button>
-            </div>
-          </div>
-        `;
-      }).join('') : '<div class="item-sub">Активных долгов нет</div>'}
-
-      ${closedDebts.length ? `
-        <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
-          <div class="item-sub" style="margin-bottom:4px">Закрытые (${closedDebts.length})</div>
-          ${closedDebts.slice(0, 5).map(d => `
-            <div class="item" style="padding:7px 0">
-              <div class="item-main" style="cursor:pointer" onclick="reopenDebt(${d.id})">
-                <div class="item-title done" style="font-size:13px">${esc(d.person)} — ${fmtMoney(d.amount)}</div>
-                <div class="item-sub">✓ Закрыт${d.closedDate ? ' ' + prettyDate(d.closedDate) : ''} (нажмите, чтобы вернуть)</div>
-              </div>
-              <button class="del" onclick="delItem('finDebts', ${d.id})">×</button>
-            </div>
-          `).join('')}
-        </div>
-      ` : ''}
-    </div>
-  `;
-}
-
+/* --- Главный рендер сферы Финансы --- */
 function renderFinanceList() {
-  const heroEl = document.getElementById('fin-hero-card');
-  if (!heroEl) return;
-
   const monthKey = selectedDate.slice(0, 7);
-  const mOps = state.finances.filter(f => (f.date || '').startsWith(monthKey));
-  const mIncome = mOps.filter(f => f.type === 'income').reduce((a, f) => a + f.amount, 0);
-  const mExpense = mOps.filter(f => f.type === 'expense').reduce((a, f) => a + f.amount, 0);
-  const cashflow = mIncome - mExpense;
+  const mItems = (state.finances || []).filter(f => (f.date || '').startsWith(monthKey));
+  const mExp = mItems.filter(f => f.type === 'expense');
+  const mInc = mItems.filter(f => f.type === 'income');
+  const expSum = mExp.reduce((a, f) => a + Number(f.amount || 0), 0);
+  const incSum = mInc.reduce((a, f) => a + Number(f.amount || 0), 0);
+  const flow = incSum - expSum;
 
-  const unpaidRec = (state.finRecurring || [])
-    .filter(r => !(r.paidMonths && r.paidMonths[monthKey]))
-    .reduce((a, r) => a + Number(r.amount || 0), 0);
-
-  const daysLeft = getDaysLeftInMonth(selectedDate);
-  const freePool = Math.max(0, cashflow - unpaidRec);
-  const dailySafe = Math.floor(freePool / daysLeft);
-
-  heroEl.innerHTML = `
-    <div class="fin-hero-top">
-      <div>
-        <div class="item-sub">Денежный поток за месяц</div>
-        <div class="fin-flow-val ${cashflow < 0 ? 'neg' : ''}">${fmtMoney(cashflow)}</div>
+  // 1. Герой-карточка
+  const heroEl = document.getElementById('fin-hero-card');
+  if (heroEl) {
+    heroEl.innerHTML = `
+      <div class="fin-hero-top">
+        <div>
+          <div class="item-sub">Баланс месяца (${esc(MONTHS_NOM[parseDateKey(monthKey + '-01').getMonth()])})</div>
+          <div class="fin-flow-val ${flow < 0 ? 'neg' : ''}">${fmtMoney(flow)}</div>
+        </div>
+        <div class="fin-hero-btns">
+          <button class="pill-mini inc" onclick="openFinanceModal({ type: 'income', date: selectedDate })">+ Доход</button>
+          <button class="pill-mini exp" onclick="openFinanceModal({ type: 'expense', date: selectedDate })">− Расход</button>
+        </div>
       </div>
-      <div class="fin-hero-btns">
-        <button class="pill-mini inc" onclick="openFinanceModal({ type: 'income' })">+ Доход</button>
-        <button class="pill-mini exp" onclick="openFinanceModal({ type: 'expense' })">− Расход</button>
-      </div>
-    </div>
-    <div class="fin-kpis">
-      <div class="fk-box">
-        <span>Доходы</span>
-        <b class="inc">+${fmtMoney(mIncome)}</b>
-      </div>
-      <div class="fk-box">
-        <span>Расходы</span>
-        <b class="exp">−${fmtMoney(mExpense)}</b>
-      </div>
-      <div class="fk-box">
-        <span>Можно в день</span>
-        <b>${fmtMoney(dailySafe)}</b>
-      </div>
-    </div>
-  `;
-
-  const wWrap = document.getElementById('fin-wallets-wrap');
-  if (wWrap) {
-    const bals = getWalletBalances();
-    wWrap.innerHTML = `
-      <div class="wallet-strip">
-        ${DEFAULT_WALLETS.map(w => `
-          <div class="wallet-pill" onclick="openFinanceModal({ type: 'transfer' })">
-            <div class="wp-top">${w.icon} ${esc(w.name)}</div>
-            <div class="wp-val">${fmtMoney(bals[w.id] || 0)}</div>
-          </div>
-        `).join('')}
+      <div class="fin-kpis">
+        <div class="fk-box"><span>Доходы</span><b class="inc">${fmtMoney(incSum)}</b></div>
+        <div class="fk-box"><span>Расходы</span><b class="exp">${fmtMoney(expSum)}</b></div>
+        <div class="fk-box"><span>За день</span><b>${fmtMoney(mExp.filter(f => f.date === selectedDate).reduce((a, f) => a + f.amount, 0))}</b></div>
       </div>
     `;
   }
 
-  const bWrap = document.getElementById('fin-budget-wrap');
-  if (bWrap) {
-    const rule = state.settings.budgetRule || { needs: 50, wants: 30, savings: 20 };
-    const needsSpent = mOps.filter(f => f.type === 'expense' && getExpenseMeta(f.category).bucket === 'needs').reduce((a, f) => a + f.amount, 0);
-    const wantsSpent = mOps.filter(f => f.type === 'expense' && getExpenseMeta(f.category).bucket === 'wants').reduce((a, f) => a + f.amount, 0);
-    const savedAmt = mOps.filter(f => f.type === 'transfer' && f.toWalletId === 'savings').reduce((a, f) => a + f.amount, 0);
+  // 2. Кошельки
+  const walEl = document.getElementById('fin-wallets-wrap');
+  if (walEl) {
+    const bals = getWalletBalances();
+    walEl.innerHTML = `<div class="wallet-strip">${DEFAULT_WALLETS.map(w => `
+      <div class="wallet-pill" onclick="openFinanceModal({ walletId: '${w.id}', date: selectedDate })">
+        <div class="wp-top">${w.icon} ${esc(w.name)}</div>
+        <div class="wp-val">${fmtMoney(bals[w.id] || 0)}</div>
+      </div>
+    `).join('')}</div>`;
+  }
 
-    const needsLim = Math.round(mIncome * (rule.needs / 100));
-    const wantsLim = Math.round(mIncome * (rule.wants / 100));
-    const savLim = Math.round(mIncome * (rule.savings / 100));
+  // 3. Отдельный квадратик: Зарплата / Расчётка
+  const salEl = document.getElementById('fin-salary-wrap');
+  if (salEl) {
+    const bd = state.salaryBreakdowns && state.salaryBreakdowns[monthKey];
+    const items = (bd && Array.isArray(bd.items)) ? bd.items : [];
+    const bdTotal = items.reduce((a, x) => a + Number(x.amount || 0), 0);
+    const loggedSalary = getMonthSalaryTotal(monthKey);
 
-    const rows = [
-      { label: `Обязательные (${rule.needs}%)`, spent: needsSpent, lim: needsLim, color: 'var(--blue)' },
-      { label: `Желания и быт (${rule.wants}%)`, spent: wantsSpent, lim: wantsLim, color: 'var(--amber)' },
-      { label: `В накопления (${rule.savings}%)`, spent: savedAmt, lim: savLim, color: 'var(--mint)' }
-    ];
-
-    bWrap.innerHTML = `
+    salEl.innerHTML = `
       <div class="card">
-        <div class="home-sec-head" style="margin-bottom:10px">
-          <div class="item-title" style="font-size:15px">Бюджет от дохода</div>
-          <button class="link-btn" onclick="openBudgetRuleModal()">Настроить %</button>
+        <div class="home-sec-head" style="margin-bottom:${items.length ? '8px' : '0'}">
+          <div>
+            <div class="item-title" style="font-size:15px">💼 Зарплата (расчётка)</div>
+            <div class="item-sub">${items.length ? ('Разбито: ' + fmtMoney(bdTotal) + (loggedSalary > 0 ? (' • в доходах ' + fmtMoney(loggedSalary)) : '')) : 'Разбейте зарплату на оклад, премию и надбавки'}</div>
+          </div>
+          <button class="qdate-btn" style="color:var(--mint);border-color:var(--mint)" onclick="openSalaryModal()">${items.length ? 'Изменить' : 'Настроить'}</button>
         </div>
-        ${mIncome <= 0 ? '<div class="item-sub">Добавьте первый доход за месяц, чтобы автоматически рассчитать лимиты.</div>' : rows.map(r => {
-          const pct = r.lim > 0 ? Math.min(100, Math.round((r.spent / r.lim) * 100)) : 0;
-          const over = r.lim > 0 && r.spent > r.lim;
+        ${items.length ? items.map(it => {
+          const pct = bdTotal > 0 ? Math.round((it.amount / bdTotal) * 100) : 0;
           return `
             <div class="bud-row">
-              <div class="bud-top">
-                <span>${esc(r.label)}</span>
-                <b style="color:${over ? 'var(--danger)' : 'var(--text)'}">${fmtMoney(r.spent)} / ${fmtMoney(r.lim)}</b>
+              <div class="bud-top"><span>${esc(it.name)}</span><b>${fmtMoney(it.amount)} <span style="color:var(--mint)">(${pct}%)</span></b></div>
+              <div class="mini-track" style="margin-bottom:6px"><div class="mini-fill" style="width:${pct}%;background:var(--mint)"></div></div>
+            </div>
+          `;
+        }).join('') : ''}
+      </div>
+    `;
+  }
+
+  // 4. Детализация расходов по категориям с % (Месяц / 7 дн. / День)
+  const catsEl = document.getElementById('fin-cats-wrap');
+  if (catsEl) {
+    const last7 = getLastNDays(7);
+    const scopedExp = (state.finances || []).filter(f => {
+      if (f.type !== 'expense') return false;
+      if (finCatPeriod === 'day') return f.date === selectedDate;
+      if (finCatPeriod === '7d') return last7.includes(f.date);
+      return (f.date || '').startsWith(monthKey);
+    });
+    const scopedTotal = scopedExp.reduce((a, f) => a + Number(f.amount || 0), 0);
+    const catMap = new Map();
+    scopedExp.forEach(f => {
+      const c = f.category || 'Прочее';
+      catMap.set(c, (catMap.get(c) || 0) + Number(f.amount || 0));
+    });
+    const allCats = getAllExpenseCats();
+    const sortedCats = Array.from(catMap.entries())
+      .map(([name, sum]) => {
+        const meta = allCats.find(x => x.name === name);
+        return { name, sum, pct: scopedTotal > 0 ? Math.round((sum / scopedTotal) * 100) : 0, color: meta ? meta.color : '#f3a953' };
+      })
+      .sort((a, b) => b.sum - a.sum);
+
+    catsEl.innerHTML = `
+      <div class="card">
+        <div class="home-sec-head" style="margin-bottom:8px">
+          <div>
+            <div class="item-title" style="font-size:15px">Расходы по категориям</div>
+            <div class="item-sub">Итого: <b>${fmtMoney(scopedTotal)}</b>${finSelectedCatFilter ? ' • фильтр: ' + esc(finSelectedCatFilter) : ''}</div>
+          </div>
+          ${finSelectedCatFilter ? `<button class="link-btn" onclick="toggleFinCatFilter(null)">Сброс</button>` : ''}
+        </div>
+        <div class="seg col-3" style="margin-bottom:10px">
+          <button type="button" class="${finCatPeriod === 'month' ? 'active' : ''}" onclick="setFinCatPeriod('month')">Месяц</button>
+          <button type="button" class="${finCatPeriod === '7d' ? 'active' : ''}" onclick="setFinCatPeriod('7d')">7 дней</button>
+          <button type="button" class="${finCatPeriod === 'day' ? 'active' : ''}" onclick="setFinCatPeriod('day')">День</button>
+        </div>
+        ${sortedCats.length ? sortedCats.map(c => `
+          <div class="bud-row clickable ${finSelectedCatFilter === c.name ? 'active' : ''}" onclick="toggleFinCatFilter('${esc(c.name)}')">
+            <div class="bud-top">
+              <span><span class="tag-dot" style="background:${c.color};margin-right:6px"></span>${esc(c.name)}</span>
+              <b>${fmtMoney(c.sum)} <span style="color:var(--muted)">(${c.pct}%)</span></b>
+            </div>
+            <div class="mini-track" style="margin-bottom:2px"><div class="mini-fill" style="width:${c.pct}%;background:${c.color}"></div></div>
+          </div>
+        `).join('') : '<div class="empty" style="padding:8px 0">За выбранный период расходов нет</div>'}
+      </div>
+    `;
+  }
+
+  // 5. Долги
+  const debtsEl = document.getElementById('fin-debts-wrap');
+  if (debtsEl) {
+    const activeDebts = (state.finDebts || []).filter(d => !d.closed);
+    if (activeDebts.length) {
+      debtsEl.innerHTML = `
+        <div class="card">
+          <div class="home-sec-head" style="margin-bottom:6px">
+            <div class="item-title" style="font-size:15px">Долги и займы</div>
+            <button class="link-btn" onclick="openFinanceModal({ type: 'debt', date: selectedDate })">+ Долг</button>
+          </div>
+          ${activeDebts.map(d => `
+            <div class="debt-item">
+              <div class="item" style="padding:0;border:none">
+                <div class="item-main">
+                  <div class="item-title" style="font-size:14px">${d.direction === 'borrowed' ? 'Вы должны: ' : 'Вам должен: '}${esc(d.person)}</div>
+                  <div class="item-sub">${fmtMoney(d.amount)}${d.dueDate ? ' • до ' + esc(prettyDate(d.dueDate)) : ''}${d.note ? ' • ' + esc(d.note) : ''}</div>
+                </div>
+                <button class="qdate-btn" style="color:var(--mint);border-color:var(--mint)" onclick="markDebtPaid(${d.id})">Закрыть</button>
               </div>
-              <div class="mini-track" style="margin-bottom:8px">
-                <div class="mini-fill" style="width:${pct}%;background:${over ? 'var(--danger)' : r.color}"></div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else {
+      debtsEl.innerHTML = '';
+    }
+  }
+
+  // 6. Цели накопления
+  const goalsEl = document.getElementById('fin-goals-wrap');
+  if (goalsEl) {
+    const goals = state.finGoals || [];
+    goalsEl.innerHTML = `
+      <div class="card">
+        <div class="home-sec-head" style="margin-bottom:${goals.length ? '6px' : '0'}">
+          <div class="item-title" style="font-size:15px">Цели накопления</div>
+          <button class="link-btn" onclick="openGoalModal()">+ Цель</button>
+        </div>
+        ${goals.map(g => {
+          const pct = g.target > 0 ? Math.min(100, Math.round(((g.saved || 0) / g.target) * 100)) : 0;
+          return `
+            <div class="goal-item">
+              <div class="bud-top">
+                <span>${esc(g.title)}</span>
+                <b>${fmtMoney(g.saved || 0)} / ${fmtMoney(g.target)} (${pct}%)</b>
+              </div>
+              <div class="mini-track" style="margin-bottom:6px"><div class="mini-fill" style="width:${pct}%;background:var(--blue)"></div></div>
+              <div style="display:flex;justify-content:flex-end;gap:8px">
+                <button class="qdate-btn" onclick="topUpGoal(${g.id})">+ Пополнить</button>
+                <button class="del" style="font-size:16px" onclick="delItem('finGoals', ${g.id})">×</button>
               </div>
             </div>
           `;
@@ -659,134 +530,26 @@ function renderFinanceList() {
     `;
   }
 
-  const cWrap = document.getElementById('fin-cats-wrap');
-  if (cWrap) {
-    const expOps = mOps.filter(f => f.type === 'expense');
-    if (expOps.length) {
-      const map = {};
-      expOps.forEach(f => { map[f.category] = (map[f.category] || 0) + f.amount; });
-      const sortedCats = Object.keys(map).sort((a, b) => map[b] - map[a]).slice(0, 6);
-      cWrap.innerHTML = `
-        <div class="card">
-          <div class="home-sec-head" style="margin-bottom:10px">
-            <div class="item-title" style="font-size:15px">Структура расходов месяца</div>
-            <span class="item-sub">нажмите для фильтра</span>
-          </div>
-          ${sortedCats.map(cat => {
-            const val = map[cat];
-            const pct = mExpense > 0 ? Math.round((val / mExpense) * 100) : 0;
-            const col = getExpenseMeta(cat).color;
-            const active = finCatFilter === cat;
-            return `
-              <div class="bud-row clickable ${active ? 'active' : ''}" onclick="toggleFinCatFilter('${esc(cat)}')">
-                <div class="bud-top">
-                  <span>${esc(cat)}</span>
-                  <b>${fmtMoney(val)} <small style="color:var(--muted)">(${pct}%)</small></b>
-                </div>
-                <div class="mini-track" style="margin-bottom:8px">
-                  <div class="mini-fill" style="width:${pct}%;background:${col}"></div>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    } else {
-      cWrap.innerHTML = '';
-    }
-  }
-
-  renderDebtsBlock();
-
-  const gWrap = document.getElementById('fin-goals-wrap');
-  if (gWrap) {
-    const goals = state.finGoals || [];
-    const recs = state.finRecurring || [];
-    gWrap.innerHTML = `
-      <div class="card">
-        <div class="home-sec-head" style="margin-bottom:8px">
-          <div class="item-title" style="font-size:15px">Финансовые цели</div>
-          <button class="link-btn" onclick="openGoalModal()">+ Цель</button>
-        </div>
-        ${goals.length ? goals.map(g => {
-          const pct = g.target > 0 ? Math.min(100, Math.round(((g.saved || 0) / g.target) * 100)) : 0;
-          return `
-            <div class="goal-item">
-              <div class="bud-top">
-                <b>${esc(g.title)}</b>
-                <span>${fmtMoney(g.saved || 0)} / ${fmtMoney(g.target)} (${pct}%)</span>
-              </div>
-              <div class="mini-track" style="margin-bottom:8px"><div class="mini-fill" style="width:${pct}%;background:var(--mint)"></div></div>
-              <div style="display:flex;gap:8px">
-                <button class="qdate-btn" onclick="topUpGoal(${g.id})">+ Пополнить</button>
-                <button class="qdate-btn" style="color:var(--danger)" onclick="delItem('finGoals', ${g.id})">Удалить</button>
-              </div>
-            </div>
-          `;
-        }).join('') : '<div class="item-sub">Целей пока нет</div>'}
-      </div>
-
-      <div class="card">
-        <div class="home-sec-head" style="margin-bottom:8px">
-          <div class="item-title" style="font-size:15px">Обязательные платежи</div>
-          <button class="link-btn" onclick="openRecurringModal()">+ Платёж</button>
-        </div>
-        ${recs.length ? recs.map(r => {
-          const paid = !!(r.paidMonths && r.paidMonths[monthKey]);
-          return `
-            <div class="item">
-              <button class="check ${paid ? 'checked' : ''}" onclick="toggleRecurringPaid(${r.id})">${paid ? '✓' : ''}</button>
-              <div class="item-main">
-                <div class="item-title ${paid ? 'done' : ''}" style="font-size:14px">${esc(r.title)}</div>
-                <div class="item-sub">Каждое ${r.day}-е число • ${fmtMoney(r.amount)}</div>
-              </div>
-              <button class="del" onclick="delItem('finRecurring', ${r.id})">×</button>
-            </div>
-          `;
-        }).join('') : '<div class="item-sub">Регулярных платежей нет</div>'}
-      </div>
-    `;
-  }
-
-  let list = mOps.slice();
-  if (finFilter === 'expense') list = list.filter(f => f.type === 'expense');
-  if (finFilter === 'income') list = list.filter(f => f.type === 'income');
-  if (finFilter === 'transfer') list = list.filter(f => f.type === 'transfer');
-  if (finCatFilter) list = list.filter(f => f.type === 'expense' && f.category === finCatFilter);
-
+  // 7. Список операций
   const listEl = document.getElementById('fin-list');
   if (listEl) {
-    const catBanner = finCatFilter ? `
-      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:6px;border-bottom:1px solid var(--border)">
-        <span class="item-sub">Категория: <b style="color:var(--text)">${esc(finCatFilter)}</b></span>
-        <button class="qdate-btn" onclick="clearFinCatFilter()">Сбросить ✕</button>
-      </div>
-    ` : '';
-
-    const rowsHtml = list.length ? list.map(f => {
-      const isInc = f.type === 'income';
-      const isTr = f.type === 'transfer';
-      const sign = isInc ? '+' : isTr ? '⇄ ' : '−';
-      const cls = isInc ? 'inc' : isTr ? 'tr' : '';
-      const wObj = DEFAULT_WALLETS.find(w => w.id === (f.walletId || 'card'));
-      const toObj = isTr ? DEFAULT_WALLETS.find(w => w.id === (f.toWalletId || 'savings')) : null;
-      const wTxt = isTr && wObj && toObj
-        ? (' • ' + wObj.name + ' → ' + toObj.name)
-        : (wObj ? (' • ' + wObj.name) : '');
+    let items = (state.finances || []).filter(f => finFilter === 'all' || f.type === finFilter);
+    if (finSelectedCatFilter) items = items.filter(f => f.type === 'expense' && f.category === finSelectedCatFilter);
+    listEl.innerHTML = items.length ? items.slice(0, 40).map(f => {
+      const sign = f.type === 'income' ? '+' : (f.type === 'transfer' ? '⇄ ' : '−');
+      const cls = f.type === 'income' ? 'inc' : (f.type === 'transfer' ? 'tr' : '');
       return `
         <div class="item">
-          <div class="item-main" style="cursor:pointer" onclick="openEditFinanceModal(${f.id})">
-            <div class="item-title">
-              <span class="badge ${f.isCar ? 'car' : cls}">${esc(f.category)}</span>
+          <div class="item-main">
+            <div class="item-title" style="font-size:14px">
+              <span class="badge ${cls}">${esc(f.category || 'Операция')}</span>
               <span class="fin-amt ${cls}">${sign}${fmtMoney(f.amount)}</span>
             </div>
-            <div class="item-sub">${esc(prettyDate(f.date))}${esc(wTxt)}${f.note ? ' • ' + esc(f.note) : ''}</div>
+            <div class="item-sub">${esc(prettyDate(f.date))}${f.note ? ' • ' + esc(f.note) : ''}</div>
           </div>
           <button class="del" onclick="delItem('finances', ${f.id})">×</button>
         </div>
       `;
-    }).join('') : '<div class="empty">Операций по выбранному фильтру нет</div>';
-
-    listEl.innerHTML = catBanner + rowsHtml;
+    }).join('') : '<div class="empty">Операций пока нет</div>';
   }
 }
