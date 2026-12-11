@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=28">
+  <link rel="stylesheet" href="style.css?c=29">
 </head>
 <body>
 
@@ -30,10 +30,14 @@
         <h2 class="today-title" id="day-label">Сегодня:</h2>
         <div class="today-date" id="day-date">—</div>
       </div>
-      <button class="today-reset" id="btn-back-today" style="display:none" onclick="selectDate(todayStr())">К сегодня</button>
+      <div class="today-head-actions">
+        <button class="today-reset" id="btn-back-today" style="display:none" onclick="selectDate(todayStr())">К сегодня</button>
+        <button type="button" class="qdate-btn" id="btn-toggle-cal" onclick="toggleFullCalendar()">📅 Календарь</button>
+      </div>
     </div>
 
     <div class="cal-strip" id="cal-strip"></div>
+    <div class="full-cal-card" id="full-cal-wrap" style="display:none"></div>
 
     <div class="progress-card">
       <div class="prog-top">
@@ -49,6 +53,15 @@
         <div><div class="pf-val soft" id="prog-avg">0%</div><div class="pf-lbl">среднее за 7 дн.</div></div>
       </div>
     </div>
+
+    <div class="home-sec-head">
+      <h2 class="sec-title">Задачи и заметки</h2>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="qdate-btn" onclick="openTaskModal({ date: selectedDate })">+ Задача</button>
+        <button type="button" class="qdate-btn" onclick="openNoteModal({ date: selectedDate })">+ Заметка</button>
+      </div>
+    </div>
+    <div class="home-hab-card" id="home-day-log"></div>
 
     <div class="home-sec-head">
       <h2 class="sec-title">Привычки <span class="count-pill" id="home-habits-count"></span></h2>
@@ -116,7 +129,7 @@
       </div>
       <div class="card" id="fin-hero-card"></div>
       <div id="fin-wallets-wrap"></div>
-      <div id="fin-budget-wrap"></div>
+      <div id="fin-salary-wrap"></div>
       <div id="fin-cats-wrap"></div>
       <div id="fin-debts-wrap"></div>
       <div id="fin-goals-wrap"></div>
@@ -321,7 +334,7 @@
     <div class="card">
       <div class="about-row">
         <div><div class="item-title" style="font-size:14px">Версия приложения</div><div class="item-sub">Life Tracker</div></div>
-        <span class="version-pill" id="app-version">v0.5</span>
+        <span class="version-pill" id="app-version">v0.6</span>
       </div>
       <span class="field-lbl">Есть идея или нашли баг?</span>
       <button class="btn-dev" onclick="openDevChat()">
@@ -388,6 +401,44 @@
         <span>Настройки</span>
       </button>
     </nav>
+  </div>
+
+  <!-- ШТОРКА ЗАМЕТКИ -->
+  <div class="modal-bg" id="note-modal" onclick="if(event.target===this) closeNoteModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title" id="nm-note-title">Новая заметка</div>
+        <button class="del" onclick="closeNoteModal()">×</button>
+      </div>
+      <div class="field">
+        <label class="field-lbl" for="note-text">Текст заметки</label>
+        <textarea id="note-text" rows="4" placeholder="Запишите мысль, итог дня или важное напоминание..."></textarea>
+      </div>
+      <div class="field">
+        <label class="field-lbl" for="note-date">Дата</label>
+        <input id="note-date" type="date">
+      </div>
+      <button class="btn-blue" onclick="saveNoteFromModal()">Сохранить заметку</button>
+      <button class="btn-danger" id="note-delete-btn" style="display:none;margin-top:8px" onclick="deleteNoteFromModal()">Удалить заметку</button>
+    </div>
+  </div>
+
+  <!-- ШТОРКА РАСЧЁТКИ ЗАРПЛАТЫ -->
+  <div class="modal-bg" id="salary-modal" onclick="if(event.target===this) closeSalaryModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title" id="sal-modal-title">Расчётка зарплаты</div>
+        <button class="del" onclick="closeSalaryModal()">×</button>
+      </div>
+      <div class="item-sub" style="margin-bottom:10px">Укажите чистые суммы на руки (оклад, премия, переработки и т.д.)</div>
+      <div id="sal-rows-wrap"></div>
+      <button type="button" class="btn-ghost" style="margin-bottom:12px" onclick="addSalaryRow()">+ Добавить строку</button>
+      <div class="about-row" style="border-top:1px solid var(--border);border-bottom:none;padding-top:10px;margin-bottom:12px">
+        <span class="item-sub" style="margin:0">Итого по расчётке:</span>
+        <b id="sal-total-preview" style="font-size:18px;color:var(--mint)">0 ₽</b>
+      </div>
+      <button class="btn-blue" onclick="saveSalaryBreakdown()">Сохранить расчётку</button>
+    </div>
   </div>
 
   <!-- ШТОРКА СОЗДАНИЯ АНТИПРИВЫЧКИ -->
@@ -532,7 +583,6 @@
         <button type="button" id="spt-manual" style="font-size:12px" onclick="setSportModalTab('manual')">Своё</button>
       </div>
 
-      <!-- Вкладка 1: Поиск по базе упражнений -->
       <div id="spm-tab-search">
         <div class="field" style="margin-bottom:8px">
           <input id="spm-search-input" type="text" placeholder="Поиск: планка, бег, жим, турник, бокс..." oninput="runExerciseSearch()">
@@ -541,19 +591,16 @@
         <div class="nut-search-list" id="spm-search-results"></div>
       </div>
 
-      <!-- Вкладка 2: Топ-10 упражнений -->
       <div id="spm-tab-top" style="display:none">
         <div class="item-sub" style="margin-bottom:6px">Нажмите для правки или «+» для быстрого повтора</div>
         <div class="nut-search-list" id="spm-top-list"></div>
       </div>
 
-      <!-- Вкладка 3: Недавние -->
       <div id="spm-tab-recent" style="display:none">
         <div class="item-sub" style="margin-bottom:6px">Последние записанные упражнения</div>
         <div class="nut-search-list" id="spm-recent-list"></div>
       </div>
 
-      <!-- Экран ввода параметров упражнения -->
       <div id="spm-entry-stage" style="display:none">
         <button type="button" class="back-btn" style="margin-bottom:10px" onclick="backToExerciseSearch()">‹ Назад</button>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -562,7 +609,6 @@
         </div>
         <div class="item-sub" id="spe-meta" style="margin-bottom:12px"></div>
 
-        <!-- Режим: На время (планка, бег, кардио, растяжка) -->
         <div id="spe-time-wrap" style="display:none">
           <div class="sp-sw-box">
             <div>
@@ -583,13 +629,11 @@
           </div>
         </div>
 
-        <!-- Дистанция (для бега, ходьбы, велосипеда, плавания) -->
         <div class="field" id="spe-dist-wrap" style="display:none">
           <label class="field-lbl" for="spe-dist">Дистанция, км (необяз.)</label>
           <input id="spe-dist" type="number" step="0.1" inputmode="decimal" placeholder="Напр. 5.0" oninput="updateSportEntryPreview()">
         </div>
 
-        <!-- Режим: Подходы и повторения -->
         <div id="spe-reps-wrap" style="display:none">
           <div class="row">
             <div style="flex:1"><label class="field-lbl" for="spe-sets">Подходов</label><input id="spe-sets" type="number" inputmode="numeric" value="3" oninput="updateSportEntryPreview()"></div>
@@ -597,13 +641,11 @@
           </div>
         </div>
 
-        <!-- Рабочий вес (для зала) -->
         <div class="field" id="spe-weight-wrap" style="display:none">
           <label class="field-lbl" for="spe-weight">Рабочий вес, кг</label>
           <input id="spe-weight" type="number" step="0.5" inputmode="decimal" placeholder="Напр. 60" oninput="updateSportEntryPreview()">
         </div>
 
-        <!-- Интенсивность -->
         <div class="field">
           <span class="field-lbl">Ощущение тяжести</span>
           <div class="seg col-3" style="margin-bottom:0">
@@ -615,7 +657,6 @@
 
         <div id="spe-preview" style="margin-bottom:12px"></div>
 
-        <!-- Связка с Шагами в Замерах -->
         <label class="toggle-row" id="spe-steps-sync-wrap" style="display:none;margin-bottom:10px;cursor:pointer">
           <div>
             <div class="item-title" style="font-size:14px">Также добавить в «Шаги»</div>
@@ -632,7 +673,6 @@
         <button class="btn-blue" onclick="confirmAddSelectedExercise()">Сохранить упражнение</button>
       </div>
 
-      <!-- Вкладка 4: Своё упражнение вручную -->
       <div id="spm-tab-manual" style="display:none">
         <div class="field">
           <label class="field-lbl" for="spmm-name">Название активности</label>
@@ -701,7 +741,7 @@
   <div class="modal-bg" id="nutrition-modal" onclick="if(event.target===this) closeNutritionModal()">
     <div class="sheet">
       <div class="sheet-head">
-        <div class="sheet-title">Добавить еду</div>
+        <div class="sheet-title" id="nm-modal-title">Добавить еду</div>
         <button class="del" onclick="closeNutritionModal()">×</button>
       </div>
 
@@ -712,14 +752,13 @@
         <button type="button" id="nm-meal-snack" onclick="setNutMeal('snack')">Перекус</button>
       </div>
 
-      <div class="seg col-4" style="margin-bottom:12px">
+      <div class="seg col-4" id="nm-tabs-seg" style="margin-bottom:12px">
         <button type="button" id="nmt-search" class="active" style="font-size:12px" onclick="setNutModalTab('search')">База</button>
         <button type="button" id="nmt-top" style="font-size:12px" onclick="setNutModalTab('top')">Топ-10</button>
         <button type="button" id="nmt-recent" style="font-size:12px" onclick="setNutModalTab('recent')">Недавние</button>
         <button type="button" id="nmt-manual" style="font-size:12px" onclick="setNutModalTab('manual')">Вручную</button>
       </div>
 
-      <!-- Вкладка 1: Поиск по базе -->
       <div id="nm-tab-search">
         <div class="field" style="margin-bottom:6px">
           <input id="nm-search-input" type="text" placeholder="Поиск: сникерс, бушидо, вольт, свеклы..." oninput="runFoodSearch(false)">
@@ -728,21 +767,18 @@
         <div class="nut-search-list" id="nm-search-results"></div>
       </div>
 
-      <!-- Вкладка 2: Топ-10 любимых -->
       <div id="nm-tab-top" style="display:none">
-        <div class="item-sub" style="margin-bottom:6px">Нажмите на блюдо для правки порции или «+» для быстрого добавления</div>
+        <div class="item-sub" style="margin-bottom:6px">Нажмите на блюдо, чтобы указать нужное количество</div>
         <div class="nut-search-list" id="nm-top-list"></div>
       </div>
 
-      <!-- Вкладка 3: Недавние -->
       <div id="nm-tab-recent" style="display:none">
-        <div class="item-sub" style="margin-bottom:6px">Последние добавленные продукты и напитки</div>
+        <div class="item-sub" style="margin-bottom:6px">Нажмите на продукт, чтобы указать количество</div>
         <div class="nut-search-list" id="nm-recent-list"></div>
       </div>
 
-      <!-- Экран выбора порции (общий для Базы, Топ-10 и Недавних) -->
       <div id="nm-portion-stage" style="display:none">
-        <button type="button" class="back-btn" style="margin-bottom:10px" onclick="backToFoodSearch()">‹ Назад</button>
+        <button type="button" class="back-btn" id="nmp-back-btn" style="margin-bottom:10px" onclick="backToFoodSearch()">‹ Назад</button>
         <div class="item-title" id="nmp-name" style="font-size:17px"></div>
         <div class="item-sub" id="nmp-base-info" style="margin-bottom:12px"></div>
 
@@ -762,10 +798,10 @@
           <input id="nmp-liquid-sync" type="checkbox" checked style="width:22px;height:22px;accent-color:var(--mint)">
         </label>
 
-        <button class="btn-blue" onclick="confirmAddSelectedFood()">Добавить в приём пищи</button>
+        <button class="btn-blue" id="nmp-submit-btn" onclick="confirmAddSelectedFood()">Добавить в приём пищи</button>
+        <button class="btn-danger" id="nmp-delete-btn" style="display:none;margin-top:8px" onclick="deleteEditingNutritionItem()">Удалить запись</button>
       </div>
 
-      <!-- Вкладка 4: Ручной ввод КБЖУ -->
       <div id="nm-tab-manual" style="display:none">
         <div class="field">
           <label class="field-lbl" for="nmm-name">Название продукта или блюда</label>
@@ -871,6 +907,7 @@
       </div>
       <div class="field"><span class="field-lbl">Теги</span><div class="tag-picker" id="tm-tags-picker"></div></div>
       <button class="btn-blue" id="tm-submit-btn" onclick="saveTaskFromModal()">Создать задачу</button>
+      <button class="btn-danger" id="tm-delete-btn" style="display:none;margin-top:8px" onclick="deleteTaskFromModal()">Удалить задачу</button>
     </div>
   </div>
 
@@ -1093,7 +1130,13 @@
         </div>
       </div>
 
-      <div class="field" id="fm-cat-wrap"><label class="field-lbl" for="fm-cat">Категория</label><select id="fm-cat"></select></div>
+      <div class="field" id="fm-cat-wrap">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <label class="field-lbl" style="margin:0" for="fm-cat">Категория</label>
+          <button type="button" id="fm-add-cat-btn" class="link-btn" style="padding:0;font-size:12px" onclick="addCustomExpenseCat()">+ Своя категория</button>
+        </div>
+        <select id="fm-cat"></select>
+      </div>
 
       <div class="row">
         <div style="flex:1">
@@ -1175,17 +1218,17 @@
     </div>
   </div>
 
-  <script src="storage.js?c=28"></script>
-  <script src="tasks.js?c=28"></script>
-  <script src="finance.js?c=28"></script>
-  <script src="sleep.js?c=28"></script>
-  <script src="metrics.js?c=28"></script>
-  <script src="nutrition.js?c=28"></script>
-  <script src="sport.js?c=28"></script>
-  <script src="mood.js?c=28"></script>
-  <script src="antihabits.js?c=28"></script>
-  <script src="auto.js?c=28"></script>
-  <script src="snow.js?c=28"></script>
-  <script src="app.js?c=28"></script>
+  <script src="storage.js?c=29"></script>
+  <script src="tasks.js?c=29"></script>
+  <script src="finance.js?c=29"></script>
+  <script src="sleep.js?c=29"></script>
+  <script src="metrics.js?c=29"></script>
+  <script src="nutrition.js?c=29"></script>
+  <script src="sport.js?c=29"></script>
+  <script src="mood.js?c=29"></script>
+  <script src="antihabits.js?c=29"></script>
+  <script src="auto.js?c=29"></script>
+  <script src="snow.js?c=29"></script>
+  <script src="app.js?c=29"></script>
 </body>
 </html>
