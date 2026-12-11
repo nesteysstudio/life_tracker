@@ -123,7 +123,7 @@ function renderFullCalendar() {
 
   const firstDay = new Date(calViewYear, calViewMonth, 1);
   const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
-  const startOffset = (firstDay.getDay() + 6) % 7; // Пн = 0
+  const startOffset = (firstDay.getDay() + 6) % 7;
   const today = todayStr();
 
   let cells = '';
@@ -366,6 +366,14 @@ function fillSettingsForm() {
 
   const swSnow = document.getElementById('sw-snow');
   if (swSnow) swSnow.classList.toggle('on', state.settings.snow !== false);
+
+  const swPin = document.getElementById('sw-pin');
+  if (swPin) swPin.classList.toggle('on', !!state.settings.pinEnabled);
+
+  const bioRow = document.getElementById('bio-setting-row');
+  if (bioRow) bioRow.style.display = state.settings.pinEnabled ? 'flex' : 'none';
+  const swBio = document.getElementById('sw-bio');
+  if (swBio) swBio.classList.toggle('on', !!state.settings.bioEnabled);
 
   const swAdult = document.getElementById('sw-adult');
   if (swAdult) swAdult.classList.toggle('on', !!state.settings.adultMode);
@@ -1067,10 +1075,15 @@ DB.load(saved => {
     migrateLegacyAutoLogs();
     if (typeof migrateLegacyWaterMetrics === 'function') migrateLegacyWaterMetrics();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, saved.settings || {});
-    state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (saved.settings && saved.settings.enabledModules) || {});
+    state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (saved.settings && parsedOrEmpty(saved.settings.enabledModules)) || {});
   }
   applyTheme(state.settings.theme);
   if (typeof syncSnow === 'function') syncSnow();
+  if (typeof initAppLock === 'function') initAppLock();
   syncFloatingActionButtons();
   render();
 });
+
+function parsedOrEmpty(obj) {
+  return (obj && typeof obj === 'object') ? obj : {};
+}
