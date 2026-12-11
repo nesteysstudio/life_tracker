@@ -33,6 +33,7 @@ let nutSearchResults = [];
 let nutTopList = [];
 let nutRecentList = [];
 let nutSelectedFood = null;
+let nutEditingId = null;
 let nutOnlineLoading = false;
 let nutManualMode = 'portion'; // 'portion' | 'per100'
 let nutAutoOnlineTimer = null;
@@ -45,170 +46,50 @@ const NUT_MEALS = [
   { id: 'snack',     title: 'Перекус', icon: '⚡' }
 ];
 
-// Словарь русских названий брендов -> латиница / синонимы
 const BRAND_ALIASES = {
-  'сникерс': 'snickers',
-  'марс': 'mars',
-  'твикс': 'twix',
-  'баунти': 'bounty',
-  'милки': 'milky',
-  'натс': 'nuts',
-  'пикник': 'picnic',
-  'киткат': 'kitkat',
-  'гудмикс': 'goodmix',
-  'несквик': 'nesquik',
-  'лион': 'lion',
-  'киндер': 'kinder',
-  'буэно': 'bueno',
-  'рафаэлло': 'raffaello',
-  'рафаэло': 'raffaello',
-  'ферреро': 'ferrero',
-  'фереро': 'ferrero',
-  'тофифи': 'toffifee',
-  'тоффифи': 'toffifee',
-  'ммдемс': 'm&m',
-  'эмэмдемс': 'm&m',
-  'скитлс': 'skittles',
-  'скиттлс': 'skittles',
-  'ментос': 'mentos',
-  'тиктак': 'tic tac',
-  'чупа': 'chupa',
-  'чупс': 'chups',
-  'холс': 'halls',
-  'холлс': 'halls',
-  'орео': 'oreo',
-  'альпен': 'alpen',
-  'голд': 'gold',
-  'милка': 'milka',
-  'риттер': 'ritter',
-  'ритер': 'ritter',
-  'спорт': 'sport',
-  'линдт': 'lindt',
-  'линд': 'lindt',
-  'дав': 'dove',
-  'нутелла': 'nutella',
-  'нутела': 'nutella',
-  'чокопай': 'choco pie',
-  'лейс': 'lay',
-  'лэйс': 'lay',
-  'принглс': 'pringles',
-  'читос': 'cheetos',
-  'доритос': 'doritos',
-  'тук': 'tuc',
-  'вольт': 'volt',
-  'волт': 'volt',
-  'лит': 'lit',
-  'адреналин': 'adrenaline',
-  'раш': 'rush',
-  'берн': 'burn',
-  'ред': 'red',
-  'редбул': 'red bull',
-  'редбулл': 'red bull',
-  'булл': 'bull',
-  'бул': 'bull',
-  'флеш': 'flash',
-  'флэш': 'flash',
-  'торнадо': 'tornado',
-  'горилла': 'gorilla',
-  'горила': 'gorilla',
-  'монстр': 'monster',
-  'монстер': 'monster',
-  'драйв': 'drive',
-  'еон': 'e-on',
-  'ион': 'e-on',
-  'имба': 'imba',
-  'нескафе': 'nescafe',
-  'монарх': 'monarch',
-  'якобс': 'jacobs',
-  'бушидо': 'bushido',
-  'карт': 'carte',
-  'нуар': 'noire',
-  'чибо': 'tchibo',
-  'жардин': 'jardin',
-  'эгоист': 'egoiste',
-  'амбассадор': 'ambassador',
-  'амбасадор': 'ambassador',
-  'маккофе': 'maccoffee',
-  'маккофи': 'maccoffee',
-  'паулиг': 'paulig',
-  'поулиг': 'paulig',
-  'лавацца': 'lavazza',
-  'лаваца': 'lavazza',
-  'давидофф': 'davidoff',
-  'давидоф': 'davidoff',
-  'лор': 'l or',
-  'липтон': 'lipton',
-  'фьюз': 'fuse',
-  'нести': 'neste',
-  'кола': 'cola',
-  'кока': 'coca',
-  'пепси': 'pepsi',
-  'спрайт': 'sprite',
-  'фанта': 'fanta',
-  'севенап': '7up',
-  'миринда': 'mirinda',
-  'пеппер': 'pepper',
-  'пепер': 'pepper',
-  'эвервесс': 'evervess',
-  'эвервес': 'evervess',
-  'швепс': 'schweppes',
-  'швеппс': 'schweppes',
-  'рич': 'rich',
-  'фреш': 'fresh',
-  'фрэш': 'fresh',
-  'бомбар': 'bombbar',
-  'бомббар': 'bombbar',
-  'чикалаб': 'chikalab',
-  'снак': 'snaq',
-  'снэк': 'snaq',
-  'протеинрекс': 'proteinrex',
-  'фитнесшок': 'fitnesshock',
-  'бутибар': 'bootybar',
-  'эпика': 'epica',
-  'теос': 'teos',
-  'данон': 'danone',
-  'эрманн': 'ehrmann',
-  'эрман': 'ehrmann',
-  'альметте': 'almette',
-  'альмете': 'almette',
-  'хохланд': 'hochland',
-  'виола': 'viola',
-  'виолетте': 'violette',
-  'президент': 'president',
-  'филадельфия': 'philadelphia',
-  'барила': 'barilla',
-  'барилла': 'barilla',
-  'хайнц': 'heinz',
-  'хейнц': 'heinz',
-  'астория': 'astoria',
-  'тамаки': 'tamaki',
-  'сенсой': 'sen soy',
-  'кфс': 'kfc',
-  'кфси': 'kfc',
-  'ростикс': 'rostic',
-  'сабвей': 'subway',
-  'сабвэй': 'subway',
-  'бульдак': 'buldak',
-  'булдак': 'buldak',
-  'бигбон': 'big bon',
-  'бибиго': 'bibigo',
-  'корнер': 'korner',
-  'немолоко': 'nemoloko',
-  'экспонента': 'exponenta',
-  'зеро': 'zero',
-  'энерджи': 'energy',
-  'оригинал': 'original',
-  'ориджинал': 'original',
-  'классик': 'classic',
-  'барбекю': 'bbq',
-  'чикен': 'chicken',
-  'биг': 'big',
-  'чиз': 'cheese',
-  'харибо': 'haribo',
-  'мерси': 'merci',
-  'максибон': 'maxibon',
-  'корнетто': 'cornetto',
-  'мовенпик': 'movenpick'
+  'сникерс': 'snickers', 'марс': 'mars', 'твикс': 'twix', 'баунти': 'bounty',
+  'милки': 'milky', 'натс': 'nuts', 'пикник': 'picnic', 'киткат': 'kitkat',
+  'гудмикс': 'goodmix', 'несквик': 'nesquik', 'лион': 'lion', 'киндер': 'kinder',
+  'буэно': 'bueno', 'рафаэлло': 'raffaello', 'рафаэло': 'raffaello',
+  'ферреро': 'ferrero', 'фереро': 'ferrero', 'тофифи': 'toffifee', 'тоффифи': 'toffifee',
+  'ммдемс': 'm&m', 'эмэмдемс': 'm&m', 'скитлс': 'skittles', 'скиттлс': 'skittles',
+  'ментос': 'mentos', 'тиктак': 'tic tac', 'чупа': 'chupa', 'чупс': 'chups',
+  'холс': 'halls', 'холлс': 'halls', 'орео': 'oreo', 'альпен': 'alpen',
+  'голд': 'gold', 'милка': 'milka', 'риттер': 'ritter', 'ритер': 'ritter',
+  'спорт': 'sport', 'линдт': 'lindt', 'линд': 'lindt', 'дав': 'dove',
+  'нутелла': 'nutella', 'нутела': 'nutella', 'чокопай': 'choco pie',
+  'лейс': 'lay', 'лэйс': 'lay', 'принглс': 'pringles', 'читос': 'cheetos',
+  'доритос': 'doritos', 'тук': 'tuc', 'вольт': 'volt', 'волт': 'volt',
+  'лит': 'lit', 'адреналин': 'adrenaline', 'раш': 'rush', 'берн': 'burn',
+  'ред': 'red', 'редбул': 'red bull', 'редбулл': 'red bull', 'булл': 'bull',
+  'бул': 'bull', 'флеш': 'flash', 'флэш': 'flash', 'торнадо': 'tornado',
+  'горилла': 'gorilla', 'горила': 'gorilla', 'монстр': 'monster', 'монстер': 'monster',
+  'драйв': 'drive', 'еон': 'e-on', 'ион': 'e-on', 'имба': 'imba',
+  'нескафе': 'nescafe', 'монарх': 'monarch', 'якобс': 'jacobs', 'бушидо': 'bushido',
+  'карт': 'carte', 'нуар': 'noire', 'чибо': 'tchibo', 'жардин': 'jardin',
+  'эгоист': 'egoiste', 'амбассадор': 'ambassador', 'амбасадор': 'ambassador',
+  'маккофе': 'maccoffee', 'маккофи': 'maccoffee', 'паулиг': 'paulig', 'поулиг': 'paulig',
+  'лавацца': 'lavazza', 'лаваца': 'lavazza', 'давидофф': 'davidoff', 'давидоф': 'davidoff',
+  'лор': 'l or', 'липтон': 'lipton', 'фьюз': 'fuse', 'нести': 'neste',
+  'кола': 'cola', 'кока': 'coca', 'пепси': 'pepsi', 'спрайт': 'sprite',
+  'фанта': 'fanta', 'севенап': '7up', 'миринда': 'mirinda', 'пеппер': 'pepper',
+  'пепер': 'pepper', 'эвервесс': 'evervess', 'эвервес': 'evervess', 'швепс': 'schweppes',
+  'швеппс': 'schweppes', 'рич': 'rich', 'фреш': 'fresh', 'фрэш': 'fresh',
+  'бомбар': 'bombbar', 'бомббар': 'bombbar', 'чикалаб': 'chikalab', 'снак': 'snaq',
+  'снэк': 'snaq', 'протеинрекс': 'proteinrex', 'фитнесшок': 'fitnesshock',
+  'бутибар': 'bootybar', 'эпика': 'epica', 'теос': 'teos', 'данон': 'danone',
+  'эрманн': 'ehrmann', 'эрман': 'ehrmann', 'альметте': 'almette', 'альмете': 'almette',
+  'хохланд': 'hochland', 'виола': 'viola', 'виолетте': 'violette', 'президент': 'president',
+  'филадельфия': 'philadelphia', 'барила': 'barilla', 'барилла': 'barilla',
+  'хайнц': 'heinz', 'хейнц': 'heinz', 'астория': 'astoria', 'тамаки': 'tamaki',
+  'сенсой': 'sen soy', 'кфс': 'kfc', 'кфси': 'kfc', 'ростикс': 'rostic',
+  'сабвей': 'subway', 'сабвэй': 'subway', 'бульдак': 'buldak', 'булдак': 'buldak',
+  'бигбон': 'big bon', 'бибиго': 'bibigo', 'корнер': 'korner', 'немолоко': 'nemoloko',
+  'экспонента': 'exponenta', 'зеро': 'zero', 'энерджи': 'energy', 'оригинал': 'original',
+  'ориджинал': 'original', 'классик': 'classic', 'барбекю': 'bbq', 'чикен': 'chicken',
+  'биг': 'big', 'чиз': 'cheese', 'харибо': 'haribo', 'мерси': 'merci',
+  'максибон': 'maxibon', 'корнетто': 'cornetto', 'мовенпик': 'movenpick',
+  'бэбифокс': 'babyfox', 'бебифокс': 'babyfox'
 };
 
 const RU_TO_EN_MAP = {
@@ -220,23 +101,11 @@ const RU_TO_EN_MAP = {
 };
 
 const RU_IRREGULAR_STEMS = [
-  [/^яич/, 'яйц'],
-  [/^яиц/, 'яйц'],
-  [/^картошк/, 'картоф'],
-  [/^картофел/, 'картоф'],
-  [/^огуреч/, 'огур'],
-  [/^огурц/, 'огур'],
-  [/^огур/, 'огур'],
-  [/^яблоч/, 'яблок'],
-  [/^курочк/, 'кур'],
-  [/^куриц/, 'кур'],
-  [/^курин/, 'кур'],
-  [/^говяж/, 'говяд'],
-  [/^говядин/, 'говяд'],
-  [/^творож/, 'творог'],
-  [/^сосисоч/, 'сосис'],
-  [/^сосиск/, 'сосис'],
-  [/^котлетк/, 'котлет']
+  [/^яич/, 'яйц'], [/^яиц/, 'яйц'], [/^картошк/, 'картоф'], [/^картофел/, 'картоф'],
+  [/^огуреч/, 'огур'], [/^огурц/, 'огур'], [/^огур/, 'огур'], [/^яблоч/, 'яблок'],
+  [/^курочк/, 'кур'], [/^куриц/, 'кур'], [/^курин/, 'кур'], [/^говяж/, 'говяд'],
+  [/^говядин/, 'говяд'], [/^творож/, 'творог'], [/^сосисоч/, 'сосис'],
+  [/^сосиск/, 'сосис'], [/^котлетк/, 'котлет']
 ];
 
 const RU_ENDINGS_RE = /(иями|ями|ами|ого|его|ому|ему|ыми|ими|иях|иям|ах|ях|ов|ев|ей|ой|ий|ый|ая|яя|ое|ее|ие|ые|ую|юю|ом|ем|им|ым|ию|ью|ия|ья|ии|ам|ям|а|я|у|ю|ы|и|е|о|ь)$/;
@@ -265,9 +134,7 @@ function stemRuWord(w) {
   if (!w || w.length < 4 || !/[а-я]/.test(w)) return w;
   let res = w;
   for (let i = 0; i < RU_IRREGULAR_STEMS.length; i++) {
-    if (RU_IRREGULAR_STEMS[i][0].test(res)) {
-      return RU_IRREGULAR_STEMS[i][1];
-    }
+    if (RU_IRREGULAR_STEMS[i][0].test(res)) return RU_IRREGULAR_STEMS[i][1];
   }
   const stripped = res.replace(RU_ENDINGS_RE, '');
   if (stripped.length >= 3) res = stripped;
@@ -283,24 +150,17 @@ function buildFoodSearchBlob(name) {
     const st = stemRuWord(w);
     if (st !== w) extras.push(st);
   }
-  return {
-    raw,
-    words,
-    blob: extras.length ? (raw + ' ' + extras.join(' ')) : raw
-  };
+  return { raw, words, blob: extras.length ? (raw + ' ' + extras.join(' ')) : raw };
 }
 
 function getQueryVariants(qw) {
   const out = [];
   const add = v => { if (v && !out.includes(v)) out.push(v); };
-
   add(qw);
   if (BRAND_ALIASES[qw]) add(BRAND_ALIASES[qw]);
-
   const st = stemRuWord(qw);
   add(st);
   if (BRAND_ALIASES[st]) add(BRAND_ALIASES[st]);
-
   if (/[а-я]/.test(qw) && qw.length >= 3) {
     add(translitRuToEn(qw));
     if (st.length >= 3) add(translitRuToEn(st));
@@ -384,7 +244,6 @@ function updateFloatingNutritionBtn() {
   wrap.classList.toggle('visible', currentTab === 'spheres' && activeSphere === 'nutrition');
 }
 
-/* --- Расчёт нормы КБЖУ по Миффлину-Сан Жеору --- */
 function calcNutritionTargets() {
   const s = state.settings || {};
   const lastWeightEntry = (state.metrics || []).find(m => String(m.name || '').toLowerCase() === 'вес');
@@ -429,7 +288,6 @@ function getDayNutritionSummary(dateKey) {
   }, { kcal: 0, p: 0, f: 0, c: 0, count: 0 });
 }
 
-/* --- Каталог и кэшированный индекс для быстрого поиска --- */
 function getLocalFoodCatalog() {
   const customLen = Array.isArray(state.customFoods) ? state.customFoods.length : 0;
   const dbLen = Array.isArray(window.FOOD_DB) ? window.FOOD_DB.length : 0;
@@ -660,7 +518,7 @@ function renderFoodSearchResults(queryStr) {
   box.innerHTML = listHtml + onlineBtn;
 }
 
-/* --- Топ-10 любимых и Недавние --- */
+/* --- Топ-10 любимых и Недавние (всегда с выбором порции) --- */
 function historyEntryToFoodItem(entry, catalogMap) {
   const key = normFoodText(entry.name);
   const found = catalogMap.get(key);
@@ -720,11 +578,7 @@ function renderTopFoodsTab() {
     const key = normFoodText(entry.name);
     if (!key) return;
     if (!stats.has(key)) {
-      stats.set(key, {
-        count: 1,
-        firstIdx: idx,
-        item: historyEntryToFoodItem(entry, catMap)
-      });
+      stats.set(key, { count: 1, firstIdx: idx, item: historyEntryToFoodItem(entry, catMap) });
     } else {
       stats.get(key).count += 1;
     }
@@ -750,9 +604,12 @@ function renderTopFoodsTab() {
             <span style="color:var(--amber);font-weight:800;margin-right:4px">${idx + 1}.</span>${esc(item.name)}
             <span class="food-src-pill mine">${item.uses}×</span>
           </div>
-          <div class="item-sub">${esc(item.portionLabel)} • <b>${portionKcal} ккал</b> • Б ${Number((item.p * item.defPortion / 100).toFixed(1))} / Ж ${Number((item.f * item.defPortion / 100).toFixed(1))} / У ${Number((item.c * item.defPortion / 100).toFixed(1))}</div>
+          <div class="item-sub">${item.kcal} ккал / 100 ${esc(item.unit)} • прошлый раз: ${esc(item.portionLabel)}</div>
         </div>
-        <button type="button" class="mx-add" style="flex-shrink:0;background:var(--blue-glow);color:var(--blue);border-color:transparent" onclick="event.stopPropagation(); quickAddFromList('top', ${idx})" title="Добавить сразу">+</button>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-size:13px;font-weight:700;color:var(--mint)">${portionKcal} ккал</div>
+          <div class="item-sub" style="margin-top:0">выбрать ›</div>
+        </div>
       </div>
     `;
   }).join('');
@@ -778,7 +635,7 @@ function renderRecentFoodsTab() {
   nutRecentList = list;
 
   if (!nutRecentList.length) {
-    box.innerHTML = `<div class="empty">Вы ещё не добавляли еду. Недавние блюда и напитки появятся здесь для быстрого повтора.</div>`;
+    box.innerHTML = `<div class="empty">Вы ещё не добавляли еду. Недавние блюда и напитки появятся здесь для быстрого выбора.</div>`;
     return;
   }
 
@@ -790,9 +647,12 @@ function renderRecentFoodsTab() {
       <div class="food-res-row" onclick="selectFoodFromList('recent', ${idx})">
         <div class="item-main">
           <div class="item-title" style="font-size:14px">${esc(item.name)}</div>
-          <div class="item-sub">${esc(item.portionLabel)} • <b>${portionKcal} ккал</b> • ${esc(dateLbl)}</div>
+          <div class="item-sub">${esc(dateLbl)} • прошлый раз: ${esc(item.portionLabel)}</div>
         </div>
-        <button type="button" class="mx-add" style="flex-shrink:0;background:var(--blue-glow);color:var(--blue);border-color:transparent" onclick="event.stopPropagation(); quickAddFromList('recent', ${idx})" title="Добавить сразу">+</button>
+        <div style="text-align:right;flex-shrink:0">
+          <div style="font-size:13px;font-weight:700;color:var(--mint)">${portionKcal} ккал</div>
+          <div class="item-sub" style="margin-top:0">выбрать ›</div>
+        </div>
       </div>
     `;
   }).join('');
@@ -804,60 +664,28 @@ function getFoodItemFromList(listType, idx) {
   return nutSearchResults[idx] || null;
 }
 
-function quickAddFromList(listType, idx) {
-  const item = getFoodItemFromList(listType, idx);
-  if (!item) return;
-  const amt = item.defPortion || 100;
-  const date = document.getElementById('nm-date').value || selectedDate || todayStr();
-  const mult = amt / 100;
-  const kcal = Math.round(item.kcal * mult);
-  const p = Number((item.p * mult).toFixed(1));
-  const f = Number((item.f * mult).toFixed(1));
-  const c = Number((item.c * mult).toFixed(1));
-
-  if (!Array.isArray(state.nutrition)) state.nutrition = [];
-  state.nutrition.unshift({
-    id: Date.now() + Math.floor(Math.random() * 1000),
-    date,
-    meal: nutSelectedMeal,
-    name: item.name,
-    amount: amt,
-    unit: item.unit,
-    kcal, p, f, c
-  });
-
-  if (item.isLiquid) {
-    if (!Array.isArray(state.metrics)) state.metrics = [];
-    state.metrics.unshift({
-      id: Date.now() + Math.floor(Math.random() * 1000) + 7,
-      date,
-      name: 'Жидкости',
-      value: Math.round(amt),
-      rawValue: Math.round(amt),
-      drinkType: item.name,
-      unit: 'мл',
-      mode: 'daily_sum',
-      note: item.name,
-      source: 'nutrition'
-    });
-  }
-
-  closeNutritionModal();
-  haptic('success');
-  saveAndRender();
-  showToast(`+${item.name} (${kcal} ккал)`);
-}
-
-function selectFoodFromList(listType, idx) {
-  const item = getFoodItemFromList(listType, idx);
-  if (!item) return;
+function showPortionStage(item, isEdit) {
   nutSelectedFood = item;
+  const tabsWrap = document.getElementById('nm-tabs-seg');
+  if (tabsWrap) tabsWrap.style.display = isEdit ? 'none' : 'grid';
 
-  document.getElementById('nm-tab-search').style.display = 'none';
-  document.getElementById('nm-tab-top').style.display = 'none';
-  document.getElementById('nm-tab-recent').style.display = 'none';
-  document.getElementById('nm-tab-manual').style.display = 'none';
+  ['search', 'top', 'recent', 'manual'].forEach(t => {
+    const p = document.getElementById('nm-tab-' + t);
+    if (p) p.style.display = 'none';
+  });
   document.getElementById('nm-portion-stage').style.display = 'block';
+
+  const backBtn = document.getElementById('nmp-back-btn');
+  if (backBtn) backBtn.style.display = isEdit ? 'none' : 'inline-block';
+
+  const titleEl = document.getElementById('nm-modal-title');
+  if (titleEl) titleEl.textContent = isEdit ? 'Изменить запись' : 'Добавить еду';
+
+  const submitBtn = document.getElementById('nmp-submit-btn');
+  if (submitBtn) submitBtn.textContent = isEdit ? 'Сохранить изменения' : 'Добавить в приём пищи';
+
+  const delBtn = document.getElementById('nmp-delete-btn');
+  if (delBtn) delBtn.style.display = isEdit ? 'block' : 'none';
 
   document.getElementById('nmp-name').textContent = item.name;
   document.getElementById('nmp-base-info').textContent = `На 100 ${item.unit}: ${item.kcal} ккал • Б ${item.p} • Ж ${item.f} • У ${item.c}`;
@@ -866,8 +694,9 @@ function selectFoodFromList(listType, idx) {
 
   const def = item.defPortion || 100;
   const presets = [
+    { label: `50 ${item.unit}`, val: 50 },
     { label: `100 ${item.unit}`, val: 100 },
-    { label: `${item.portionLabel} (${def})`, val: def },
+    { label: `${def} ${item.unit}`, val: def },
     { label: `0.5× (${Math.round(def * 0.5)})`, val: Math.round(def * 0.5) },
     { label: `2× (${Math.round(def * 2)})`, val: Math.round(def * 2) }
   ];
@@ -887,11 +716,39 @@ function selectFoodFromList(listType, idx) {
   const liqWrap = document.getElementById('nmp-liquid-sync-wrap');
   const liqChk = document.getElementById('nmp-liquid-sync');
   if (liqWrap && liqChk) {
-    liqWrap.style.display = item.isLiquid ? 'flex' : 'none';
+    liqWrap.style.display = (!isEdit && item.isLiquid) ? 'flex' : 'none';
     liqChk.checked = !!item.isLiquid;
   }
 
   updateNmpPreview();
+}
+
+function selectFoodFromList(listType, idx) {
+  const item = getFoodItemFromList(listType, idx);
+  if (!item) return;
+  nutEditingId = null;
+  showPortionStage(item, false);
+}
+
+function openEditNutritionItem(id) {
+  ensureFoodDbLoaded();
+  const entry = (state.nutrition || []).find(x => x.id === id);
+  if (!entry) return;
+  nutEditingId = id;
+  setNutMeal(entry.meal || 'breakfast');
+  document.getElementById('nm-date').value = entry.date || selectedDate || todayStr();
+
+  const catMap = buildCatalogLookupMap();
+  const item = historyEntryToFoodItem(entry, catMap);
+  showPortionStage(item, true);
+  document.getElementById('nutrition-modal').classList.add('open');
+}
+
+function deleteEditingNutritionItem() {
+  if (!nutEditingId) return;
+  const id = nutEditingId;
+  closeNutritionModal();
+  delItem('nutrition', id);
 }
 
 function setNmpAmount(val) {
@@ -901,6 +758,7 @@ function setNmpAmount(val) {
 
 function backToFoodSearch() {
   nutSelectedFood = null;
+  nutEditingId = null;
   document.getElementById('nm-portion-stage').style.display = 'none';
   setNutModalTab(nutModalTab);
 }
@@ -939,6 +797,25 @@ function confirmAddSelectedFood() {
   const c = Number((nutSelectedFood.c * mult).toFixed(1));
 
   if (!Array.isArray(state.nutrition)) state.nutrition = [];
+
+  if (nutEditingId) {
+    const idx = state.nutrition.findIndex(x => x.id === nutEditingId);
+    if (idx >= 0) {
+      state.nutrition[idx] = Object.assign({}, state.nutrition[idx], {
+        date,
+        meal: nutSelectedMeal,
+        amount: amt,
+        unit: nutSelectedFood.unit,
+        kcal, p, f, c
+      });
+    }
+    closeNutritionModal();
+    haptic('success');
+    saveAndRender();
+    showToast(`Обновлено: ${amt} ${nutSelectedFood.unit} (${kcal} ккал)`);
+    return;
+  }
+
   state.nutrition.unshift({
     id: Date.now() + Math.floor(Math.random() * 1000),
     date,
@@ -991,10 +868,15 @@ function confirmAddSelectedFood() {
   showToast(`Добавлено: ${nutSelectedFood.name} (+${kcal} ккал)`);
 }
 
-/* --- Переключение вкладок шторки и ручной ввод --- */
 function setNutModalTab(tab) {
   nutModalTab = tab;
   nutSelectedFood = null;
+  nutEditingId = null;
+  const tabsWrap = document.getElementById('nm-tabs-seg');
+  if (tabsWrap) tabsWrap.style.display = 'grid';
+  const titleEl = document.getElementById('nm-modal-title');
+  if (titleEl) titleEl.textContent = 'Добавить еду';
+
   const tabs = ['search', 'top', 'recent', 'manual'];
   tabs.forEach(t => {
     const btn = document.getElementById('nmt-' + t);
@@ -1105,6 +987,7 @@ function openNutritionModal(opts) {
   ensureFoodDbLoaded();
   const o = opts || {};
   nutSelectedFood = null;
+  nutEditingId = null;
   nutLastOnlineQuery = '';
   const h = new Date().getHours();
   const autoMeal = h < 11 ? 'breakfast' : (h < 16 ? 'lunch' : (h < 21 ? 'dinner' : 'snack'));
@@ -1128,6 +1011,7 @@ function openNutritionModal(opts) {
 
 function closeNutritionModal() {
   nutSelectedFood = null;
+  nutEditingId = null;
   if (nutAutoOnlineTimer) {
     clearTimeout(nutAutoOnlineTimer);
     nutAutoOnlineTimer = null;
@@ -1136,7 +1020,6 @@ function closeNutritionModal() {
   document.getElementById('nutrition-modal').classList.remove('open');
 }
 
-/* --- Шторка цели калорий --- */
 function openNutritionGoalModal() {
   const s = state.settings || {};
   document.getElementById('ng-goal-type').value = s.nutritionGoalType || 'maintain';
@@ -1160,7 +1043,6 @@ function saveNutritionGoal() {
   showToast('Норма калорий обновлена');
 }
 
-/* --- Главный рендер сферы Питание --- */
 function renderNutritionSphere() {
   if (currentTab === 'spheres' && activeSphere === 'nutrition') {
     ensureFoodDbLoaded();
@@ -1242,12 +1124,12 @@ function renderNutritionSphere() {
             <button class="mx-add" onclick="openNutritionModal({ meal: '${meal.id}', date: selectedDate })">+</button>
           </div>
           ${items.length ? items.map(it => `
-            <div class="item">
+            <div class="item" style="cursor:pointer" onclick="openEditNutritionItem(${it.id})">
               <div class="item-main">
                 <div class="item-title" style="font-size:14px">${esc(it.name)}</div>
                 <div class="item-sub">${it.amount} ${esc(it.unit)} • <b>${Math.round(it.kcal)} ккал</b> • Б ${it.p} / Ж ${it.f} / У ${it.c}</div>
               </div>
-              <button class="del" onclick="delItem('nutrition', ${it.id})">×</button>
+              <button class="del" onclick="event.stopPropagation(); delItem('nutrition', ${it.id})">×</button>
             </div>
           `).join('') : ''}
         </div>
