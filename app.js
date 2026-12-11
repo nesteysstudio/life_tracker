@@ -58,6 +58,7 @@ function syncFloatingActionButtons() {
   if (typeof updateFloatingNutritionBtn === 'function') updateFloatingNutritionBtn();
   if (typeof updateFloatingSportBtn === 'function') updateFloatingSportBtn();
   if (typeof updateFloatingMoodBtn === 'function') updateFloatingMoodBtn();
+  if (typeof updateFloatingAntihabitsBtn === 'function') updateFloatingAntihabitsBtn();
 }
 
 function openSphere(sphereId) {
@@ -74,7 +75,7 @@ function openSphere(sphereId) {
     return;
   }
 
-  const readyIds = ['finance', 'auto', 'sleep', 'metrics', 'nutrition', 'sport', 'mood'];
+  const readyIds = ['finance', 'auto', 'sleep', 'metrics', 'nutrition', 'sport', 'mood', 'antihabits'];
   if (readyIds.includes(activeSphere)) {
     const subEl = document.getElementById('sphere-sub-' + activeSphere);
     if (subEl) subEl.style.display = 'block';
@@ -85,6 +86,7 @@ function openSphere(sphereId) {
     if (activeSphere === 'nutrition' && typeof renderNutritionSphere === 'function') renderNutritionSphere();
     if (activeSphere === 'sport' && typeof renderSportSphere === 'function') renderSportSphere();
     if (activeSphere === 'mood' && typeof renderMoodSphere === 'function') renderMoodSphere();
+    if (activeSphere === 'antihabits' && typeof renderAntihabitsSphere === 'function') renderAntihabitsSphere();
   } else {
     const mod = MODULES_CATALOG.find(m => m.id === activeSphere);
     const soonEl = document.getElementById('sphere-sub-soon');
@@ -136,6 +138,7 @@ function openQuickModal(type) {
   if (type === 'nutrition' && typeof openNutritionModal === 'function') return openNutritionModal({ date: selectedDate });
   if (type === 'sport' && typeof openSportModal === 'function') return openSportModal({ date: selectedDate });
   if (type === 'mood' && typeof openMoodModal === 'function') return openMoodModal({ date: selectedDate });
+  if (type === 'antihabits' && typeof openAntihabitModal === 'function') return openAntihabitModal();
   setFormType('metric');
   const lbl = document.getElementById('modal-date-lbl');
   if (lbl) lbl.textContent = 'Дата: ' + prettyDate(selectedDate);
@@ -236,7 +239,7 @@ function restoreBackup() {
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
       workouts: [], customExercises: [], sportTemplates: [],
-      moods: [], customMoodTags: []
+      moods: [], customMoodTags: [], antihabits: []
     }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
@@ -254,14 +257,14 @@ function restoreBackup() {
 }
 
 function clearAllData() {
-  if (!confirm('Удалить все задачи, привычки, расходы, долги, данные авто, сон, замеры, питание, тренировки и состояние?')) return;
+  if (!confirm('Удалить все задачи, привычки, расходы, долги, данные авто, сон, замеры, питание, тренировки, состояние и антипривычки?')) return;
   state.tasks = []; state.habits = []; state.finances = []; state.finGoals = [];
   state.finRecurring = []; state.finDebts = []; state.autoLogs = [];
   state.autoReminders = []; state.autoRemindersInit = false;
   state.sleep = []; state.metrics = []; state.metricConfigs = {};
   state.nutrition = []; state.customFoods = [];
   state.workouts = []; state.customExercises = []; state.sportTemplates = [];
-  state.moods = []; state.customMoodTags = [];
+  state.moods = []; state.customMoodTags = []; state.antihabits = [];
   saveAndRender();
   showToast('Все записи очищены');
 }
@@ -503,6 +506,24 @@ function renderHomeTiles() {
     `);
   }
 
+  if (isModuleEnabled('antihabits') && typeof getAntihabitsSummary === 'function') {
+    const ahSum = getAntihabitsSummary();
+    const ahPct = ahSum.count > 0 ? Math.round((ahSum.cleanToday / ahSum.count) * 100) : 0;
+    tiles.push(`
+      <div class="tile purple" onclick="switchTab('spheres', 'antihabits')">
+        <div>
+          <div class="tile-head">${SPHERE_ICONS.antihabits}<span>Антипривычки</span></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${ahPct}%"></div></div>
+        </div>
+        <div>
+          <div class="tile-row"><div class="tile-num">${ahSum.count ? (ahSum.maxStreak + ' дн.') : '—'}</div><div class="tile-pct">${ahSum.count ? (ahSum.cleanToday + '/' + ahSum.count) : ''}</div></div>
+          <div class="tile-of">${ahSum.count ? 'чистых подряд' : 'не настроено'}</div>
+          <div class="tile-foot">${ahSum.totalSaved > 0 ? ('сэкономлено ' + fmtMoney(ahSum.totalSaved)) : ('рекорд: ' + ahSum.bestEver + ' дн.')}</div>
+        </div>
+      </div>
+    `);
+  }
+
   grid.innerHTML = tiles.join('');
 }
 
@@ -562,6 +583,12 @@ function renderSpheresHub() {
       } else {
         valHtml = 'Нет отметки';
       }
+    }
+    else if (mod.id === 'antihabits' && typeof getAntihabitsSummary === 'function') {
+      const ahSum = getAntihabitsSummary();
+      valHtml = ahSum.count
+        ? (ahSum.maxStreak + ' дн. <small>' + (ahSum.totalSaved > 0 ? fmtMoney(ahSum.totalSaved) : ('рекорд ' + ahSum.bestEver)) + '</small>')
+        : 'Нет активных';
     }
     else valHtml = '<span class="soon-pill">Следующее обновление</span>';
 
@@ -624,6 +651,23 @@ function renderAnalysis() {
     insights.push({ title: 'Корреляция сна и задач', text: `Записывайте сон и задачи параллельно — здесь появится сравнение продуктивности при норме (${norm.label}) и недосыпе.` });
   }
 
+  // Аналитика антипривычек
+  if (typeof getAntihabitsSummary === 'function' && Array.isArray(state.antihabits) && state.antihabits.length) {
+    const ahSum = getAntihabitsSummary();
+    const trigMap = new Map();
+    state.antihabits.forEach(ah => {
+      (ah.relapses || []).forEach(r => {
+        const t = r.trigger || 'Другое';
+        trigMap.set(t, (trigMap.get(t) || 0) + 1);
+      });
+    });
+    const topTrig = Array.from(trigMap.entries()).sort((a, b) => b[1] - a[1])[0];
+    const parts = [`Лучшая текущая серия: ${ahSum.maxStreak} дн.`];
+    if (ahSum.totalSaved > 0) parts.push(`сэкономлено ${fmtMoney(ahSum.totalSaved)}`);
+    if (topTrig) parts.push(`частый триггер срывов — ${topTrig[0]} (${topTrig[1]}×)`);
+    insights.push({ title: 'Антипривычки', text: parts.join(', ') + '.' });
+  }
+
   // Аналитика состояния и связки (Сон, Спорт, Задачи)
   if (typeof getDayMoodSummary === 'function' && Array.isArray(state.moods) && state.moods.length) {
     const moodDays = days.map(k => ({ key: k, s: getDayMoodSummary(k) })).filter(x => x.s.count > 0);
@@ -633,7 +677,6 @@ function renderAnalysis() {
       const avgSt = (moodDays.reduce((a, x) => a + x.s.stress, 0) / moodDays.length).toFixed(1);
       const extras = [];
 
-      // Связка Состояние <-> Сон
       const eGood = [], eLow = [];
       moodDays.forEach(x => {
         if (sleepMap[x.key] === undefined) return;
@@ -646,7 +689,6 @@ function renderAnalysis() {
         extras.push(`При сне от ${norm.min} ч энергия ${eg}/5 против ${el}/5 при недосыпе.`);
       }
 
-      // Связка Состояние <-> Спорт
       const workoutDates = new Set((state.workouts || []).map(w => w.date));
       const mSport = [], mRest = [];
       moodDays.forEach(x => {
@@ -659,7 +701,6 @@ function renderAnalysis() {
         extras.push(`В дни тренировок настроение ${ms}/5 (без них — ${mr}/5).`);
       }
 
-      // Связка Состояние <-> Задачи
       const tHighE = [], tLowE = [];
       moodDays.forEach(x => {
         const dt = state.tasks.filter(t => t.date === x.key);
@@ -761,7 +802,11 @@ function renderDashboard() {
   document.getElementById('cal-strip').innerHTML = getLastNDays(6).map(key => {
     const d = parseDateKey(key);
     const dotColors = getCalendarDotColors(key);
-    return `<button class="cal-day ${key === selectedDate ? 'active' : ''}" onclick="openDateTasksModal('${key}')"><span class="cal-wd">${WEEKDAYS[d.getDay()]}</span><span class="cal-num">${d.getDate()}</span><span class="cal-dots">${dotColors.map(c => `<span class="dot" ${c ? `style="background:${c}"` : ''}></span>`).join('')}</span></button>`;
+    const ahStatus = (isModuleEnabled('antihabits') && typeof getDayAntihabitStatus === 'function')
+      ? getDayAntihabitStatus(key)
+      : null;
+    const statusCls = ahStatus === 'clean' ? 'ah-clean' : (ahStatus === 'relapse' ? 'ah-relapse' : '');
+    return `<button class="cal-day ${statusCls} ${key === selectedDate ? 'active' : ''}" onclick="openDateTasksModal('${key}')"><span class="cal-wd">${WEEKDAYS[d.getDay()]}</span><span class="cal-num">${d.getDate()}</span><span class="cal-dots">${dotColors.map(c => `<span class="dot" ${c ? `style="background:${c}"` : ''}></span>`).join('')}</span></button>`;
   }).join('');
 
   const dayScore = calcDayScore(selectedDate);
@@ -798,6 +843,7 @@ function render() {
   try { if (typeof renderNutritionSphere === 'function') renderNutritionSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderSportSphere === 'function') renderSportSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderMoodSphere === 'function') renderMoodSphere(); } catch (e) { console.error(e); }
+  try { if (typeof renderAntihabitsSphere === 'function') renderAntihabitsSphere(); } catch (e) { console.error(e); }
   try { renderAnalysis(); } catch (e) { console.error(e); }
   try {
     const dm = document.getElementById('date-tasks-modal');
@@ -816,7 +862,7 @@ DB.load(saved => {
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
       workouts: [], customExercises: [], sportTemplates: [],
-      moods: [], customMoodTags: []
+      moods: [], customMoodTags: [], antihabits: []
     }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
