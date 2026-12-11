@@ -1,10 +1,14 @@
-const APP_VERSION = '0.5';
+const APP_VERSION = '0.6';
 const DEV_USERNAME = 'danyagalitsky';
 const STORAGE_KEY = 'life_tracker_data_v1';
 
 const MONTHS_GEN = [
   'января','февраля','марта','апреля','мая','июня',
   'июля','августа','сентября','октября','ноября','декабря'
+];
+const MONTHS_NOM = [
+  'Январь','Февраль','Март','Апрель','Май','Июнь',
+  'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'
 ];
 const WEEKDAYS = ['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'];
 
@@ -20,15 +24,25 @@ const TASK_TAGS = [
 ];
 
 const FIN_EXPENSE_CATS = [
-  { name: 'Питание',            bucket: 'needs', color: '#f3a953' },
-  { name: 'Жильё и связь',      bucket: 'needs', color: '#3b82f6' },
-  { name: 'Авто: Бензин',       bucket: 'needs', color: '#a855f7' },
-  { name: 'Авто: ТО/Запчасти',  bucket: 'needs', color: '#c084fc' },
-  { name: 'Здоровье и аптека',  bucket: 'needs', color: '#22c55e' },
-  { name: 'Кафе и доставка',    bucket: 'wants', color: '#fb7185' },
-  { name: 'Одежда и покупки',   bucket: 'wants', color: '#ec4899' },
-  { name: 'Отдых и подписки',   bucket: 'wants', color: '#06b6d4' },
-  { name: 'Быт и прочее',       bucket: 'wants', color: '#94a3b8' }
+  { name: 'Продукты',              bucket: 'needs', color: '#f3a953' },
+  { name: 'Кафе и рестораны',      bucket: 'wants', color: '#fb7185' },
+  { name: 'Доставка еды',          bucket: 'wants', color: '#f97316' },
+  { name: 'Кофе и перекусы',       bucket: 'wants', color: '#eab308' },
+  { name: 'Жильё и ЖКХ',           bucket: 'needs', color: '#3b82f6' },
+  { name: 'Связь и интернет',      bucket: 'needs', color: '#0ea5e9' },
+  { name: 'Подписки и сервисы',    bucket: 'wants', color: '#06b6d4' },
+  { name: 'Авто: Бензин',          bucket: 'needs', color: '#a855f7' },
+  { name: 'Авто: ТО/Запчасти',     bucket: 'needs', color: '#c084fc' },
+  { name: 'Авто: Мойка и парковка',bucket: 'wants', color: '#9333ea' },
+  { name: 'Такси и транспорт',     bucket: 'needs', color: '#6366f1' },
+  { name: 'Здоровье и аптека',     bucket: 'needs', color: '#22c55e' },
+  { name: 'Спорт и фитнес',        bucket: 'wants', color: '#10b981' },
+  { name: 'Одежда и обувь',        bucket: 'wants', color: '#ec4899' },
+  { name: 'Маркетплейсы и техника',bucket: 'wants', color: '#f43f5e' },
+  { name: 'Дом и быт',             bucket: 'needs', color: '#14b8a6' },
+  { name: 'Развлечения и отдых',   bucket: 'wants', color: '#8b5cf6' },
+  { name: 'Подарки и близкие',     bucket: 'wants', color: '#d946ef' },
+  { name: 'Прочее',                bucket: 'wants', color: '#94a3b8' }
 ];
 
 const FIN_INCOME_CATS = [
@@ -87,11 +101,14 @@ if (tg) {
 
 let state = {
   tasks: [],
+  notes: [],
   habits: [],
   finances: [],
   finGoals: [],
   finRecurring: [],
   finDebts: [],
+  customExpenseCats: [],
+  salaryBreakdowns: {},
   autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
   autoLogs: [],
   autoReminders: [],
@@ -149,6 +166,24 @@ const DB = {
 function isModuleEnabled(id) {
   const mods = (state.settings && state.settings.enabledModules) || DEFAULT_MODULES;
   return mods[id] !== false;
+}
+
+function getAllExpenseCats() {
+  const custom = Array.isArray(state.customExpenseCats) ? state.customExpenseCats : [];
+  const list = FIN_EXPENSE_CATS.slice();
+  const seen = new Set(list.map(c => c.name.toLowerCase()));
+  custom.forEach(c => {
+    const name = String(c && c.name ? c.name : c || '').trim();
+    if (name && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      list.push({
+        name,
+        bucket: (c && c.bucket === 'needs') ? 'needs' : 'wants',
+        color: (c && c.color) || '#64748b'
+      });
+    }
+  });
+  return list;
 }
 
 function getTagById(id) {
