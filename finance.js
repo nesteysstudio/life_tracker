@@ -37,6 +37,12 @@ function toggleFinCatFilter(catName) {
   renderFinanceList();
 }
 
+function getPrevMonthKey(monthKey) {
+  const p = monthKey.split('-').map(Number);
+  const d = new Date(p[0], (p[1] || 1) - 2, 1);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
 function getWalletBalances() {
   const bals = { card: 0, cash: 0, savings: 0 };
   (state.finances || []).forEach(f => {
@@ -191,7 +197,7 @@ function saveFinanceFromModal() {
   showToast('Операция сохранена');
 }
 
-/* --- Отдельный квадратик: Детализация зарплаты (Расчётка) --- */
+/* --- Детализация зарплаты (Расчётка) --- */
 function getMonthSalaryTotal(monthKey) {
   return (state.finances || [])
     .filter(f => f.type === 'income' && (f.date || '').startsWith(monthKey) && (f.category === 'Зарплата' || f.category === 'Аванс / Премия'))
@@ -268,6 +274,49 @@ function saveSalaryBreakdown() {
   showToast('Расчётка сохранена');
 }
 
+/* --- Подписки и обязательные платежи --- */
+function openRecModal() {
+  document.getElementById('rm-title').value = '';
+  document.getElementById('rm-amount').value = '';
+  document.getElementById('rm-day').value = '10';
+  document.getElementById('rec-modal').classList.add('open');
+}
+
+function saveRecurringFromModal() {
+  const title = document.getElementById('rm-title').value.trim();
+  const amount = parseFloat(document.getElementById('rm-amount').value);
+  const day = Math.min(31, Math.max(1, parseInt(document.getElementById('rm-day').value, 10) || 10));
+  if (!title || !amount || amount <= 0) return showToast('Укажите название и сумму');
+  if (!Array.isArray(state.finRecurring)) state.finRecurring = [];
+  state.finRecurring.push({ id: Date.now(), title, amount, day, lastPaidMonth: '' });
+  document.getElementById('rec-modal').classList.remove('open');
+  haptic('success');
+  saveAndRender();
+  showToast('Платёж добавлен');
+}
+
+function payRecurring(id) {
+  const rec = (state.finRecurring || []).find(x => x.id === id);
+  if (!rec) return;
+  const monthKey = selectedDate.slice(0, 7);
+  if (!Array.isArray(state.finances)) state.finances = [];
+  state.finances.unshift({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    type: 'expense',
+    amount: Number(rec.amount || 0),
+    date: selectedDate || todayStr(),
+    category: 'Подписки и сервисы',
+    walletId: 'card',
+    toWalletId: '',
+    note: rec.title,
+    isCar: false
+  });
+  rec.lastPaidMonth = monthKey;
+  haptic('success');
+  saveAndRender();
+  showToast(`Оплачено: ${rec.title} (−${fmtMoney(rec.amount)})`);
+}
+
 /* --- Правило бюджета, Цели, Долги --- */
 function openBudgetRuleModal() {
   const r = (state.settings && state.settings.budgetRule) || { needs: 50, wants: 30, savings: 20 };
@@ -328,27 +377,10 @@ function markDebtPaid(id) {
   showToast('Долг закрыт');
 }
 
-function openRecModal() {
-  document.getElementById('rm-title').value = '';
-  document.getElementById('rm-amount').value = '';
-  document.getElementById('rec-modal').classList.add('open');
-}
-
-function saveRecurringFromModal() {
-  const title = document.getElementById('rm-title').value.trim();
-  const amount = parseFloat(document.getElementById('rm-amount').value);
-  const day = parseInt(document.getElementById('rm-day').value, 10) || 10;
-  if (!title || !amount || amount <= 0) return showToast('Укажите название и сумму');
-  if (!Array.isArray(state.finRecurring)) state.finRecurring = [];
-  state.finRecurring.push({ id: Date.now(), title, amount, day });
-  document.getElementById('rec-modal').classList.remove('open');
-  saveAndRender();
-  showToast('Платёж добавлен');
-}
-
 /* --- Главный рендер сферы Финансы --- */
 function renderFinanceList() {
   const monthKey = selectedDate.slice(0, 7);
+  const prevMonthKey = getPrevMonthKey(monthKey);
   const mItems = (state.finances || []).filter(f => (f.date || '').startsWith(monthKey));
   const mExp = mItems.filter(f => f.type === 'expense');
   const mInc = mItems.filter(f => f.type === 'income');
@@ -390,7 +422,7 @@ function renderFinanceList() {
     `).join('')}</div>`;
   }
 
-  // 3. Отдельный квадратик: Зарплата / Расчётка
+  // 3. Зарплата / Расчётка
   const salEl = document.getElementById('fin-salary-wrap');
   if (salEl) {
     const bd = state.salaryBreakdowns && state.salaryBreakdowns[monthKey];
@@ -420,7 +452,7 @@ function renderFinanceList() {
     `;
   }
 
-  // 4. Детализация расходов по категориям с % (Месяц / 7 дн. / День)
+  // 4. Детализация расходов по категориям с % + сравнение с прошлым месяцем
   const catsEl = document.getElementById('fin-cats-wrap');
   if (catsEl) {
     const last7 = getLastNDays(7);
@@ -431,6 +463,17 @@ function renderFinanceList() {
       return (f.date || '').startsWith(monthKey);
     });
     const scopedTotal = scopedExp.reduce((a, f) => a + Number(f.amount || 0), 0);
+
+    const prevMap = new Map();
+    if (finCatPeriod === 'month') {
+      (state.finances || []).forEach(f => {
+        if (f.type === 'expense' && (f.date || '').startsWith(prevMonthKey)) {
+          const c = f.category || 'Прочее';
+          prevMap.set(c, (prevMap.get(c) || 0) + Number(f.amount || 0));
+        }
+      });
+    }
+
     const catMap = new Map();
     scopedExp.forEach(f => {
       const c = f.category || 'Прочее';
@@ -440,7 +483,16 @@ function renderFinanceList() {
     const sortedCats = Array.from(catMap.entries())
       .map(([name, sum]) => {
         const meta = allCats.find(x => x.name === name);
-        return { name, sum, pct: scopedTotal > 0 ? Math.round((sum / scopedTotal) * 100) : 0, color: meta ? meta.color : '#f3a953' };
+        let diffHtml = '';
+        if (finCatPeriod === 'month' && prevMap.has(name)) {
+          const prevSum = prevMap.get(name);
+          if (prevSum > 0) {
+            const diffPct = Math.round(((sum - prevSum) / prevSum) * 100);
+            if (diffPct > 0) diffHtml = ` <span style="color:var(--danger);font-size:11px">↑${diffPct}%</span>`;
+            else if (diffPct < 0) diffHtml = ` <span style="color:var(--mint);font-size:11px">↓${Math.abs(diffPct)}%</span>`;
+          }
+        }
+        return { name, sum, pct: scopedTotal > 0 ? Math.round((sum / scopedTotal) * 100) : 0, color: meta ? meta.color : '#f3a953', diffHtml };
       })
       .sort((a, b) => b.sum - a.sum);
 
@@ -462,7 +514,7 @@ function renderFinanceList() {
           <div class="bud-row clickable ${finSelectedCatFilter === c.name ? 'active' : ''}" onclick="toggleFinCatFilter('${esc(c.name)}')">
             <div class="bud-top">
               <span><span class="tag-dot" style="background:${c.color};margin-right:6px"></span>${esc(c.name)}</span>
-              <b>${fmtMoney(c.sum)} <span style="color:var(--muted)">(${c.pct}%)</span></b>
+              <b>${fmtMoney(c.sum)} <span style="color:var(--muted)">(${c.pct}%)</span>${c.diffHtml}</b>
             </div>
             <div class="mini-track" style="margin-bottom:2px"><div class="mini-fill" style="width:${c.pct}%;background:${c.color}"></div></div>
           </div>
@@ -471,7 +523,40 @@ function renderFinanceList() {
     `;
   }
 
-  // 5. Долги
+  // 5. Подписки и обязательные платежи
+  const recEl = document.getElementById('fin-recurring-wrap');
+  if (recEl) {
+    const recs = (state.finRecurring || []).slice().sort((a, b) => (a.day || 1) - (b.day || 1));
+    const recTotal = recs.reduce((a, r) => a + Number(r.amount || 0), 0);
+    recEl.innerHTML = `
+      <div class="card">
+        <div class="home-sec-head" style="margin-bottom:${recs.length ? '6px' : '0'}">
+          <div>
+            <div class="item-title" style="font-size:15px">🔁 Подписки и платежи</div>
+            <div class="item-sub">${recs.length ? ('В месяц: ' + fmtMoney(recTotal)) : 'Аренда, интернет, сервисы'}</div>
+          </div>
+          <button class="link-btn" onclick="openRecModal()">+ Добавить</button>
+        </div>
+        ${recs.map(r => {
+          const paid = r.lastPaidMonth === monthKey;
+          return `
+            <div class="item">
+              <div class="item-main">
+                <div class="item-title" style="font-size:14px">${esc(r.title)}</div>
+                <div class="item-sub">${fmtMoney(r.amount)} • ${r.day}-го числа${paid ? ' • <span style="color:var(--mint)">оплачено</span>' : ''}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px">
+                ${paid ? '' : `<button class="qdate-btn" style="color:var(--mint);border-color:var(--mint)" onclick="payRecurring(${r.id})">Оплачено</button>`}
+                <button class="del" onclick="delItem('finRecurring', ${r.id})">×</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  // 6. Долги
   const debtsEl = document.getElementById('fin-debts-wrap');
   if (debtsEl) {
     const activeDebts = (state.finDebts || []).filter(d => !d.closed);
@@ -500,7 +585,7 @@ function renderFinanceList() {
     }
   }
 
-  // 6. Цели накопления
+  // 7. Цели накопления
   const goalsEl = document.getElementById('fin-goals-wrap');
   if (goalsEl) {
     const goals = state.finGoals || [];
@@ -530,7 +615,7 @@ function renderFinanceList() {
     `;
   }
 
-  // 7. Список операций
+  // 8. Список операций
   const listEl = document.getElementById('fin-list');
   if (listEl) {
     let items = (state.finances || []).filter(f => finFilter === 'all' || f.type === finFilter);
