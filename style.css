@@ -83,26 +83,28 @@ body {
 }
 .fab-circle:active { transform: scale(0.94); }
 
-.today-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.today-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .today-title { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.3px; }
 .today-date { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .today-reset { background: none; border: none; color: var(--mint); font-size: 13px; font-weight: 600; padding: 4px 0; cursor: pointer; }
+.today-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
-.cal-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-bottom: 16px; }
+/* Скроллируемая лента дат (6 карточек в экране) */
+.cal-strip {
+  display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px;
+  -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
+}
+.cal-strip::-webkit-scrollbar { display: none; }
 .cal-day {
+  flex: 0 0 calc((100% - 35px) / 6); min-width: 50px;
   background: var(--card); border: 1px solid var(--border); border-radius: 16px;
   padding: 10px 4px 9px; text-align: center; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
+  scroll-snap-align: start;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.cal-day.ah-clean {
-  background: var(--mint-glow);
-  border-color: rgba(116, 217, 159, 0.38);
-}
-.cal-day.ah-relapse {
-  background: var(--danger-soft);
-  border-color: rgba(239, 68, 68, 0.38);
-}
+.cal-day.ah-clean { background: var(--mint-glow); border-color: rgba(116, 217, 159, 0.38); }
+.cal-day.ah-relapse { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.38); }
 .cal-day.active { background: var(--card-elev); border-color: var(--border-strong); }
 .cal-day.ah-clean.active { background: var(--mint-glow); border-color: var(--mint); }
 .cal-day.ah-relapse.active { background: var(--danger-soft); border-color: var(--danger); }
@@ -110,6 +112,33 @@ body {
 .cal-num { font-size: 15px; font-weight: 700; color: var(--text); }
 .cal-dots { display: flex; gap: 3px; height: 6px; align-items: center; }
 .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--track); }
+
+/* Раскрывающийся полный календарь месяца */
+.full-cal-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+  padding: 14px; margin-bottom: 16px; box-shadow: var(--shadow);
+}
+.fcal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.fcal-wds {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+  text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); margin-bottom: 6px;
+}
+.fcal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.fcal-cell {
+  aspect-ratio: 1 / 1; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--input-bg); color: var(--text); font-size: 13px; font-weight: 700;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  cursor: pointer; padding: 0;
+}
+.fcal-cell.empty-cell { background: transparent; border-color: transparent; cursor: default; }
+.fcal-cell.ah-clean { background: var(--mint-glow); border-color: rgba(116, 217, 159, 0.38); }
+.fcal-cell.ah-relapse { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.38); }
+.fcal-cell.is-today { box-shadow: inset 0 0 0 1.5px var(--blue); }
+.fcal-cell.active { background: var(--card-elev); border-color: var(--border-strong); }
+.fcal-cell.ah-clean.active { background: var(--mint-glow); border-color: var(--mint); }
+.fcal-cell.ah-relapse.active { background: var(--danger-soft); border-color: var(--danger); }
+.fcal-dots { display: flex; gap: 2px; height: 4px; }
+.fcal-dots i { width: 4px; height: 4px; border-radius: 50%; display: block; }
 
 .progress-card {
   background: var(--card); border: 1px solid var(--border); border-radius: 24px;
@@ -126,14 +155,19 @@ body {
 .pf-val.soft { color: var(--text-soft); }
 .pf-lbl { font-size: 11px; color: var(--muted); }
 
-/* Привычки на главном экране */
-.home-sec-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; }
+/* Привычки и Задачи/Заметки на главном экране */
+.home-sec-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; gap: 8px; }
 .home-sec-head .sec-title { margin: 0; display: flex; align-items: center; gap: 8px; }
 .count-pill { font-size: 12px; font-weight: 700; color: var(--mint); background: var(--mint-glow); padding: 2px 8px; border-radius: 99px; }
 .link-btn { background: none; border: none; color: var(--blue); font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 0; }
 .home-hab-card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 6px 14px; margin-bottom: 20px; box-shadow: var(--shadow); }
 .home-hab-row { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
 .home-hab-row:last-child { border-bottom: none; }
+.home-note-row {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 0;
+  border-bottom: 1px solid var(--border); cursor: pointer;
+}
+.home-note-row:last-child { border-bottom: none; }
 .home-hab-title { flex: 1; font-size: 15px; font-weight: 600; word-break: break-word; }
 .home-hab-empty { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; font-size: 13px; color: var(--muted); }
 .home-hab-empty button { border: none; border-radius: 10px; padding: 7px 12px; background: var(--card-elev); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
@@ -246,22 +280,15 @@ body {
   font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 99px;
   background: var(--input-bg); border: 1px solid var(--border); color: var(--muted);
 }
-.sp-mpill.hit {
-  background: var(--mint-glow); border-color: var(--mint); color: var(--mint); font-weight: 700;
-}
-.sp-mpill.low {
-  background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.45); color: var(--danger); font-weight: 700;
-}
+.sp-mpill.hit { background: var(--mint-glow); border-color: var(--mint); color: var(--mint); font-weight: 700; }
+.sp-mpill.low { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.45); color: var(--danger); font-weight: 700; }
 
 .sp-sw-box {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   background: var(--input-bg); border: 1px solid var(--border);
   border-radius: 14px; padding: 10px 12px; margin-bottom: 10px;
 }
-.sp-sw-time {
-  font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums;
-  letter-spacing: 0.5px; color: var(--mint);
-}
+.sp-sw-time { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.5px; color: var(--mint); }
 .sp-sw-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
 .mood-scale {
@@ -271,15 +298,12 @@ body {
 }
 .mood-scale button {
   padding: 9px 4px; border: 1px solid transparent; border-radius: 12px;
-  background: transparent; color: var(--muted);
-  font-size: 14px; font-weight: 700; cursor: pointer;
+  background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
 }
 .mood-scale button span { font-size: 19px; line-height: 1.1; }
 .mood-scale button small { font-size: 10px; font-weight: 600; }
-.mood-scale button.active {
-  background: var(--card-elev); color: var(--text); border-color: var(--blue);
-}
+.mood-scale button.active { background: var(--card-elev); color: var(--text); border-color: var(--blue); }
 .mood-scale.stress button.active { border-color: var(--amber); }
 
 /* --- ЗАМЕРЫ И ШКАЛА ИМТ --- */
@@ -401,21 +425,27 @@ body {
 .seg button { padding: 9px 6px; border: none; border-radius: 12px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 .seg button.active { background: var(--card-elev); color: var(--text); }
 
-/* --- ЗАДАЧИ --- */
+/* --- ЗАДАЧИ (галочка справа) --- */
 .tasks-scroll-pad { padding-bottom: 74px; }
 .task-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 13px; margin-bottom: 9px; border-left: 3.5px solid var(--border-strong); box-shadow: var(--shadow); }
 .task-card.is-done { opacity: 0.78; }
-.task-row { display: flex; align-items: flex-start; gap: 11px; }
+.task-row { display: flex; align-items: center; justify-content: space-between; gap: 11px; }
 .task-meta-line { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .task-tags-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .tag-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; border: 1px solid transparent; }
 .task-completed-note { font-size: 12px; font-weight: 600; color: var(--mint); margin-top: 5px; }
 
-.cross-btn { width: 26px; height: 26px; border-radius: 8px; border: 1.8px solid var(--border-strong); background: var(--input-bg); color: var(--muted); font-size: 13px; font-weight: 800; line-height: 1; flex-shrink: 0; cursor: pointer; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
-.cross-btn.sm { width: 22px; height: 22px; font-size: 11px; border-radius: 7px; }
-.cross-btn.checked { background: var(--mint); border-color: var(--mint); color: var(--btn-text); }
-.trash-btn { background: none; border: none; color: var(--muted); padding: 4px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.trash-btn:active { color: var(--danger); }
+.check-right {
+  width: 28px; height: 28px; border-radius: 9px;
+  border: 2px solid var(--mint); background: transparent; color: var(--btn-text);
+  font-size: 15px; font-weight: 800; line-height: 1; flex-shrink: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.check-right:active { transform: scale(0.92); }
+.check-right.sm { width: 24px; height: 24px; font-size: 13px; border-radius: 8px; }
+.check-right.checked { background: var(--mint); border-color: var(--mint); }
+
 .check { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--mint); background: transparent; color: var(--btn-text); font-size: 13px; font-weight: 800; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .check.checked { background: var(--mint); border-color: var(--mint); }
 
@@ -429,6 +459,7 @@ body {
 .tag-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 .quick-dates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .qdate-btn { padding: 5px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--card-elev); color: var(--text-soft); font-size: 12px; font-weight: 600; cursor: pointer; }
+.qdate-btn.active { border-color: var(--blue); color: var(--blue); background: var(--blue-glow); }
 
 /* Привычки и Антипривычки */
 .habit-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 13px 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
@@ -457,7 +488,7 @@ body {
 .mx-title { font-size: 14px; font-weight: 700; }
 .mx-hint { font-size: 11px; color: var(--muted); }
 .mx-add { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: var(--card-elev); color: var(--text); font-size: 17px; cursor: pointer; }
-.mx-item { display: flex; align-items: flex-start; gap: 9px; padding: 9px 0; border-top: 1px solid var(--border); }
+.mx-item { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 9px 0; border-top: 1px solid var(--border); }
 .mx-item:first-child { border-top: none; padding-top: 2px; }
 .mx-text { font-size: 14px; font-weight: 600; word-break: break-word; }
 .mx-empty { font-size: 12px; color: var(--muted); padding: 4px 0; }
