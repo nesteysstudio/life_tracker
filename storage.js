@@ -1,4 +1,4 @@
-const APP_VERSION = '0.7';
+const APP_VERSION = '0.8';
 const DEV_USERNAME = 'danyagalitsky';
 const STORAGE_KEY = 'life_tracker_data_v1';
 
@@ -88,6 +88,9 @@ const DEFAULT_SETTINGS = {
   weight: '',
   hideNumbers: false,
   adultMode: false,
+  pinEnabled: false,
+  pinCode: '',
+  bioEnabled: false,
   budgetRule: { needs: 50, wants: 30, savings: 20 },
   nutritionGoalType: 'maintain',
   nutritionActivity: 1.375,
