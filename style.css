@@ -18,6 +18,8 @@
   --blue-glow: rgba(59, 130, 246, 0.18);
   --purple: #b185ff;
   --purple-glow: rgba(177, 133, 255, 0.16);
+  --pink: #fb7185;
+  --pink-glow: rgba(244, 63, 94, 0.18);
   --danger: #ef4444;
   --danger-soft: rgba(239, 68, 68, 0.15);
   --nav-bg: rgba(25, 28, 39, 0.90);
@@ -46,6 +48,8 @@
   --blue-glow: rgba(37, 99, 235, 0.14);
   --purple: #7c3aed;
   --purple-glow: rgba(124, 58, 237, 0.12);
+  --pink: #e11d48;
+  --pink-glow: rgba(225, 29, 72, 0.12);
   --danger: #dc2626;
   --danger-soft: rgba(220, 38, 38, 0.10);
   --nav-bg: rgba(255, 255, 255, 0.92);
@@ -105,6 +109,7 @@ body {
 }
 .cal-day.ah-clean { background: var(--mint-glow); border-color: rgba(116, 217, 159, 0.38); }
 .cal-day.ah-relapse { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.38); }
+.cal-day.cyc-mark { box-shadow: inset 0 -3px 0 #f43f5e; }
 .cal-day.active { background: var(--card-elev); border-color: var(--border-strong); }
 .cal-day.ah-clean.active { background: var(--mint-glow); border-color: var(--mint); }
 .cal-day.ah-relapse.active { background: var(--danger-soft); border-color: var(--danger); }
@@ -133,12 +138,38 @@ body {
 .fcal-cell.empty-cell { background: transparent; border-color: transparent; cursor: default; }
 .fcal-cell.ah-clean { background: var(--mint-glow); border-color: rgba(116, 217, 159, 0.38); }
 .fcal-cell.ah-relapse { background: var(--danger-soft); border-color: rgba(239, 68, 68, 0.38); }
+.fcal-cell.cyc-mark { box-shadow: inset 0 -3px 0 #f43f5e; }
 .fcal-cell.is-today { box-shadow: inset 0 0 0 1.5px var(--blue); }
+.fcal-cell.cyc-mark.is-today { box-shadow: inset 0 0 0 1.5px var(--blue), inset 0 -3px 0 #f43f5e; }
 .fcal-cell.active { background: var(--card-elev); border-color: var(--border-strong); }
 .fcal-cell.ah-clean.active { background: var(--mint-glow); border-color: var(--mint); }
 .fcal-cell.ah-relapse.active { background: var(--danger-soft); border-color: var(--danger); }
 .fcal-dots { display: flex; gap: 2px; height: 4px; }
 .fcal-dots i { width: 4px; height: 4px; border-radius: 50%; display: block; }
+
+/* Календарь сферы Цикл */
+.fcal-cell.cyc-period {
+  background: rgba(244, 63, 94, 0.24);
+  border-color: #f43f5e;
+  color: #fb7185;
+}
+.fcal-cell.cyc-pred {
+  background: transparent;
+  border: 1.5px dashed #fb7185;
+  color: #fb7185;
+}
+.fcal-cell.cyc-ovul {
+  background: var(--purple-glow);
+  border-color: rgba(177, 133, 255, 0.45);
+  color: var(--purple);
+}
+.cyc-legend {
+  display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+  font-size: 11px; color: var(--muted);
+}
+.cyc-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cyc-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 
 .progress-card {
   background: var(--card); border: 1px solid var(--border); border-radius: 24px;
@@ -191,6 +222,7 @@ body {
 .tile.amber::after { background: var(--amber-glow); }
 .tile.blue::after { background: var(--blue-glow); }
 .tile.purple::after { background: var(--purple-glow); }
+.tile.pink::after { background: var(--pink-glow); }
 
 .tile-head { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; margin-bottom: 10px; position: relative; z-index: 1; }
 .tile-head svg { width: 17px; height: 17px; flex-shrink: 0; }
@@ -198,6 +230,7 @@ body {
 .tile.amber .tile-head svg, .tile.amber .tile-num { color: var(--amber); }
 .tile.blue .tile-head svg, .tile.blue .tile-num { color: var(--blue); }
 .tile.purple .tile-head svg, .tile.purple .tile-num { color: var(--purple); }
+.tile.pink .tile-head svg, .tile.pink .tile-num { color: var(--pink); }
 
 .mini-track { width: 100%; height: 4px; background: var(--track); border-radius: 99px; overflow: hidden; margin-bottom: 14px; position: relative; z-index: 1; }
 .mini-fill { height: 100%; border-radius: 99px; width: 0%; transition: width 0.25s ease; }
@@ -205,6 +238,7 @@ body {
 .tile.amber .mini-fill { background: var(--amber); }
 .tile.blue .mini-fill { background: var(--blue); }
 .tile.purple .mini-fill { background: var(--purple); }
+.tile.pink .mini-fill { background: var(--pink); }
 
 .tile-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; position: relative; z-index: 1; }
 .tile-num { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.1; word-break: break-word; }
@@ -227,6 +261,7 @@ body {
 .sphere-card.amber .sphere-ico { color: var(--amber); background: var(--amber-glow); }
 .sphere-card.blue .sphere-ico { color: var(--blue); background: var(--blue-glow); }
 .sphere-card.purple .sphere-ico { color: var(--purple); background: var(--purple-glow); }
+.sphere-card.pink .sphere-ico { color: var(--pink); background: var(--pink-glow); }
 .sphere-arr { color: var(--muted); font-size: 18px; font-weight: 600; }
 .sphere-name { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
 .sphere-sub { font-size: 11px; color: var(--muted); line-height: 1.3; margin-bottom: 8px; }
