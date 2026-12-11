@@ -9,6 +9,12 @@ const SPHERE_ICONS = {
   antihabits: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
 };
 
+let calExpanded = false;
+let calViewYear = new Date().getFullYear();
+let calViewMonth = new Date().getMonth();
+let calStripInitialScrolled = false;
+let noteEditingId = null;
+
 function applyTheme(theme) {
   const t = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', t);
@@ -48,7 +54,147 @@ function togglePrivacy() {
   showToast(state.settings.hideNumbers ? 'Суммы скрыты' : 'Суммы показаны');
 }
 
-function selectDate(key) { selectedDate = key; render(); }
+function selectDate(key) {
+  selectedDate = key;
+  const d = parseDateKey(key);
+  calViewYear = d.getFullYear();
+  calViewMonth = d.getMonth();
+  haptic('light');
+  render();
+}
+
+function toggleFullCalendar() {
+  calExpanded = !calExpanded;
+  const d = parseDateKey(selectedDate);
+  calViewYear = d.getFullYear();
+  calViewMonth = d.getMonth();
+  haptic('light');
+  renderFullCalendar();
+}
+
+function shiftCalMonth(delta) {
+  calViewMonth += delta;
+  if (calViewMonth < 0) { calViewMonth = 11; calViewYear -= 1; }
+  else if (calViewMonth > 11) { calViewMonth = 0; calViewYear += 1; }
+  renderFullCalendar();
+}
+
+function renderFullCalendar() {
+  const wrap = document.getElementById('full-cal-wrap');
+  const btn = document.getElementById('btn-toggle-cal');
+  if (btn) btn.classList.toggle('active', calExpanded);
+  if (!wrap) return;
+
+  if (!calExpanded) {
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'block';
+
+  const firstDay = new Date(calViewYear, calViewMonth, 1);
+  const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+  const startOffset = (firstDay.getDay() + 6) % 7; // Пн = 0
+  const today = todayStr();
+
+  let cells = '';
+  for (let i = 0; i < startOffset; i++) {
+    cells += '<div class="fcal-cell empty-cell"></div>';
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const key = formatDateKey(new Date(calViewYear, calViewMonth, day));
+    const ahStatus = (isModuleEnabled('antihabits') && typeof getDayAntihabitStatus === 'function')
+      ? getDayAntihabitStatus(key)
+      : null;
+    const statusCls = ahStatus === 'clean' ? 'ah-clean' : (ahStatus === 'relapse' ? 'ah-relapse' : '');
+    const isSel = key === selectedDate;
+    const isToday = key === today;
+    const hasTasks = (state.tasks || []).some(t => t.date === key);
+    const hasNotes = (state.notes || []).some(n => n.date === key);
+
+    cells += `
+      <button type="button" class="fcal-cell ${statusCls} ${isSel ? 'active' : ''} ${isToday ? 'is-today' : ''}" onclick="selectDate('${key}')">
+        <span>${day}</span>
+        <span class="fcal-dots">
+          ${hasTasks ? '<i style="background:var(--mint)"></i>' : ''}
+          ${hasNotes ? '<i style="background:var(--blue)"></i>' : ''}
+        </span>
+      </button>
+    `;
+  }
+
+  wrap.innerHTML = `
+    <div class="fcal-head">
+      <button type="button" class="qdate-btn" onclick="shiftCalMonth(-1)">‹</button>
+      <div class="item-title" style="font-size:15px">${esc(MONTHS_NOM[calViewMonth])} ${calViewYear}</div>
+      <button type="button" class="qdate-btn" onclick="shiftCalMonth(1)">›</button>
+    </div>
+    <div class="fcal-wds">
+      <span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>ВС</span>
+    </div>
+    <div class="fcal-grid">${cells}</div>
+  `;
+}
+
+/* --- Заметки к дате --- */
+function openNoteModal(opts) {
+  const o = opts || {};
+  noteEditingId = o.editId || null;
+  const existing = noteEditingId ? (state.notes || []).find(n => n.id === noteEditingId) : null;
+
+  const titleEl = document.getElementById('nm-note-title');
+  const delBtn = document.getElementById('note-delete-btn');
+  if (existing) {
+    if (titleEl) titleEl.textContent = 'Редактировать заметку';
+    if (delBtn) delBtn.style.display = 'block';
+    document.getElementById('note-text').value = existing.text || '';
+    document.getElementById('note-date').value = existing.date || selectedDate || todayStr();
+  } else {
+    if (titleEl) titleEl.textContent = 'Новая заметка';
+    if (delBtn) delBtn.style.display = 'none';
+    document.getElementById('note-text').value = '';
+    document.getElementById('note-date').value = o.date || selectedDate || todayStr();
+  }
+  document.getElementById('note-modal').classList.add('open');
+}
+
+function closeNoteModal() {
+  noteEditingId = null;
+  if (document.activeElement) { try { document.activeElement.blur(); } catch (e) {} }
+  document.getElementById('note-modal').classList.remove('open');
+}
+
+function saveNoteFromModal() {
+  const text = document.getElementById('note-text').value.trim();
+  const date = document.getElementById('note-date').value || selectedDate || todayStr();
+  if (!text) return showToast('Напишите текст заметки');
+
+  if (!Array.isArray(state.notes)) state.notes = [];
+  if (noteEditingId) {
+    const idx = state.notes.findIndex(n => n.id === noteEditingId);
+    if (idx >= 0) state.notes[idx] = Object.assign({}, state.notes[idx], { text, date });
+    showToast('Заметка обновлена');
+  } else {
+    state.notes.unshift({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      date,
+      time: nowTimeStr(),
+      text
+    });
+    showToast('Заметка сохранена');
+  }
+
+  closeNoteModal();
+  haptic('success');
+  saveAndRender();
+}
+
+function deleteNoteFromModal() {
+  if (!noteEditingId) return;
+  const id = noteEditingId;
+  closeNoteModal();
+  delItem('notes', id);
+}
 
 function syncFloatingActionButtons() {
   if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
@@ -234,7 +380,8 @@ function restoreBackup() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed.tasks) || !Array.isArray(parsed.finances)) return showToast('Неверный формат копии');
     state = Object.assign({
-      tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
+      tasks: [], notes: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
+      customExpenseCats: [], salaryBreakdowns: {},
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
@@ -257,10 +404,10 @@ function restoreBackup() {
 }
 
 function clearAllData() {
-  if (!confirm('Удалить все задачи, привычки, расходы, долги, данные авто, сон, замеры, питание, тренировки, состояние и антипривычки?')) return;
-  state.tasks = []; state.habits = []; state.finances = []; state.finGoals = [];
-  state.finRecurring = []; state.finDebts = []; state.autoLogs = [];
-  state.autoReminders = []; state.autoRemindersInit = false;
+  if (!confirm('Удалить все записи, заметки, финансы, авто, сон, замеры, питание, спорт, состояние и антипривычки?')) return;
+  state.tasks = []; state.notes = []; state.habits = []; state.finances = []; state.finGoals = [];
+  state.finRecurring = []; state.finDebts = []; state.customExpenseCats = []; state.salaryBreakdowns = {};
+  state.autoLogs = []; state.autoReminders = []; state.autoRemindersInit = false;
   state.sleep = []; state.metrics = []; state.metricConfigs = {};
   state.nutrition = []; state.customFoods = [];
   state.workouts = []; state.customExercises = []; state.sportTemplates = [];
@@ -290,7 +437,8 @@ function calcDayScore(dateKey) {
 
 function getCalendarDotColors(dateKey) {
   const dayTasks = state.tasks.filter(t => t.date === dateKey);
-  if (!dayTasks.length) return [null, null, null];
+  const hasNote = (state.notes || []).some(n => n.date === dateKey);
+  if (!dayTasks.length && !hasNote) return [null, null, null];
   const uniqueTags = [];
   let hasUntagged = false;
   dayTasks.forEach(t => {
@@ -309,6 +457,7 @@ function getCalendarDotColors(dateKey) {
     if (tag) colors.push(tag.color);
   });
   if (hasUntagged && colors.length < 3) colors.push('var(--text-soft)');
+  if (hasNote && colors.length < 3) colors.push('var(--blue)');
   while (colors.length < 3) colors.push(null);
   return colors.slice(0, 3);
 }
@@ -651,7 +800,6 @@ function renderAnalysis() {
     insights.push({ title: 'Корреляция сна и задач', text: `Записывайте сон и задачи параллельно — здесь появится сравнение продуктивности при норме (${norm.label}) и недосыпе.` });
   }
 
-  // Аналитика антипривычек
   if (typeof getAntihabitsSummary === 'function' && Array.isArray(state.antihabits) && state.antihabits.length) {
     const ahSum = getAntihabitsSummary();
     const trigMap = new Map();
@@ -668,7 +816,6 @@ function renderAnalysis() {
     insights.push({ title: 'Антипривычки', text: parts.join(', ') + '.' });
   }
 
-  // Аналитика состояния и связки (Сон, Спорт, Задачи)
   if (typeof getDayMoodSummary === 'function' && Array.isArray(state.moods) && state.moods.length) {
     const moodDays = days.map(k => ({ key: k, s: getDayMoodSummary(k) })).filter(x => x.s.count > 0);
     if (moodDays.length) {
@@ -722,29 +869,14 @@ function renderAnalysis() {
     }
   }
 
-  // Аналитика спорта за выбранный период
   const periodWorkouts = (state.workouts || []).filter(w => days.includes(w.date));
   if (periodWorkouts.length) {
     const trainDaysSet = new Set(periodWorkouts.map(w => w.date));
     const burnedSum = Math.round(periodWorkouts.reduce((a, w) => a + Number(w.kcal || 0), 0));
     const minSum = Math.round(periodWorkouts.reduce((a, w) => a + Number(w.durationMin || 0), 0));
-
-    let sportExtra = '';
-    const trainScores = [], restScores = [];
-    days.forEach(k => {
-      const sc = calcDayScore(k);
-      if (sc <= 0) return;
-      if (trainDaysSet.has(k)) trainScores.push(sc);
-      else restScores.push(sc);
-    });
-    if (trainScores.length && restScores.length) {
-      const tAvg = Math.round(trainScores.reduce((a, b) => a + b, 0) / trainScores.length);
-      const rAvg = Math.round(restScores.reduce((a, b) => a + b, 0) / restScores.length);
-      sportExtra = ` В дни тренировок ваш индекс дисциплины ${tAvg}% против ${rAvg}% в дни отдыха.`;
-    }
     insights.push({
       title: `Спорт за ${analysisPeriod} дн.`,
-      text: `Активных дней: ${trainDaysSet.size}, время: ${minSum} мин, сожжено: ${burnedSum.toLocaleString('ru-RU')} ккал.${sportExtra}`
+      text: `Активных дней: ${trainDaysSet.size}, время: ${minSum} мин, сожжено: ${burnedSum.toLocaleString('ru-RU')} ккал.`
     });
   }
 
@@ -756,28 +888,6 @@ function renderAnalysis() {
     const expSum = mExp.reduce((a, f) => a + f.amount, 0);
     const saveRate = Math.round(((incSum - expSum) / incSum) * 100);
     insights.push({ title: 'Норма сбережений месяца', text: saveRate >= 0 ? `Вы сохраняете ${saveRate}% от доходов месяца (${fmtMoney(incSum - expSum)}).` : `Расходы превысили доходы месяца на ${fmtMoney(expSum - incSum)}.` });
-  }
-
-  if (typeof computeAutoStats === 'function') {
-    const aStats = computeAutoStats();
-    if (aStats.avgConsumption !== null || aStats.costPerKm !== null) {
-      const aParts = [];
-      if (aStats.avgConsumption !== null) aParts.push('средний расход ' + aStats.avgConsumption + ' л/100 км');
-      if (aStats.costPerKm !== null) aParts.push('стоимость 1 км — ' + fmtMoney(aStats.costPerKm));
-      insights.push({ title: 'Показатели автомобиля', text: 'По вашим записям: ' + aParts.join(', ') + '.' });
-    }
-  }
-
-  const activeDebts = (state.finDebts || []).filter(d => !d.closed);
-  if (activeDebts.length) {
-    const lent = activeDebts.filter(d => d.direction !== 'borrowed').reduce((a, d) => a + Math.max(0, d.amount - (d.returnedAmount || 0)), 0);
-    const bor = activeDebts.filter(d => d.direction === 'borrowed').reduce((a, d) => a + Math.max(0, d.amount - (d.returnedAmount || 0)), 0);
-    const parts = [];
-    if (lent > 0) parts.push('вам должны ' + fmtMoney(lent));
-    if (bor > 0) parts.push('вы должны ' + fmtMoney(bor));
-    if (parts.length) {
-      insights.push({ title: 'Активные долги и займы', text: 'Сейчас ' + parts.join(', ') + '.' });
-    }
   }
 
   const insEl = document.getElementById('an-insights');
@@ -799,15 +909,36 @@ function renderDashboard() {
   document.getElementById('day-date').textContent = prettyDate(selectedDate);
   document.getElementById('btn-back-today').style.display = selectedDate === today ? 'none' : 'inline-block';
 
-  document.getElementById('cal-strip').innerHTML = getLastNDays(6).map(key => {
-    const d = parseDateKey(key);
-    const dotColors = getCalendarDotColors(key);
-    const ahStatus = (isModuleEnabled('antihabits') && typeof getDayAntihabitStatus === 'function')
-      ? getDayAntihabitStatus(key)
-      : null;
-    const statusCls = ahStatus === 'clean' ? 'ah-clean' : (ahStatus === 'relapse' ? 'ah-relapse' : '');
-    return `<button class="cal-day ${statusCls} ${key === selectedDate ? 'active' : ''}" onclick="openDateTasksModal('${key}')"><span class="cal-wd">${WEEKDAYS[d.getDay()]}</span><span class="cal-num">${d.getDate()}</span><span class="cal-dots">${dotColors.map(c => `<span class="dot" ${c ? `style="background:${c}"` : ''}></span>`).join('')}</span></button>`;
-  }).join('');
+  // Скроллируемая лента: 30 дней назад ... Сегодня (первый в видимой области) ... 14 дней вперёд
+  const stripEl = document.getElementById('cal-strip');
+  if (stripEl) {
+    const stripDates = [];
+    for (let i = -30; i <= 14; i++) stripDates.push(shiftDateKey(today, i));
+
+    stripEl.innerHTML = stripDates.map(key => {
+      const d = parseDateKey(key);
+      const dotColors = getCalendarDotColors(key);
+      const ahStatus = (isModuleEnabled('antihabits') && typeof getDayAntihabitStatus === 'function')
+        ? getDayAntihabitStatus(key)
+        : null;
+      const statusCls = ahStatus === 'clean' ? 'ah-clean' : (ahStatus === 'relapse' ? 'ah-relapse' : '');
+      return `<button class="cal-day ${statusCls} ${key === selectedDate ? 'active' : ''}" data-date="${key}" onclick="selectDate('${key}')">
+        <span class="cal-wd">${WEEKDAYS[d.getDay()]}</span>
+        <span class="cal-num">${d.getDate()}</span>
+        <span class="cal-dots">${dotColors.map(c => `<span class="dot" ${c ? `style="background:${c}"` : ''}></span>`).join('')}</span>
+      </button>`;
+    }).join('');
+
+    if (!calStripInitialScrolled) {
+      calStripInitialScrolled = true;
+      requestAnimationFrame(() => {
+        const todayBtn = stripEl.querySelector(`[data-date="${today}"]`);
+        if (todayBtn) stripEl.scrollLeft = Math.max(0, todayBtn.offsetLeft - stripEl.offsetLeft);
+      });
+    }
+  }
+
+  renderFullCalendar();
 
   const dayScore = calcDayScore(selectedDate);
   const last7 = getLastNDays(7);
@@ -816,6 +947,36 @@ function renderDashboard() {
   document.getElementById('prog-bar').style.width = dayScore + '%';
   document.getElementById('prog-done').textContent = dayScore + '%';
   document.getElementById('prog-avg').textContent = avg7Score + '%';
+
+  // Задачи и заметки выбранного дня прямо на главном экране
+  const homeDayBox = document.getElementById('home-day-log');
+  if (homeDayBox) {
+    const dTasks = (state.tasks || []).filter(t => t.date === selectedDate).sort((a, b) => Number(a.done) - Number(b.done));
+    const dNotes = (state.notes || []).filter(n => n.date === selectedDate);
+
+    const tasksHtml = dTasks.map(t => `
+      <div class="home-hab-row" style="cursor:default">
+        <div class="item-main" style="cursor:pointer" onclick="openTaskModal({ editId: ${t.id} })">
+          <div class="home-hab-title ${t.done ? 'done' : ''}" style="font-size:14px">${esc(t.title)}</div>
+          ${t.timeMode === 'time' && t.timeValue ? `<div class="item-sub" style="margin-top:1px">🕒 ${esc(t.timeValue)}</div>` : ''}
+        </div>
+        <button type="button" class="check-right sm ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</button>
+      </div>
+    `).join('');
+
+    const notesHtml = dNotes.map(n => `
+      <div class="home-note-row" onclick="openNoteModal({ editId: ${n.id} })">
+        <div class="item-main">
+          <div class="item-title" style="font-size:13.5px;font-weight:500;line-height:1.35">📝 ${esc(n.text)}</div>
+          ${n.time ? `<div class="item-sub" style="margin-top:2px">${esc(n.time)}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    homeDayBox.innerHTML = (tasksHtml || notesHtml)
+      ? (tasksHtml + notesHtml)
+      : `<div class="home-hab-empty"><span>Задач и заметок на этот день нет</span></div>`;
+  }
 
   const schedH = state.habits.filter(hb => isHabitScheduled(hb, selectedDate));
   const doneH = schedH.filter(hb => hb.logs && hb.logs[selectedDate]).length;
@@ -857,7 +1018,8 @@ document.getElementById('dev-username').textContent = '@' + DEV_USERNAME;
 DB.load(saved => {
   if (saved) {
     state = Object.assign({
-      tasks: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
+      tasks: [], notes: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
+      customExpenseCats: [], salaryBreakdowns: {},
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
