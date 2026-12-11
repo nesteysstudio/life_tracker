@@ -352,4 +352,4 @@ function openDevChat() {
   } else {
     window.open(url, '_blank');
   }
-}
+} 
