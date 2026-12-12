@@ -113,11 +113,15 @@ function renderSettingsSummary() {
     }
   }
 
-  const curTheme = getThemePreset(state.settings.theme);
   const tSub = document.getElementById('set-sum-appearance');
   if (tSub) {
-    const snowTxt = (state.settings.snow !== false) ? 'снег вкл.' : 'снег выкл.';
-    tSub.textContent = `${curTheme.name} • ${snowTxt}`;
+    if (typeof LifeThemes !== 'undefined' && typeof LifeThemes.getSummaryText === 'function') {
+      tSub.textContent = LifeThemes.getSummaryText();
+    } else {
+      const curTheme = getThemePreset(state.settings.theme);
+      const snowTxt = (state.settings.snow !== false) ? 'снег вкл.' : 'снег выкл.';
+      tSub.textContent = `${curTheme.name} • ${snowTxt}`;
+    }
   }
 
   const visibleMods = MODULES_CATALOG.filter(m => isModuleAvailable(m));
@@ -487,7 +491,9 @@ function fillSettingsForm() {
   renderSettingsModules();
   fillSecuritySub();
   renderSettingsSummary();
-  applyTheme(state.settings.theme);
+  if (typeof LifeThemes === 'undefined' || !LifeThemes.isPreviewing()) {
+    applyTheme(state.settings.theme);
+  }
 }
 
 function saveSettings() {
@@ -955,7 +961,9 @@ function renderDashboard() {
   document.getElementById('greet-time').textContent = h < 6 ? 'Доброй ночи,' : h < 12 ? 'Доброе утро,' : h < 18 ? 'Добрый день,' : 'Добрый вечер,';
   const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
   const baseName = state.settings.name || (tgUser && tgUser.first_name) || 'Дисциплина';
-  document.getElementById('greet-name').textContent = state.settings.theme === 'newyear' ? (baseName + ' 🎄') : baseName;
+  document.getElementById('greet-name').textContent = (typeof LifeThemes !== 'undefined' && typeof LifeThemes.formatDisplayName === 'function')
+    ? LifeThemes.formatDisplayName(baseName)
+    : baseName;
 
   const today = todayStr();
   document.getElementById('day-label').textContent = selectedDate === today ? 'Сегодня:' : 'Выбранный день:';
@@ -1062,8 +1070,13 @@ function render() {
   try { if (typeof renderAnalysis === 'function') renderAnalysis(); } catch (e) { console.error(e); }
   try {
     if (typeof LifeThemes !== 'undefined') {
-      LifeThemes.enforceAccess(true);
-      applyTheme(state.settings.theme);
+      if (typeof LifeThemes.isPreviewing === 'function' && LifeThemes.isPreviewing()) {
+        LifeThemes.updatePreviewBanner();
+        LifeThemes.syncFestiveDecor(LifeThemes.getActiveThemeId());
+      } else {
+        LifeThemes.enforceAccess(true);
+        applyTheme(state.settings.theme);
+      }
     }
   } catch (e) { console.error(e); }
   try { if (currentTab === 'settings') renderSettingsSummary(); } catch (e) { console.error(e); }
