@@ -150,6 +150,7 @@ let state = {
   antihabits: [],
   cycle: [],
   intimacy: [],
+  premium: null,
   settings: Object.assign({}, DEFAULT_SETTINGS)
 };
 
