@@ -23,24 +23,115 @@ function getDaySleepHours(dateKey) {
   return Number(list.reduce((a, s) => a + Number(s.hours || 0), 0).toFixed(1));
 }
 
+function getThemePreset(themeId) {
+  return THEME_PRESETS.find(p => p.id === themeId) || THEME_PRESETS[0];
+}
+
 function applyTheme(theme) {
-  const t = theme === 'light' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', t);
-  const dBtn = document.getElementById('th-dark');
-  const lBtn = document.getElementById('th-light');
-  if (dBtn) dBtn.classList.toggle('active', t === 'dark');
-  if (lBtn) lBtn.classList.toggle('active', t === 'light');
+  const preset = getThemePreset(theme);
+  document.documentElement.setAttribute('data-theme', preset.id);
+  renderThemePicker();
   if (tg) {
-    const hex = t === 'light' ? '#f2f4f8' : '#0c0e14';
+    const hex = preset.colors[0] || (preset.mode === 'light' ? '#f2f4f8' : '#0c0e14');
     try { tg.setHeaderColor(hex); tg.setBackgroundColor(hex); } catch (e) {}
   }
 }
 
 function setTheme(theme) {
-  state.settings.theme = theme;
-  applyTheme(theme);
+  const preset = getThemePreset(theme);
+  state.settings.theme = preset.id;
+  applyTheme(preset.id);
+  haptic('light');
   saveAndRender();
-  showToast(theme === 'light' ? 'Светлая тема сохранена' : 'Тёмная тема сохранена');
+  showToast(`Тема «${preset.name}» выбрана`);
+}
+
+function renderThemePicker() {
+  const box = document.getElementById('theme-presets-list');
+  if (!box) return;
+  const curId = (state.settings && state.settings.theme) || 'dark';
+  box.innerHTML = THEME_PRESETS.map(p => {
+    const active = p.id === curId;
+    const modeLbl = p.mode === 'light' ? 'Светлая' : 'Тёмная';
+    return `
+      <button type="button" class="theme-card ${active ? 'active' : ''}" onclick="setTheme('${p.id}')">
+        <div class="theme-card-top">
+          <div>
+            <div class="theme-card-name">${esc(p.name)} <span class="theme-mode-pill">${modeLbl}</span></div>
+            <div class="item-sub" style="margin-top:2px">${esc(p.desc)}</div>
+          </div>
+          <span class="theme-check">${active ? '✓' : ''}</span>
+        </div>
+        <div class="theme-swatches">
+          ${p.colors.map(c => `<i style="background:${c}"></i>`).join('')}
+        </div>
+      </button>
+    `;
+  }).join('');
+}
+
+function openSettingsSub(subId) {
+  activeSettingsSub = subId || null;
+  const hub = document.getElementById('settings-hub');
+  if (hub) hub.style.display = activeSettingsSub ? 'none' : 'block';
+
+  document.querySelectorAll('.settings-sub').forEach(el => { el.style.display = 'none'; });
+
+  if (!activeSettingsSub) {
+    renderSettingsSummary();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  const target = document.getElementById('settings-sub-' + activeSettingsSub);
+  if (target) target.style.display = 'block';
+  if (activeSettingsSub === 'appearance') renderThemePicker();
+  if (activeSettingsSub === 'modules') renderSettingsModules();
+  if (activeSettingsSub === 'security') fillSecuritySub();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function renderSettingsSummary() {
+  const curTheme = getThemePreset(state.settings.theme);
+  const tSub = document.getElementById('set-sum-appearance');
+  if (tSub) {
+    const snowTxt = (state.settings.snow !== false) ? 'снег вкл.' : 'снег выкл.';
+    tSub.textContent = `${curTheme.name} • ${snowTxt}`;
+  }
+
+  const visibleMods = MODULES_CATALOG.filter(m => isModuleAvailable(m));
+  const enabledCount = visibleMods.filter(m => isModuleEnabled(m.id)).length;
+  const mSub = document.getElementById('set-sum-modules');
+  if (mSub) mSub.textContent = `Включено ${enabledCount} из ${visibleMods.length}`;
+
+  const sSub = document.getElementById('set-sum-security');
+  if (sSub) {
+    const parts = [];
+    parts.push(state.settings.pinEnabled ? 'PIN включён' : 'PIN выкл.');
+    if (state.settings.pinEnabled && state.settings.bioEnabled) parts.push('Биометрия');
+    if (state.settings.hideNumbers) parts.push('Скрытие сумм');
+    if (state.settings.adultMode) parts.push('18+');
+    sSub.textContent = parts.join(' • ');
+  }
+
+  const aSub = document.getElementById('set-sum-about');
+  if (aSub) aSub.textContent = `v${APP_VERSION} • @${DEV_USERNAME}`;
+}
+
+function fillSecuritySub() {
+  const swPin = document.getElementById('sw-pin');
+  if (swPin) swPin.classList.toggle('on', !!state.settings.pinEnabled);
+
+  const bioRow = document.getElementById('bio-setting-row');
+  if (bioRow) bioRow.style.display = state.settings.pinEnabled ? 'flex' : 'none';
+  const swBio = document.getElementById('sw-bio');
+  if (swBio) swBio.classList.toggle('on', !!state.settings.bioEnabled);
+
+  const swPriv = document.getElementById('sw-privacy');
+  if (swPriv) swPriv.classList.toggle('on', !!state.settings.hideNumbers);
+
+  const swAdult = document.getElementById('sw-adult');
+  if (swAdult) swAdult.classList.toggle('on', !!state.settings.adultMode);
 }
 
 function toggleModule(id) {
@@ -50,6 +141,7 @@ function toggleModule(id) {
   haptic('light');
   saveAndRender();
   renderSettingsModules();
+  renderSettingsSummary();
   const mod = MODULES_CATALOG.find(m => m.id === id);
   showToast((mod ? mod.title : 'Модуль') + (nextVal ? ': включён' : ': скрыт'));
 }
@@ -59,6 +151,7 @@ function togglePrivacy() {
   const sw = document.getElementById('sw-privacy');
   if (sw) sw.classList.toggle('on', state.settings.hideNumbers);
   saveAndRender();
+  renderSettingsSummary();
   showToast(state.settings.hideNumbers ? 'Суммы скрыты' : 'Суммы показаны');
 }
 
@@ -68,7 +161,8 @@ function toggleAdultMode() {
     if (activeSphere === 'intimacy') activeSphere = null;
     haptic('light');
     saveAndRender();
-    fillSettingsForm();
+    fillSecuritySub();
+    renderSettingsSummary();
     showToast('Режим 18+ выключен');
     return;
   }
@@ -86,7 +180,8 @@ function toggleAdultMode() {
   state.settings.adultMode = true;
   haptic('success');
   saveAndRender();
-  fillSettingsForm();
+  fillSecuritySub();
+  renderSettingsSummary();
   showToast('Режим 18+ включён');
 }
 
@@ -273,17 +368,6 @@ function openSphere(sphereId) {
     if (activeSphere === 'antihabits' && typeof renderAntihabitsSphere === 'function') renderAntihabitsSphere();
     if (activeSphere === 'cycle' && typeof renderCycleSphere === 'function') renderCycleSphere();
     if (activeSphere === 'intimacy' && typeof renderIntimacySphere === 'function') renderIntimacySphere();
-  } else {
-    const mod = MODULES_CATALOG.find(m => m.id === activeSphere);
-    const soonEl = document.getElementById('sphere-sub-soon');
-    if (soonEl && mod) {
-      soonEl.style.display = 'block';
-      document.getElementById('soon-title').textContent = mod.title;
-      document.getElementById('soon-desc').textContent = mod.subtitle;
-      document.getElementById('soon-features').innerHTML = mod.planned.map(txt => `
-        <div class="item"><div class="item-main"><div class="item-title" style="font-size:14px">• ${esc(txt)}</div></div></div>
-      `).join('');
-    }
   }
   syncFloatingActionButtons();
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -300,7 +384,10 @@ function switchTab(tab, sub) {
 
   if (tab === 'tasks' && sub) setTasksMode(sub);
   if (tab === 'spheres') openSphere(sub || null);
-  if (tab === 'settings') fillSettingsForm();
+  if (tab === 'settings') {
+    fillSettingsForm();
+    openSettingsSub(sub || null);
+  }
 
   syncFloatingActionButtons();
   render();
@@ -352,7 +439,7 @@ function renderSettingsModules() {
     return `
       <div class="toggle-row" style="padding:10px 0;border-bottom:1px solid var(--border)">
         <div style="padding-right:10px">
-          <div class="item-title" style="font-size:14px">${esc(mod.title)} ${mod.ready ? '' : '<span class="soon-badge">в планах</span>'}</div>
+          <div class="item-title" style="font-size:14px">${esc(mod.title)}</div>
           <div class="item-sub">${esc(mod.subtitle)}</div>
         </div>
         <button class="switch ${on ? 'on' : ''}" onclick="toggleModule('${mod.id}')"></button>
@@ -367,26 +454,18 @@ function fillSettingsForm() {
   document.getElementById('set-age').value = state.settings.age || '';
   document.getElementById('set-height').value = state.settings.height || '';
   document.getElementById('set-weight').value = state.settings.weight || '';
-  document.getElementById('sw-privacy').classList.toggle('on', !!state.settings.hideNumbers);
 
   const swSnow = document.getElementById('sw-snow');
   if (swSnow) swSnow.classList.toggle('on', state.settings.snow !== false);
 
-  const swPin = document.getElementById('sw-pin');
-  if (swPin) swPin.classList.toggle('on', !!state.settings.pinEnabled);
-
-  const bioRow = document.getElementById('bio-setting-row');
-  if (bioRow) bioRow.style.display = state.settings.pinEnabled ? 'flex' : 'none';
-  const swBio = document.getElementById('sw-bio');
-  if (swBio) swBio.classList.toggle('on', !!state.settings.bioEnabled);
-
-  const swAdult = document.getElementById('sw-adult');
-  if (swAdult) swAdult.classList.toggle('on', !!state.settings.adultMode);
-
   const norm = getHealthySleepNorm(state.settings.age);
   const hintEl = document.getElementById('settings-sleep-hint');
   if (hintEl) hintEl.textContent = 'Норма здорового сна (' + norm.group + '): ' + norm.label;
+
+  renderThemePicker();
   renderSettingsModules();
+  fillSecuritySub();
+  renderSettingsSummary();
   applyTheme(state.settings.theme);
 }
 
