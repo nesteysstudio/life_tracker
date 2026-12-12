@@ -93,7 +93,6 @@ body {
 .today-reset { background: none; border: none; color: var(--mint); font-size: 13px; font-weight: 600; padding: 4px 0; cursor: pointer; }
 .today-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
-/* Скроллируемая лента дат (6 карточек в экране) */
 .cal-strip {
   display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px;
   -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
@@ -118,7 +117,6 @@ body {
 .cal-dots { display: flex; gap: 3px; height: 6px; align-items: center; }
 .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--track); }
 
-/* Раскрывающийся полный календарь месяца */
 .full-cal-card {
   background: var(--card); border: 1px solid var(--border); border-radius: 22px;
   padding: 14px; margin-bottom: 16px; box-shadow: var(--shadow);
@@ -147,7 +145,6 @@ body {
 .fcal-dots { display: flex; gap: 2px; height: 4px; }
 .fcal-dots i { width: 4px; height: 4px; border-radius: 50%; display: block; }
 
-/* Календарь сферы Цикл */
 .fcal-cell.cyc-period { background: rgba(244, 63, 94, 0.24); border-color: #f43f5e; color: #fb7185; }
 .fcal-cell.cyc-pred { background: transparent; border: 1.5px dashed #fb7185; color: #fb7185; }
 .fcal-cell.cyc-ovul { background: var(--purple-glow); border-color: rgba(177, 133, 255, 0.45); color: var(--purple); }
@@ -159,7 +156,6 @@ body {
 .cyc-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .cyc-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 
-/* Баннер «Итог дня за 30 секунд» */
 .checkin-banner {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 13px 15px; margin-bottom: 16px; border-radius: 20px; cursor: pointer; text-align: left;
@@ -174,7 +170,6 @@ body {
   background: var(--blue); color: #ffffff; flex-shrink: 0;
 }
 
-/* Экран блокировки PIN + FaceID */
 .lock-screen {
   position: fixed; inset: 0; z-index: 9990;
   background: var(--bg); background-image: var(--bg-glow);
@@ -221,7 +216,6 @@ body {
 .pf-val.soft { color: var(--text-soft); }
 .pf-lbl { font-size: 11px; color: var(--muted); }
 
-/* Привычки и Задачи/Заметки на главном экране */
 .home-sec-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; gap: 8px; }
 .home-sec-head .sec-title { margin: 0; display: flex; align-items: center; gap: 8px; }
 .count-pill { font-size: 12px; font-weight: 700; color: var(--mint); background: var(--mint-glow); padding: 2px 8px; border-radius: 99px; }
@@ -281,7 +275,6 @@ body {
 .tile-of { font-size: 12px; color: var(--muted); margin-top: 2px; margin-bottom: 10px; position: relative; z-index: 1; }
 .tile-foot { font-size: 11px; color: var(--muted); line-height: 1.3; position: relative; z-index: 1; }
 
-/* --- СФЕРЫ --- */
 .sphere-card {
   position: relative; overflow: hidden;
   background: var(--card); border: 1px solid var(--border); border-radius: 22px;
@@ -309,7 +302,6 @@ body {
 .back-btn { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
 .sphere-bar .sec-title { margin: 0; }
 
-/* --- ПИТАНИЕ --- */
 .nut-macros-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .nut-macro-box { background: var(--input-bg); border: 1px solid var(--border); border-radius: 14px; padding: 9px 10px; }
 .nut-macro-box .bud-top { font-size: 11px; margin-bottom: 6px; }
@@ -333,7 +325,6 @@ body {
 .food-src-pill.mine { background: var(--mint-glow); color: var(--mint); }
 .food-src-pill.online { background: var(--blue-glow); color: var(--blue); }
 
-/* --- СПОРТ И СОСТОЯНИЕ --- */
 .sp-week-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .sp-wday {
   border: 1px solid var(--border); border-radius: 11px; padding: 6px 2px;
@@ -376,7 +367,6 @@ body {
 .mood-scale button.active { background: var(--card-elev); color: var(--text); border-color: var(--blue); }
 .mood-scale.stress button.active { border-color: var(--amber); }
 
-/* --- ЗАМЕРЫ И ШКАЛА ИМТ --- */
 .met-card {
   background: var(--card); border: 1px solid var(--border); border-radius: 20px;
   padding: 13px 13px 12px; display: flex; flex-direction: column; justify-content: space-between;
@@ -401,7 +391,6 @@ body {
 .bmi-nums { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--text-soft); margin-bottom: 4px; }
 .bmi-zones { display: flex; font-size: 10px; font-weight: 700; text-align: center; }
 
-/* --- СОН --- */
 .sleep-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .sleep-dur-val { font-size: 26px; font-weight: 800; letter-spacing: -0.6px; color: var(--blue); margin-top: 2px; }
 .sleep-eval-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 99px; flex-shrink: 0; background: var(--card-elev); color: var(--text-soft); }
@@ -419,7 +408,6 @@ body {
 .advice-text { font-size: 12.5px; line-height: 1.42; color: var(--text-soft); }
 .sleep-preview-box { background: var(--input-bg); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; }
 
-/* --- АВТО --- */
 .auto-garage-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .auto-odo-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 14px; cursor: pointer; background: var(--input-bg); border: 1px solid var(--border); font-size: 13px; color: var(--muted); }
 .auto-odo-bar b { color: var(--purple); font-size: 15px; }
@@ -432,7 +420,6 @@ body {
 .rem-item:last-child { border-bottom: none; padding-bottom: 2px; }
 .rate-pill { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; margin-left: 6px; background: var(--purple-glow); color: var(--purple); }
 
-/* --- ФИНАНСЫ --- */
 .fin-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .fin-flow-val { font-size: 26px; font-weight: 800; letter-spacing: -0.6px; color: var(--mint); margin-top: 2px; }
 .fin-flow-val.neg { color: var(--danger); }
@@ -480,6 +467,19 @@ body {
 .chart-foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 12px; margin-top: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
 .chart-foot b { color: var(--mint); font-size: 14px; }
 
+/* Тепловая карта «30 дней в пикселях» */
+.hm-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+.hm-cell {
+  aspect-ratio: 1 / 1; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--input-bg); color: var(--muted); font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+}
+.hm-cell.hm-1 { background: rgba(116, 217, 159, 0.16); color: var(--text-soft); border-color: rgba(116, 217, 159, 0.22); }
+.hm-cell.hm-2 { background: rgba(116, 217, 159, 0.32); color: var(--text); border-color: rgba(116, 217, 159, 0.35); }
+.hm-cell.hm-3 { background: rgba(116, 217, 159, 0.56); color: var(--btn-text); border-color: var(--mint); }
+.hm-cell.hm-4 { background: var(--mint); color: var(--btn-text); border-color: var(--mint); }
+.hm-cell.hm-bad { background: var(--danger-soft); color: var(--danger); border-color: rgba(239, 68, 68, 0.4); }
+
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
 .btn-primary { width: 100%; padding: 14px; border: none; border-radius: 16px; background: var(--mint); color: var(--btn-text); font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 14px; }
 .btn-primary:active { opacity: 0.88; transform: scale(0.99); }
@@ -495,7 +495,6 @@ body {
 .seg button { padding: 9px 6px; border: none; border-radius: 12px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
 .seg button.active { background: var(--card-elev); color: var(--text); }
 
-/* --- ЗАДАЧИ (галочка справа) --- */
 .tasks-scroll-pad { padding-bottom: 74px; }
 .task-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 13px; margin-bottom: 9px; border-left: 3.5px solid var(--border-strong); box-shadow: var(--shadow); }
 .task-card.is-done { opacity: 0.78; }
@@ -531,7 +530,6 @@ body {
 .qdate-btn { padding: 5px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--card-elev); color: var(--text-soft); font-size: 12px; font-weight: 600; cursor: pointer; }
 .qdate-btn.active { border-color: var(--blue); color: var(--blue); background: var(--blue-glow); }
 
-/* Привычки и Антипривычки */
 .habit-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 13px 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
 .habit-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .streak-pill { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 99px; background: var(--card-elev); color: var(--muted); flex-shrink: 0; }
@@ -544,7 +542,6 @@ body {
 .h-dot.relapse { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
 .h-dot.sel { box-shadow: inset 0 0 0 1px var(--border-strong); }
 
-/* Матрица Эйзенхауэра */
 .mx-filter-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; -webkit-overflow-scrolling: touch; }
 .mx-filter-scroll::-webkit-scrollbar { display: none; }
 .chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; padding: 6px 11px; border-radius: 99px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
@@ -563,7 +560,6 @@ body {
 .mx-text { font-size: 14px; font-weight: 600; word-break: break-word; }
 .mx-empty { font-size: 12px; color: var(--muted); padding: 4px 0; }
 
-/* Общие списки */
 .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
 .item:first-child { padding-top: 2px; }
 .item:last-child { border-bottom: none; padding-bottom: 2px; }
@@ -601,7 +597,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 .nav-btn svg { width: 19px; height: 19px; }
 .nav-btn.active { background: var(--nav-active); color: var(--text); }
 
-/* Шторки */
 .modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.68); display: none; align-items: flex-end; z-index: 50; }
 .modal-bg.open { display: flex; }
 .sheet { width: 100%; max-height: 88vh; overflow-y: auto; background: var(--card); border-top: 1px solid var(--border-strong); border-radius: 26px 26px 0 0; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
