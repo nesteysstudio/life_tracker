@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=36">
-  <link rel="stylesheet" href="premium/premium.css?c=36">
-  <link rel="stylesheet" href="premium/themes.css?c=36">
+  <link rel="stylesheet" href="style.css?c=38">
+  <link rel="stylesheet" href="premium/premium.css?c=38">
+  <link rel="stylesheet" href="premium/themes.css?c=38">
+  <link rel="stylesheet" href="premium/finance_pro.css?c=38">
 </head>
 <body>
 
@@ -160,13 +161,16 @@
         <h2 class="sec-title">Финансы</h2>
       </div>
       <div class="card" id="fin-hero-card"></div>
+      <div id="fin-templates-wrap"></div>
       <div id="fin-wallets-wrap"></div>
+      <div id="fin-forecast-wrap"></div>
       <div id="fin-salary-wrap"></div>
       <div id="fin-cats-wrap"></div>
       <div id="fin-recurring-wrap"></div>
       <div id="fin-debts-wrap"></div>
       <div id="fin-goals-wrap"></div>
 
+      <div id="fin-tools-wrap"></div>
       <div class="seg col-4">
         <button id="ff-all" class="active" onclick="setFinFilter('all')">Все</button>
         <button id="ff-expense" onclick="setFinFilter('expense')">Расходы</button>
@@ -353,7 +357,7 @@
       <button type="button" class="set-menu-item" onclick="openSettingsSub('appearance')">
         <div>
           <div class="set-menu-title">🎨 Оформление</div>
-          <div class="set-menu-sub" id="set-sum-appearance">Полночь • снег вкл.</div>
+          <div class="set-menu-sub" id="set-sum-appearance">Полночь • Снег</div>
         </div>
         <span class="set-menu-arr">›</span>
       </button>
@@ -392,15 +396,7 @@
         <span class="field-lbl" style="margin-bottom:10px">Тема оформления</span>
         <div id="theme-presets-list"></div>
       </div>
-      <div class="card">
-        <div class="toggle-row" id="snow-setting-row" style="padding:2px 0">
-          <div>
-            <div class="item-title" style="font-size:14px">Падающий снег ❄️</div>
-            <div class="item-sub">Лёгкая зимняя анимация на фоне</div>
-          </div>
-          <button class="switch on" id="sw-snow" onclick="toggleSnow()"></button>
-        </div>
-      </div>
+      <div id="appearance-extra-wrap"></div>
     </div>
 
     <div id="settings-sub-modules" class="settings-sub" style="display:none">
@@ -1543,24 +1539,25 @@
     </div>
   </div>
 
-  <script src="storage.js?c=36"></script>
-  <script src="tasks.js?c=36"></script>
-  <script src="finance.js?c=36"></script>
-  <script src="sleep.js?c=36"></script>
-  <script src="metrics.js?c=36"></script>
-  <script src="nutrition.js?c=36"></script>
-  <script src="sport.js?c=36"></script>
-  <script src="mood.js?c=36"></script>
-  <script src="antihabits.js?c=36"></script>
-  <script src="cycle.js?c=36"></script>
-  <script src="intimacy.js?c=36"></script>
-  <script src="auto.js?c=36"></script>
-  <script src="snow.js?c=36"></script>
-  <script src="security.js?c=36"></script>
-  <script src="analysis_phrases.js?c=36"></script>
-  <script src="analysis.js?c=36"></script>
-  <script src="premium/premium.js?c=36"></script>
-  <script src="premium/themes.js?c=36"></script>
-  <script src="app.js?c=36"></script>
+  <script src="storage.js?c=38"></script>
+  <script src="tasks.js?c=38"></script>
+  <script src="finance.js?c=38"></script>
+  <script src="sleep.js?c=38"></script>
+  <script src="metrics.js?c=38"></script>
+  <script src="nutrition.js?c=38"></script>
+  <script src="sport.js?c=38"></script>
+  <script src="mood.js?c=38"></script>
+  <script src="antihabits.js?c=38"></script>
+  <script src="cycle.js?c=38"></script>
+  <script src="intimacy.js?c=38"></script>
+  <script src="auto.js?c=38"></script>
+  <script src="snow.js?c=38"></script>
+  <script src="security.js?c=38"></script>
+  <script src="analysis_phrases.js?c=38"></script>
+  <script src="analysis.js?c=38"></script>
+  <script src="premium/premium.js?c=38"></script>
+  <script src="premium/themes.js?c=38"></script>
+  <script src="premium/finance_pro.js?c=38"></script>
+  <script src="app.js?c=38"></script>
 </body>
 </html>
