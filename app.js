@@ -24,12 +24,17 @@ function getDaySleepHours(dateKey) {
 }
 
 function getThemePreset(themeId) {
+  if (typeof LifeThemes !== 'undefined') return LifeThemes.getById(themeId);
   return THEME_PRESETS.find(p => p.id === themeId) || THEME_PRESETS[0];
 }
 
 function applyTheme(theme) {
   const preset = getThemePreset(theme);
   document.documentElement.setAttribute('data-theme', preset.id);
+  if (typeof LifeThemes !== 'undefined') {
+    LifeThemes.applyAccent(state.settings && state.settings.accentColor);
+    LifeThemes.syncFestiveDecor(preset.id);
+  }
   renderThemePicker();
   if (tg) {
     const hex = preset.colors[0] || (preset.mode === 'light' ? '#f2f4f8' : '#0c0e14');
@@ -38,6 +43,7 @@ function applyTheme(theme) {
 }
 
 function setTheme(theme) {
+  if (typeof LifeThemes !== 'undefined') return LifeThemes.selectTheme(theme);
   const preset = getThemePreset(theme);
   state.settings.theme = preset.id;
   applyTheme(preset.id);
@@ -47,6 +53,10 @@ function setTheme(theme) {
 }
 
 function renderThemePicker() {
+  if (typeof LifeThemes !== 'undefined') {
+    LifeThemes.renderPicker();
+    return;
+  }
   const box = document.getElementById('theme-presets-list');
   if (!box) return;
   const curId = (state.settings && state.settings.theme) || 'dark';
@@ -92,6 +102,17 @@ function openSettingsSub(subId) {
 }
 
 function renderSettingsSummary() {
+  const premSub = document.getElementById('set-sum-premium');
+  const premBadge = document.getElementById('set-prem-badge');
+  if (typeof LifePremium !== 'undefined') {
+    const active = LifePremium.isActive();
+    if (premSub) premSub.textContent = LifePremium.getStatusText();
+    if (premBadge) {
+      premBadge.textContent = active ? 'PRO' : '3 ДНЯ';
+      premBadge.classList.toggle('active', active);
+    }
+  }
+
   const curTheme = getThemePreset(state.settings.theme);
   const tSub = document.getElementById('set-sum-appearance');
   if (tSub) {
@@ -492,7 +513,7 @@ function saveSettings() {
   const btn = document.getElementById('btn-save-settings');
   if (btn) {
     btn.textContent = '✓ Данные сохранены';
-    setTimeout(() => { btn.textContent = 'Сохранить настройки'; }, 1800);
+    setTimeout(() => { btn.textContent = 'Сохранить профиль'; }, 1800);
   }
 }
 
@@ -522,14 +543,17 @@ function restoreBackup() {
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
       workouts: [], customExercises: [], sportTemplates: [],
-      moods: [], customMoodTags: [], antihabits: [], cycle: [], intimacy: []
+      moods: [], customMoodTags: [], antihabits: [], cycle: [], intimacy: [],
+      premium: null
     }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
     migrateLegacyAutoLogs();
     if (typeof migrateLegacyWaterMetrics === 'function') migrateLegacyWaterMetrics();
+    if (typeof ensurePremiumState === 'function') ensurePremiumState();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
+    if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(true);
     applyTheme(state.settings.theme);
     if (typeof syncSnow === 'function') syncSnow();
     document.getElementById('backup-input').value = '';
@@ -930,7 +954,8 @@ function renderDashboard() {
   const h = new Date().getHours();
   document.getElementById('greet-time').textContent = h < 6 ? 'Доброй ночи,' : h < 12 ? 'Доброе утро,' : h < 18 ? 'Добрый день,' : 'Добрый вечер,';
   const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-  document.getElementById('greet-name').textContent = state.settings.name || (tgUser && tgUser.first_name) || 'Дисциплина';
+  const baseName = state.settings.name || (tgUser && tgUser.first_name) || 'Дисциплина';
+  document.getElementById('greet-name').textContent = state.settings.theme === 'newyear' ? (baseName + ' 🎄') : baseName;
 
   const today = todayStr();
   document.getElementById('day-label').textContent = selectedDate === today ? 'Сегодня:' : 'Выбранный день:';
@@ -1036,6 +1061,13 @@ function render() {
   try { if (typeof renderIntimacySphere === 'function') renderIntimacySphere(); } catch (e) { console.error(e); }
   try { if (typeof renderAnalysis === 'function') renderAnalysis(); } catch (e) { console.error(e); }
   try {
+    if (typeof LifeThemes !== 'undefined') {
+      LifeThemes.enforceAccess(true);
+      applyTheme(state.settings.theme);
+    }
+  } catch (e) { console.error(e); }
+  try { if (currentTab === 'settings') renderSettingsSummary(); } catch (e) { console.error(e); }
+  try {
     const dm = document.getElementById('date-tasks-modal');
     if (dm && dm.classList.contains('open') && typeof renderDateTasksModal === 'function') renderDateTasksModal();
   } catch (e) { console.error(e); }
@@ -1057,7 +1089,8 @@ DB.load(saved => {
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
       workouts: [], customExercises: [], sportTemplates: [],
-      moods: [], customMoodTags: [], antihabits: [], cycle: [], intimacy: []
+      moods: [], customMoodTags: [], antihabits: [], cycle: [], intimacy: [],
+      premium: null
     }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
     state.finances = (state.finances || []).map(migrateFinance);
@@ -1066,6 +1099,8 @@ DB.load(saved => {
     state.settings = Object.assign({}, DEFAULT_SETTINGS, saved.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (saved.settings && parsedOrEmpty(saved.settings.enabledModules)) || {});
   }
+  if (typeof ensurePremiumState === 'function') ensurePremiumState();
+  if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(false);
   applyTheme(state.settings.theme);
   if (typeof syncSnow === 'function') syncSnow();
   if (typeof initAppLock === 'function') initAppLock();
