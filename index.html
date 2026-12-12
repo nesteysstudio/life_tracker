@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=32">
+  <link rel="stylesheet" href="style.css?c=33">
 </head>
 <body>
 
@@ -147,12 +147,11 @@
     <div id="spheres-hub">
       <div class="home-sec-head" style="margin-bottom:14px">
         <h2 class="sec-title">Сферы жизни</h2>
-        <button class="link-btn" onclick="switchTab('settings')">Модули</button>
+        <button class="link-btn" onclick="switchTab('settings', 'modules')">Модули</button>
       </div>
       <div class="grid" id="spheres-grid"></div>
     </div>
 
-    <!-- Финансы -->
     <div id="sphere-sub-finance" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -175,7 +174,6 @@
       <div class="card" id="fin-list"></div>
     </div>
 
-    <!-- Авто -->
     <div id="sphere-sub-auto" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -195,7 +193,6 @@
       <div class="card" id="auto-list"></div>
     </div>
 
-    <!-- Сон -->
     <div id="sphere-sub-sleep" class="sphere-sub" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -207,7 +204,6 @@
       <div class="card" id="sleep-list"></div>
     </div>
 
-    <!-- Замеры -->
     <div id="sphere-sub-metrics" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -219,7 +215,6 @@
       <div class="card" id="met-list"></div>
     </div>
 
-    <!-- Питание -->
     <div id="sphere-sub-nutrition" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -229,7 +224,6 @@
       <div id="nut-meals-wrap"></div>
     </div>
 
-    <!-- Спорт -->
     <div id="sphere-sub-sport" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -242,7 +236,6 @@
       <div class="card" id="sport-list"></div>
     </div>
 
-    <!-- Состояние -->
     <div id="sphere-sub-mood" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -255,7 +248,6 @@
       <div class="card" id="mood-list"></div>
     </div>
 
-    <!-- Антипривычки -->
     <div id="sphere-sub-antihabits" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -267,7 +259,6 @@
       <div class="card" id="ah-history-card" style="display:none"></div>
     </div>
 
-    <!-- Цикл -->
     <div id="sphere-sub-cycle" class="sphere-sub" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -278,7 +269,6 @@
       <div class="card" id="cycle-history-card"></div>
     </div>
 
-    <!-- Секс (18+) -->
     <div id="sphere-sub-intimacy" class="sphere-sub tasks-scroll-pad" style="display:none">
       <div class="sphere-bar">
         <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
@@ -287,19 +277,6 @@
       <div class="card" id="int-hero-card"></div>
       <div class="card" id="int-stats-card"></div>
       <div class="card" id="int-list"></div>
-    </div>
-
-    <!-- В планах -->
-    <div id="sphere-sub-soon" class="sphere-sub" style="display:none">
-      <div class="sphere-bar">
-        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
-        <h2 class="sec-title" id="soon-title">Модуль</h2>
-      </div>
-      <div class="card">
-        <div class="item-title" style="margin-bottom:4px">Модуль запланирован в разработке</div>
-        <div class="item-sub" id="soon-desc" style="margin-bottom:12px"></div>
-        <div id="soon-features"></div>
-      </div>
     </div>
   </div>
 
@@ -327,107 +304,172 @@
 
   <!-- 5. НАСТРОЙКИ -->
   <div id="view-settings" class="view">
-    <h2 class="sec-title">Настройки</h2>
+    <div id="settings-hub">
+      <h2 class="sec-title">Настройки</h2>
 
-    <div class="card">
-      <span class="field-lbl">Тема оформления</span>
-      <div class="seg" style="margin-bottom:10px">
-        <button id="th-dark" onclick="setTheme('dark')">Тёмная</button>
-        <button id="th-light" onclick="setTheme('light')">Светлая</button>
+      <!-- 1. Профиль и параметры тела — на самом верху -->
+      <div class="card">
+        <div class="field">
+          <label class="field-lbl" for="set-name">Имя на главном экране</label>
+          <input id="set-name" type="text" placeholder="Автоматически из Telegram">
+        </div>
+        <span class="field-lbl" style="margin-top:12px">Параметры тела (для анализа)</span>
+        <div class="row">
+          <div style="flex:1">
+            <label class="field-lbl" for="set-gender">Пол</label>
+            <select id="set-gender"><option value="">Не указан</option><option value="male">Мужской</option><option value="female">Женский</option></select>
+          </div>
+          <div style="flex:1">
+            <label class="field-lbl" for="set-age">Возраст, лет</label>
+            <input id="set-age" type="number" inputmode="numeric" placeholder="Напр. 25">
+          </div>
+        </div>
+        <div class="row">
+          <div style="flex:1">
+            <label class="field-lbl" for="set-height">Рост, см</label>
+            <input id="set-height" type="number" inputmode="decimal" placeholder="Напр. 178">
+          </div>
+          <div style="flex:1">
+            <label class="field-lbl" for="set-weight">Вес, кг</label>
+            <input id="set-weight" type="number" step="0.1" inputmode="decimal" placeholder="Напр. 75">
+          </div>
+        </div>
+        <div class="item-sub" id="settings-sleep-hint" style="margin-bottom:12px">Норма здорового сна (взрослые): 7–9 ч</div>
+        <button class="btn-primary" id="btn-save-settings" style="margin-bottom:0" onclick="saveSettings()">Сохранить профиль</button>
       </div>
-      <div class="toggle-row" id="snow-setting-row" style="padding-top:10px;border-top:1px solid var(--border)">
+
+      <!-- 2. Разделы настроек -->
+      <button type="button" class="set-menu-item" onclick="openSettingsSub('appearance')">
         <div>
-          <div class="item-title" style="font-size:14px">Падающий снег ❄️</div>
-          <div class="item-sub">Лёгкая зимняя анимация на фоне</div>
+          <div class="set-menu-title">🎨 Оформление</div>
+          <div class="set-menu-sub" id="set-sum-appearance">Полночь • снег вкл.</div>
         </div>
-        <button class="switch on" id="sw-snow" onclick="toggleSnow()"></button>
-      </div>
-    </div>
+        <span class="set-menu-arr">›</span>
+      </button>
 
-    <div class="card">
-      <span class="field-lbl">Защита входа (по желанию)</span>
-      <div class="toggle-row" style="padding:6px 0">
+      <button type="button" class="set-menu-item" onclick="openSettingsSub('modules')">
         <div>
-          <div class="item-title" style="font-size:14px">🔒 PIN-код на вход</div>
-          <div class="item-sub">Запрашивать 4 цифры при открытии</div>
+          <div class="set-menu-title">🧩 Сферы жизни</div>
+          <div class="set-menu-sub" id="set-sum-modules">Включение и скрытие модулей</div>
         </div>
-        <button class="switch" id="sw-pin" onclick="togglePinLock()"></button>
-      </div>
-      <div class="toggle-row" id="bio-setting-row" style="display:none;padding-top:10px;border-top:1px solid var(--border)">
+        <span class="set-menu-arr">›</span>
+      </button>
+
+      <button type="button" class="set-menu-item" onclick="openSettingsSub('security')">
         <div>
-          <div class="item-title" style="font-size:14px">FaceID / TouchID</div>
-          <div class="item-sub">Быстрая разблокировка через Telegram</div>
+          <div class="set-menu-title">🔒 Безопасность и приватность</div>
+          <div class="set-menu-sub" id="set-sum-security">PIN выкл.</div>
         </div>
-        <button class="switch" id="sw-bio" onclick="toggleBiometricSetting()"></button>
-      </div>
-    </div>
+        <span class="set-menu-arr">›</span>
+      </button>
 
-    <div class="card">
-      <span class="field-lbl">Активные сферы жизни</span>
-      <div id="settings-modules-list"></div>
-    </div>
-
-    <div class="card">
-      <div class="field">
-        <label class="field-lbl" for="set-name">Имя на главном экране</label>
-        <input id="set-name" type="text" placeholder="Автоматически из Telegram">
-      </div>
-      <span class="field-lbl" style="margin-top:14px">Параметры тела (для анализа)</span>
-      <div class="row">
-        <div style="flex:1">
-          <label class="field-lbl" for="set-gender">Пол</label>
-          <select id="set-gender"><option value="">Не указан</option><option value="male">Мужской</option><option value="female">Женский</option></select>
-        </div>
-        <div style="flex:1">
-          <label class="field-lbl" for="set-age">Возраст, лет</label>
-          <input id="set-age" type="number" inputmode="numeric" placeholder="Напр. 25">
-        </div>
-      </div>
-      <div class="row">
-        <div style="flex:1">
-          <label class="field-lbl" for="set-height">Рост, см</label>
-          <input id="set-height" type="number" inputmode="decimal" placeholder="Напр. 178">
-        </div>
-        <div style="flex:1">
-          <label class="field-lbl" for="set-weight">Вес, кг</label>
-          <input id="set-weight" type="number" step="0.1" inputmode="decimal" placeholder="Напр. 75">
-        </div>
-      </div>
-      <div class="item-sub" id="settings-sleep-hint" style="margin-bottom:12px">Норма здорового сна (взрослые): 7–9 ч</div>
-
-      <div class="toggle-row" style="margin: 8px 0 14px">
+      <button type="button" class="set-menu-item" onclick="openSettingsSub('about')">
         <div>
-          <div class="item-title" style="font-size:14px">Скрывать суммы (приватность)</div>
-          <div class="item-sub">Заменяет деньги на •••• ₽</div>
+          <div class="set-menu-title">ℹ️ О приложении</div>
+          <div class="set-menu-sub" id="set-sum-about">v0.9 • @danyagalitsky</div>
         </div>
-        <button class="switch" id="sw-privacy" onclick="togglePrivacy()"></button>
-      </div>
-      <button class="btn-primary" id="btn-save-settings" style="margin-bottom:0" onclick="saveSettings()">Сохранить настройки</button>
-    </div>
-
-    <div class="card">
-      <div class="about-row">
-        <div><div class="item-title" style="font-size:14px">Версия приложения</div><div class="item-sub">Life Tracker</div></div>
-        <span class="version-pill" id="app-version">v0.8</span>
-      </div>
-      <span class="field-lbl">Есть идея или нашли баг?</span>
-      <button class="btn-dev" onclick="openDevChat()">
-        <span>Написать разработчику (<span id="dev-username">@danyagalitsky</span>)</span>
+        <span class="set-menu-arr">›</span>
       </button>
     </div>
 
-    <div class="card">
-      <span class="field-lbl">Резервная копия</span>
-      <div class="field"><button class="btn-ghost" onclick="copyBackup()">Скопировать бэкап (JSON)</button></div>
-      <div class="field"><textarea id="backup-input" rows="3" placeholder="Вставьте сюда скопированный JSON..."></textarea></div>
-      <div class="field"><button class="btn-ghost" onclick="restoreBackup()">Восстановить из текста</button></div>
-      <div class="field" style="margin-top:16px"><button class="btn-danger" onclick="clearAllData()">Сбросить все записи</button></div>
+    <!-- Подэкран: Оформление -->
+    <div id="settings-sub-appearance" class="settings-sub" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSettingsSub(null)">‹ Настройки</button>
+        <h2 class="sec-title">Оформление</h2>
+      </div>
+      <div class="card">
+        <span class="field-lbl" style="margin-bottom:10px">Тема оформления</span>
+        <div id="theme-presets-list"></div>
+      </div>
+      <div class="card">
+        <div class="toggle-row" id="snow-setting-row" style="padding:2px 0">
+          <div>
+            <div class="item-title" style="font-size:14px">Падающий снег ❄️</div>
+            <div class="item-sub">Лёгкая зимняя анимация на фоне</div>
+          </div>
+          <button class="switch on" id="sw-snow" onclick="toggleSnow()"></button>
+        </div>
+      </div>
     </div>
 
-    <div class="card">
-      <div class="toggle-row" style="padding:2px 0">
-        <div class="item-title" style="font-size:15px">18+</div>
-        <button class="switch" id="sw-adult" onclick="toggleAdultMode()"></button>
+    <!-- Подэкран: Сферы жизни -->
+    <div id="settings-sub-modules" class="settings-sub" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSettingsSub(null)">‹ Настройки</button>
+        <h2 class="sec-title">Сферы жизни</h2>
+      </div>
+      <div class="card">
+        <span class="field-lbl">Включите или скройте нужные модули</span>
+        <div id="settings-modules-list"></div>
+      </div>
+    </div>
+
+    <!-- Подэкран: Безопасность и приватность -->
+    <div id="settings-sub-security" class="settings-sub" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSettingsSub(null)">‹ Настройки</button>
+        <h2 class="sec-title">Безопасность</h2>
+      </div>
+      <div class="card">
+        <span class="field-lbl">Защита входа</span>
+        <div class="toggle-row" style="padding:6px 0">
+          <div>
+            <div class="item-title" style="font-size:14px">🔒 PIN-код на вход</div>
+            <div class="item-sub">Запрашивать 4 цифры при открытии</div>
+          </div>
+          <button class="switch" id="sw-pin" onclick="togglePinLock()"></button>
+        </div>
+        <div class="toggle-row" id="bio-setting-row" style="display:none;padding-top:10px;border-top:1px solid var(--border)">
+          <div>
+            <div class="item-title" style="font-size:14px">FaceID / TouchID</div>
+            <div class="item-sub">Быстрая разблокировка через Telegram</div>
+          </div>
+          <button class="switch" id="sw-bio" onclick="toggleBiometricSetting()"></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toggle-row" style="padding:4px 0">
+          <div>
+            <div class="item-title" style="font-size:14px">Скрывать суммы (приватность)</div>
+            <div class="item-sub">Заменяет деньги на •••• ₽</div>
+          </div>
+          <button class="switch" id="sw-privacy" onclick="togglePrivacy()"></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toggle-row" style="padding:4px 0">
+          <div class="item-title" style="font-size:15px">18+</div>
+          <button class="switch" id="sw-adult" onclick="toggleAdultMode()"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Подэкран: О приложении -->
+    <div id="settings-sub-about" class="settings-sub" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSettingsSub(null)">‹ Настройки</button>
+        <h2 class="sec-title">О приложении</h2>
+      </div>
+      <div class="card">
+        <div class="about-row">
+          <div><div class="item-title" style="font-size:14px">Версия приложения</div><div class="item-sub">Life Tracker</div></div>
+          <span class="version-pill" id="app-version">v0.9</span>
+        </div>
+        <span class="field-lbl">Связь с разработчиком</span>
+        <button class="btn-dev" onclick="openDevChat()">
+          <span>Написать в Telegram (<span id="dev-username">@danyagalitsky</span>)</span>
+        </button>
+      </div>
+
+      <div class="card">
+        <span class="field-lbl">Резервная копия</span>
+        <div class="field"><button class="btn-ghost" onclick="copyBackup()">Скопировать бэкап (JSON)</button></div>
+        <div class="field"><textarea id="backup-input" rows="3" placeholder="Вставьте сюда скопированный JSON..."></textarea></div>
+        <div class="field"><button class="btn-ghost" onclick="restoreBackup()">Восстановить из текста</button></div>
+        <div class="field" style="margin-top:16px"><button class="btn-danger" onclick="clearAllData()">Сбросить все записи</button></div>
       </div>
     </div>
   </div>
@@ -1457,22 +1499,22 @@
     </div>
   </div>
 
-  <script src="storage.js?c=32"></script>
-  <script src="tasks.js?c=32"></script>
-  <script src="finance.js?c=32"></script>
-  <script src="sleep.js?c=32"></script>
-  <script src="metrics.js?c=32"></script>
-  <script src="nutrition.js?c=32"></script>
-  <script src="sport.js?c=32"></script>
-  <script src="mood.js?c=32"></script>
-  <script src="antihabits.js?c=32"></script>
-  <script src="cycle.js?c=32"></script>
-  <script src="intimacy.js?c=32"></script>
-  <script src="auto.js?c=32"></script>
-  <script src="snow.js?c=32"></script>
-  <script src="security.js?c=32"></script>
-  <script src="analysis_phrases.js?c=32"></script>
-  <script src="analysis.js?c=32"></script>
-  <script src="app.js?c=32"></script>
+  <script src="storage.js?c=33"></script>
+  <script src="tasks.js?c=33"></script>
+  <script src="finance.js?c=33"></script>
+  <script src="sleep.js?c=33"></script>
+  <script src="metrics.js?c=33"></script>
+  <script src="nutrition.js?c=33"></script>
+  <script src="sport.js?c=33"></script>
+  <script src="mood.js?c=33"></script>
+  <script src="antihabits.js?c=33"></script>
+  <script src="cycle.js?c=33"></script>
+  <script src="intimacy.js?c=33"></script>
+  <script src="auto.js?c=33"></script>
+  <script src="snow.js?c=33"></script>
+  <script src="security.js?c=33"></script>
+  <script src="analysis_phrases.js?c=33"></script>
+  <script src="analysis.js?c=33"></script>
+  <script src="app.js?c=33"></script>
 </body>
 </html>
