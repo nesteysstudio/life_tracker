@@ -1,4 +1,4 @@
-const APP_VERSION = '0.8';
+const APP_VERSION = '0.9';
 const DEV_USERNAME = 'danyagalitsky';
 const STORAGE_KEY = 'life_tracker_data_v1';
 
@@ -11,6 +11,44 @@ const MONTHS_NOM = [
   'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'
 ];
 const WEEKDAYS = ['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'];
+
+const THEME_PRESETS = [
+  {
+    id: 'dark',
+    name: 'Полночь',
+    mode: 'dark',
+    desc: 'Базовая тёмная тема с мятным акцентом',
+    colors: ['#0c0e14', '#161822', '#74d99f', '#3b82f6']
+  },
+  {
+    id: 'light',
+    name: 'Дневной свет',
+    mode: 'light',
+    desc: 'Чистая светлая тема для яркого экрана',
+    colors: ['#f2f4f8', '#ffffff', '#1d9a5b', '#2563eb']
+  },
+  {
+    id: 'amoled',
+    name: 'OLED Чёрный',
+    mode: 'dark',
+    desc: 'Глубокий чёрный для экономии батареи',
+    colors: ['#000000', '#111318', '#38bdf8', '#a78bfa']
+  },
+  {
+    id: 'emerald',
+    name: 'Изумруд и лес',
+    mode: 'dark',
+    desc: 'Тёплый тёмный с глубоким зелёным тоном',
+    colors: ['#09120e', '#111f19', '#34d399', '#f59e0b']
+  },
+  {
+    id: 'latte',
+    name: 'Тёплый песок',
+    mode: 'light',
+    desc: 'Мягкий кремовый фон без резкого белого',
+    colors: ['#f6f2ea', '#fffdf9', '#c26d1f', '#0f766e']
+  }
+];
 
 const TASK_TAGS = [
   { id: 'important', label: 'Важное',   color: '#ef4444', bg: 'rgba(239, 68, 68, 0.16)' },
@@ -138,6 +176,7 @@ let state = {
 
 let currentTab = 'today';
 let activeSphere = null;
+let activeSettingsSub = null;
 let selectedDate = todayStr();
 let finFilter = 'all';
 let bodySub = 'sleep';
