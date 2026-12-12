@@ -1,4 +1,4 @@
-/* === PREMIUM И СЕЗОННЫЕ ТЕМЫ + АКЦЕНТЫ + ПРИМЕРКА (ПАПКА premium/) === */
+/* === PREMIUM И СЕЗОННЫЕ ТЕМЫ + АКЦЕНТЫ + ФОНОВЫЕ ЭФФЕКТЫ (ПАПКА premium/) === */
 
 const PRO_THEMES_CATALOG = [
   // === СЕЗОННЫЕ ТЕМЫ (управляются флагом enabled: true / false) ===
@@ -78,8 +78,17 @@ const ACCENT_PRESETS = [
   { id: 'cyan',    name: 'Бирюза',    color: '#22d3ee', glow: 'rgba(34, 211, 238, 0.18)' }
 ];
 
+const BG_EFFECT_PRESETS = [
+  { id: 'none',     name: 'Выкл',            icon: '🚫', pro: false },
+  { id: 'sparkles', name: 'Золотые искры',   icon: '✨', pro: true },
+  { id: 'stars',    name: 'Звёздное небо',   icon: '🌌', pro: true },
+  { id: 'rain',     name: 'Лёгкий дождь',    icon: '🌧️', pro: true },
+  { id: 'aurora',   name: 'Сияние',          icon: '🌈', pro: true }
+];
+
 let themePreviewTimer = null;
 let themePreviewPrev = null;
+let lastRenderedBgEffect = null;
 
 const LifeThemes = {
   getAllActiveThemes() {
@@ -118,13 +127,16 @@ const LifeThemes = {
       }
     }
 
-    // 2. Подписка истекла, а стоит PRO-тема или кастомный акцент
+    // 2. Подписка истекла — сбрасываем PRO-тему, акцент и фоновый эффект
     const afterPro = PRO_THEMES_CATALOG.find(t => t.id === state.settings.theme);
     if (afterPro && afterPro.pro && !this.isProActive()) {
       state.settings.theme = afterPro.mode === 'light' ? 'light' : 'dark';
     }
     if (state.settings.accentColor && state.settings.accentColor !== 'default' && !this.isProActive()) {
       state.settings.accentColor = 'default';
+    }
+    if (state.settings.bgEffect && state.settings.bgEffect !== 'none' && !this.isProActive()) {
+      state.settings.bgEffect = 'none';
     }
   },
 
@@ -138,6 +150,60 @@ const LifeThemes = {
     }
     root.style.setProperty('--mint', acc.color);
     root.style.setProperty('--mint-glow', acc.glow);
+  },
+
+  syncBgEffect(overrideEffectId) {
+    const rawId = overrideEffectId !== undefined
+      ? overrideEffectId
+      : ((state && state.settings && state.settings.bgEffect) || 'none');
+    const effectId = (rawId !== 'none' && !this.isProActive() && overrideEffectId === undefined) ? 'none' : rawId;
+
+    if (lastRenderedBgEffect === effectId) return;
+    lastRenderedBgEffect = effectId;
+
+    const oldLayer = document.getElementById('pro-bg-effect-layer');
+    if (oldLayer) oldLayer.remove();
+    if (!effectId || effectId === 'none') return;
+
+    const layer = document.createElement('div');
+    layer.id = 'pro-bg-effect-layer';
+    layer.className = 'pro-bg-layer';
+
+    if (effectId === 'sparkles') {
+      let html = '';
+      for (let i = 0; i < 24; i++) {
+        const left = (i * 4.3 + (i % 3) * 2) % 100;
+        const size = 3 + (i % 4);
+        const dur = 6 + (i % 6) * 1.3;
+        const delay = (i % 7) * -1.4;
+        html += `<span class="pro-sparkle" style="left:${left}%;width:${size}px;height:${size}px;animation-duration:${dur}s;animation-delay:${delay}s"></span>`;
+      }
+      layer.innerHTML = html;
+    } else if (effectId === 'stars') {
+      let html = '';
+      for (let i = 0; i < 36; i++) {
+        const left = (i * 19.7) % 98;
+        const top = (i * 13.3) % 94;
+        const size = 1.5 + (i % 3) * 0.8;
+        const dur = 2.2 + (i % 5) * 0.7;
+        const delay = (i % 6) * -0.6;
+        html += `<span class="pro-star" style="left:${left}%;top:${top}%;width:${size}px;height:${size}px;animation-duration:${dur}s;animation-delay:${delay}s"></span>`;
+      }
+      layer.innerHTML = html;
+    } else if (effectId === 'rain') {
+      let html = '';
+      for (let i = 0; i < 32; i++) {
+        const left = (i * 3.15) % 100;
+        const dur = 0.85 + (i % 5) * 0.15;
+        const delay = (i % 8) * -0.25;
+        html += `<span class="pro-rain-drop" style="left:${left}%;animation-duration:${dur}s;animation-delay:${delay}s"></span>`;
+      }
+      layer.innerHTML = html;
+    } else if (effectId === 'aurora') {
+      layer.innerHTML = '<div class="pro-aurora"></div>';
+    }
+
+    document.body.appendChild(layer);
   },
 
   syncFestiveDecor(themeId) {
@@ -171,6 +237,8 @@ const LifeThemes = {
         progTitle.textContent = 'Прогресс:';
       }
     }
+
+    this.syncBgEffect();
   },
 
   selectTheme(themeId) {
@@ -205,11 +273,28 @@ const LifeThemes = {
     showToast(acc ? `Акцент: ${acc.name}` : 'Акцент обновлён');
   },
 
+  selectBgEffect(effectId) {
+    const eff = BG_EFFECT_PRESETS.find(e => e.id === effectId);
+    if (!eff) return;
+    if (eff.pro && !this.isProActive()) {
+      showToast('Фоновые эффекты доступны в Premium');
+      if (typeof openPremiumModal === 'function') openPremiumModal();
+      return;
+    }
+    state.settings.bgEffect = eff.id;
+    this.syncBgEffect(eff.id);
+    haptic('light');
+    saveAndRender();
+    this.renderPicker();
+    showToast(eff.id === 'none' ? 'Фоновый эффект выключен' : `Эффект: ${eff.name}`);
+  },
+
   startPreview(item) {
     this.stopPreview(false);
     themePreviewPrev = (state.settings && state.settings.theme) || 'dark';
     document.documentElement.setAttribute('data-theme', item.id);
     this.syncFestiveDecor(item.id);
+    if (item.id === 'newyear') this.syncBgEffect('sparkles');
 
     let banner = document.getElementById('theme-preview-banner');
     if (!banner) {
@@ -239,6 +324,7 @@ const LifeThemes = {
     if (restore && themePreviewPrev) {
       document.documentElement.setAttribute('data-theme', themePreviewPrev);
       this.syncFestiveDecor(themePreviewPrev);
+      this.syncBgEffect();
       themePreviewPrev = null;
     }
   },
@@ -296,6 +382,24 @@ const LifeThemes = {
           const act = a.id === curAcc;
           const bg = a.color || 'linear-gradient(135deg, var(--mint), var(--blue))';
           return `<button type="button" class="accent-dot ${act ? 'active' : ''}" style="background:${bg}" title="${esc(a.name)}" onclick="LifeThemes.selectAccent('${a.id}')">${act ? '✓' : ''}</button>`;
+        }).join('')}
+      </div>
+    `;
+
+    // Блок выбора фонового эффекта
+    const curEff = (state.settings && state.settings.bgEffect) || 'none';
+    html += `
+      <div class="theme-group-lbl" style="margin-top:16px">Фоновые эффекты ${isPro ? '' : '<span class="theme-pro-pill" style="margin-left:4px">PRO</span>'}</div>
+      <div class="effects-grid">
+        ${BG_EFFECT_PRESETS.map(e => {
+          const act = e.id === curEff;
+          const locked = e.pro && !isPro;
+          return `
+            <button type="button" class="effect-pill-btn ${act ? 'active' : ''}" onclick="LifeThemes.selectBgEffect('${e.id}')">
+              <span>${e.icon} ${esc(e.name)}</span>
+              <span style="font-size:12px">${act ? '✓' : (locked ? '🔒' : '')}</span>
+            </button>
+          `;
         }).join('')}
       </div>
     `;
