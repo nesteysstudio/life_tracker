@@ -174,7 +174,6 @@ function renderFullCalendar() {
   `;
 }
 
-/* --- Заметки к дате --- */
 function openNoteModal(opts) {
   const o = opts || {};
   noteEditingId = o.editId || null;
@@ -314,7 +313,7 @@ function setAnalysisPeriod(days) {
   const b30 = document.getElementById('an-p30');
   if (b7) b7.classList.toggle('active', days === 7);
   if (b30) b30.classList.toggle('active', days === 30);
-  renderAnalysis();
+  if (typeof renderAnalysis === 'function') renderAnalysis();
 }
 
 function openQuickModal(type) {
@@ -451,7 +450,7 @@ function restoreBackup() {
     migrateLegacyAutoLogs();
     if (typeof migrateLegacyWaterMetrics === 'function') migrateLegacyWaterMetrics();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
-    state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsed.settings.enabledModules) || {});
+    state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
     applyTheme(state.settings.theme);
     if (typeof syncSnow === 'function') syncSnow();
     document.getElementById('backup-input').value = '';
@@ -848,109 +847,6 @@ function renderSpheresHub() {
   }).join('');
 }
 
-function renderAnalysis() {
-  const days = getLastNDays(analysisPeriod);
-  const scores = days.map(k => ({ key: k, score: calcDayScore(k) }));
-  const activeScores = scores.filter(x => x.score > 0);
-  const avgScore = activeScores.length ? Math.round(activeScores.reduce((a, x) => a + x.score, 0) / activeScores.length) : 0;
-  const bestScore = scores.reduce((m, x) => Math.max(m, x.score), 0);
-
-  const avgEl = document.getElementById('an-chart-avg');
-  const bestEl = document.getElementById('an-chart-best');
-  if (avgEl) avgEl.textContent = avgScore + '%';
-  if (bestEl) bestEl.textContent = bestScore + '%';
-
-  const chartEl = document.getElementById('an-chart');
-  if (chartEl) {
-    chartEl.className = 'bar-chart ' + (analysisPeriod === 30 ? 'days-30' : 'days-7');
-    chartEl.innerHTML = scores.map(item => {
-      const d = parseDateKey(item.key);
-      const h = item.score > 0 ? Math.max(8, item.score) : 4;
-      const lbl = analysisPeriod === 7 ? WEEKDAYS[d.getDay()] : (d.getDate() % 5 === 0 || item.key === todayStr() ? d.getDate() : '');
-      return `<div class="bc-col" onclick="openDateTasksModal('${item.key}')"><div class="bc-bar-wrap"><div class="bc-bar ${item.score > 0 ? 'has' : ''}" style="height:${h}%"></div></div><span class="bc-lbl">${lbl}</span></div>`;
-    }).join('');
-  }
-
-  const insights = [];
-  const sleepMap = {};
-  state.sleep.forEach(s => {
-    sleepMap[s.date] = Number(((sleepMap[s.date] || 0) + Number(s.hours || 0)).toFixed(1));
-  });
-  const norm = getHealthySleepNorm(state.settings.age);
-  const goodSleep = [], lowSleep = [];
-  Array.from(new Set([...state.tasks.map(t => t.date), ...state.sleep.map(s => s.date)])).forEach(k => {
-    const dt = state.tasks.filter(t => t.date === k);
-    if (!dt.length || sleepMap[k] === undefined) return;
-    const pct = (dt.filter(t => t.done).length / dt.length) * 100;
-    if (sleepMap[k] >= norm.min) goodSleep.push(pct); else lowSleep.push(pct);
-  });
-
-  if (goodSleep.length && lowSleep.length) {
-    const gAvg = Math.round(goodSleep.reduce((a, b) => a + b, 0) / goodSleep.length);
-    const lAvg = Math.round(lowSleep.reduce((a, b) => a + b, 0) / lowSleep.length);
-    insights.push({ title: 'Сон и продуктивность', text: `В дни со сном от ${norm.min} ч вы закрываете ${gAvg}% задач против ${lAvg}% при недосыпе.` });
-  } else {
-    insights.push({ title: 'Корреляция сна и задач', text: `Записывайте сон и задачи параллельно — здесь появится сравнение продуктивности при норме (${norm.label}) и недосыпе.` });
-  }
-
-  if (typeof getAntihabitsSummary === 'function' && Array.isArray(state.antihabits) && state.antihabits.length) {
-    const ahSum = getAntihabitsSummary();
-    const trigMap = new Map();
-    state.antihabits.forEach(ah => {
-      (ah.relapses || []).forEach(r => {
-        const t = r.trigger || 'Другое';
-        trigMap.set(t, (trigMap.get(t) || 0) + 1);
-      });
-    });
-    const topTrig = Array.from(trigMap.entries()).sort((a, b) => b[1] - a[1])[0];
-    const parts = [`Лучшая текущая серия: ${ahSum.maxStreak} дн.`];
-    if (ahSum.totalSaved > 0) parts.push(`сэкономлено ${fmtMoney(ahSum.totalSaved)}`);
-    if (topTrig) parts.push(`частый триггер срывов — ${topTrig[0]} (${topTrig[1]}×)`);
-    insights.push({ title: 'Антипривычки', text: parts.join(', ') + '.' });
-  }
-
-  if (typeof getDayMoodSummary === 'function' && Array.isArray(state.moods) && state.moods.length) {
-    const moodDays = days.map(k => ({ key: k, s: getDayMoodSummary(k) })).filter(x => x.s.count > 0);
-    if (moodDays.length) {
-      const avgM = (moodDays.reduce((a, x) => a + x.s.mood, 0) / moodDays.length).toFixed(1);
-      const avgE = (moodDays.reduce((a, x) => a + x.s.energy, 0) / moodDays.length).toFixed(1);
-      const avgSt = (moodDays.reduce((a, x) => a + x.s.stress, 0) / moodDays.length).toFixed(1);
-      insights.push({
-        title: `Состояние за ${analysisPeriod} дн.`,
-        text: `Среднее: настроение ${avgM}/5, энергия ${avgE}/5, стресс ${avgSt}/5.`
-      });
-    }
-  }
-
-  const periodWorkouts = (state.workouts || []).filter(w => days.includes(w.date));
-  if (periodWorkouts.length) {
-    const trainDaysSet = new Set(periodWorkouts.map(w => w.date));
-    const burnedSum = Math.round(periodWorkouts.reduce((a, w) => a + Number(w.kcal || 0), 0));
-    const minSum = Math.round(periodWorkouts.reduce((a, w) => a + Number(w.durationMin || 0), 0));
-    insights.push({
-      title: `Спорт за ${analysisPeriod} дн.`,
-      text: `Активных дней: ${trainDaysSet.size}, время: ${minSum} мин, сожжено: ${burnedSum.toLocaleString('ru-RU')} ккал.`
-    });
-  }
-
-  const monthKey = todayStr().slice(0, 7);
-  const mExp = state.finances.filter(f => f.type === 'expense' && (f.date || '').startsWith(monthKey));
-  const mInc = state.finances.filter(f => f.type === 'income' && (f.date || '').startsWith(monthKey));
-  if (mInc.length && mExp.length) {
-    const incSum = mInc.reduce((a, f) => a + f.amount, 0);
-    const expSum = mExp.reduce((a, f) => a + f.amount, 0);
-    const saveRate = Math.round(((incSum - expSum) / incSum) * 100);
-    insights.push({ title: 'Норма сбережений месяца', text: saveRate >= 0 ? `Вы сохраняете ${saveRate}% от доходов месяца (${fmtMoney(incSum - expSum)}).` : `Расходы превысили доходы месяца на ${fmtMoney(expSum - incSum)}.` });
-  }
-
-  const insEl = document.getElementById('an-insights');
-  if (insEl) {
-    insEl.innerHTML = insights.map(item => `
-      <div class="item"><div class="item-main"><div class="item-title" style="font-size:14px">${esc(item.title)}</div><div class="item-sub" style="line-height:1.4">${esc(item.text)}</div></div></div>
-    `).join('');
-  }
-}
-
 function renderDashboard() {
   const h = new Date().getHours();
   document.getElementById('greet-time').textContent = h < 6 ? 'Доброй ночи,' : h < 12 ? 'Доброе утро,' : h < 18 ? 'Добрый день,' : 'Добрый вечер,';
@@ -1059,7 +955,7 @@ function render() {
   try { if (typeof renderAntihabitsSphere === 'function') renderAntihabitsSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderCycleSphere === 'function') renderCycleSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderIntimacySphere === 'function') renderIntimacySphere(); } catch (e) { console.error(e); }
-  try { renderAnalysis(); } catch (e) { console.error(e); }
+  try { if (typeof renderAnalysis === 'function') renderAnalysis(); } catch (e) { console.error(e); }
   try {
     const dm = document.getElementById('date-tasks-modal');
     if (dm && dm.classList.contains('open') && typeof renderDateTasksModal === 'function') renderDateTasksModal();
