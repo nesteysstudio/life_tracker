@@ -1,0 +1,282 @@
+/* === ФИНАНСЫ PRO (ПАПКА premium/) === */
+
+/* Переключатель месяцев в шапке финансов */
+.fin-month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.fin-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fin-month-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fin-month-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Полоска быстрых шаблонов в 1 тап */
+.fin-tpl-wrap {
+  margin-bottom: 12px;
+}
+.fin-tpl-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+}
+.fin-tpl-strip::-webkit-scrollbar { display: none; }
+.fin-tpl-chip {
+  flex-shrink: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 12px;
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: var(--shadow);
+}
+.fin-tpl-chip.add-btn {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: var(--input-bg);
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.fin-tpl-ico {
+  font-size: 16px;
+  line-height: 1;
+}
+.fin-tpl-txt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+.fin-tpl-name {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.fin-tpl-amt {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.fin-tpl-amt.inc { color: var(--mint); }
+
+/* Плавающая полоска отмены быстрого шаблона */
+.fin-undo-bar {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: 138px;
+  z-index: 9996;
+  background: var(--card-elev);
+  border: 1.5px solid var(--mint);
+  border-radius: 16px;
+  padding: 10px 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.fin-undo-btn {
+  background: var(--mint);
+  color: var(--btn-text, #0b1410);
+  border: none;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Прогноз и безопасный бюджет */
+.fin-pro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.fin-pro-kpi {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.fin-pro-kpi-lbl {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.fin-pro-kpi-val {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+}
+.fin-pro-kpi-val.mint { color: var(--mint); }
+.fin-pro-kpi-val.amber { color: var(--amber); }
+.fin-pro-kpi-val.danger { color: var(--danger, #ef4444); }
+.fin-pro-kpi-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+  line-height: 1.25;
+}
+
+.fin-mom-bar {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+/* Доп. стили для кошельков PRO */
+.wallet-pill.add-wallet {
+  border: 1.5px dashed var(--border-strong);
+  background: var(--input-bg);
+  justify-content: center;
+  align-items: center;
+  min-width: 106px;
+}
+.wallet-pill.readonly {
+  opacity: 0.72;
+}
+.wallet-meta-badge {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Полоса лимита категории */
+.fin-limit-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 99px;
+  margin-left: 4px;
+}
+.fin-limit-tag.ok { background: var(--mint-glow); color: var(--mint); }
+.fin-limit-tag.warn { background: rgba(245, 158, 11, 0.18); color: #f59e0b; }
+.fin-limit-tag.over { background: rgba(239, 68, 68, 0.18); color: #ef4444; }
+
+/* Панель поиска, фильтра по счёту и экспорта CSV */
+.fin-tools-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.fin-tools-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.fin-tools-row input {
+  flex: 1.4;
+  min-width: 0;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+.fin-tools-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 8px;
+  font-size: 12.5px;
+}
+.fin-tools-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Карточка-тизер для Free пользователей */
+.fin-pro-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.fin-pro-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: #141008;
+  vertical-align: middle;
+}
+
+/* Выбор иконки в модалках */
+.fin-icon-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 4px;
+}
+.fin-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border);
+  background: var(--input-bg);
+  font-size: 17px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fin-icon-btn.active {
+  background: var(--card-elev);
+  border-color: var(--mint);
+}
