@@ -1,0 +1,103 @@
+/* === МОДУЛЬ LIFE TRACKER PREMIUM (ПАПКА premium/) === */
+.prem-menu-card {
+  width: 100%;
+  background: linear-gradient(135deg, var(--amber-glow), var(--purple-glow));
+  border: 1px solid rgba(243, 169, 83, 0.35);
+  border-radius: 20px;
+  padding: 14px 15px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+}
+.prem-menu-card:active { transform: scale(0.99); }
+.prem-badge-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: #141008;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.prem-badge-pill.active {
+  background: var(--mint);
+  color: var(--btn-text);
+}
+
+.prem-status-box {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.prem-status-title { font-size: 15px; font-weight: 700; }
+.prem-status-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+.prem-plans-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.prem-plan-btn {
+  background: var(--input-bg);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.prem-plan-btn.active {
+  background: var(--card-elev);
+  border-color: var(--amber);
+}
+.prem-plan-name { font-size: 14px; font-weight: 700; }
+.prem-plan-days { font-size: 11px; color: var(--muted); }
+.prem-plan-price { font-size: 14px; font-weight: 800; color: var(--amber); margin-top: 2px; }
+
+.prem-promo-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.prem-promo-row input { flex: 1; text-transform: uppercase; }
+.prem-promo-btn {
+  padding: 0 16px;
+  border: none;
+  border-radius: 14px;
+  background: var(--card-elev);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.prem-promo-btn:active { opacity: 0.85; }
+
+.prem-note-box {
+  background: var(--input-bg);
+  border: 1px dashed var(--border-strong);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
+  margin-top: 12px;
+}
