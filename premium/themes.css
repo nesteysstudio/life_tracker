@@ -1,4 +1,4 @@
-/* === PREMIUM И СЕЗОННЫЕ ТЕМЫ (ПАПКА premium/) === */
+/* === PREMIUM И СЕЗОННЫЕ ТЕМЫ + КАСТОМИЗАЦИЯ ИНТЕРФЕЙСА (ПАПКА premium/) === */
 
 /* 1. СЕЗОННАЯ: ЗИМНЯЯ («Морозная ночь») */
 [data-theme="winter"] {
@@ -36,7 +36,43 @@
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(224, 242, 254, 0.18);
 }
 
-/* 2. СЕЗОННАЯ: НОВОГОДНЯЯ («Праздничная») */
+/* 2. СЕЗОННАЯ (СВЕТЛАЯ): СНЕЖНОЕ УТРО */
+[data-theme="snow_morning"] {
+  --bg: #eef5fb;
+  --bg-glow: radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.24), transparent 58%);
+  --card: #ffffff;
+  --card-elev: #e4eff8;
+  --input-bg: #f3f8fc;
+  --border: rgba(14, 116, 144, 0.10);
+  --border-strong: rgba(14, 116, 144, 0.28);
+  --text: #0f2133;
+  --text-soft: #334e68;
+  --muted: #647c94;
+  --track: #dbe8f4;
+  --mint: #0284c7;
+  --mint-glow: rgba(2, 132, 199, 0.14);
+  --amber: #0ea5e9;
+  --amber-glow: rgba(14, 165, 233, 0.14);
+  --blue: #2563eb;
+  --blue-glow: rgba(37, 99, 235, 0.14);
+  --purple: #6366f1;
+  --purple-glow: rgba(99, 102, 241, 0.14);
+  --pink: #ec4899;
+  --pink-glow: rgba(236, 72, 153, 0.14);
+  --nav-bg: rgba(255, 255, 255, 0.94);
+  --nav-active: rgba(2, 132, 199, 0.10);
+  --shadow: 0 8px 24px rgba(15, 33, 51, 0.07);
+  --btn-text: #ffffff;
+}
+
+[data-theme="snow_morning"] .card,
+[data-theme="snow_morning"] .progress-card,
+[data-theme="snow_morning"] .tile,
+[data-theme="snow_morning"] .sphere-card {
+  box-shadow: 0 8px 24px rgba(14, 116, 144, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* 3. СЕЗОННАЯ: НОВОГОДНЯЯ («Праздничная») */
 [data-theme="newyear"] {
   --bg: #0a1410;
   --bg-glow: radial-gradient(circle at 50% -10%, rgba(245, 158, 11, 0.24), transparent 58%);
@@ -64,7 +100,7 @@
   --btn-text: #1c1304;
 }
 
-/* 3. ПОСТОЯННАЯ PRO: OLED Чёрный */
+/* 4. ПОСТОЯННАЯ PRO: OLED Чёрный */
 [data-theme="amoled"] {
   --bg: #000000;
   --bg-glow: radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.14), transparent 55%);
@@ -91,7 +127,7 @@
   --btn-text: #041017;
 }
 
-/* 4. ПОСТОЯННАЯ PRO: Изумруд */
+/* 5. ПОСТОЯННАЯ PRO: Изумруд */
 [data-theme="emerald"] {
   --bg: #09120e;
   --bg-glow: radial-gradient(circle at 50% -10%, rgba(52, 211, 153, 0.18), transparent 55%);
@@ -117,7 +153,7 @@
   --btn-text: #06130d;
 }
 
-/* 5. ПОСТОЯННАЯ PRO: Тёплый песок (светлая) */
+/* 6. ПОСТОЯННАЯ PRO: Тёплый песок (светлая) */
 [data-theme="latte"] {
   --bg: #f6f2ea;
   --bg-glow: radial-gradient(circle at 50% -10%, rgba(194, 109, 31, 0.14), transparent 55%);
@@ -144,7 +180,7 @@
   --btn-text: #ffffff;
 }
 
-/* 6. ПОСТОЯННАЯ PRO: Лаванда */
+/* 7. ПОСТОЯННАЯ PRO: Лаванда */
 [data-theme="lavender"] {
   --bg: #110d1c;
   --bg-glow: radial-gradient(circle at 50% -10%, rgba(168, 85, 247, 0.24), transparent 55%);
@@ -168,6 +204,112 @@
   --nav-bg: rgba(27, 21, 43, 0.92);
   --nav-active: rgba(192, 132, 252, 0.16);
   --btn-text: #160924;
+}
+
+/* === АВТОКОНТРАСТ ДЛЯ КАСТОМНОГО АКЦЕНТА === */
+[data-custom-accent="1"] .btn-blue,
+[data-custom-accent="1"] .btn-blue-float,
+[data-custom-accent="1"] .btn-primary,
+[data-custom-accent="1"] .fab-circle {
+  background: var(--mint) !important;
+  color: var(--btn-text) !important;
+}
+[data-custom-accent="1"] .btn-blue-float {
+  box-shadow: 0 8px 24px var(--mint-glow);
+}
+
+/* === СТИЛИ КАРТОЧЕК (PRO: Стекло / Минимализм) === */
+[data-card-style="glass"] .card,
+[data-card-style="glass"] .progress-card,
+[data-card-style="glass"] .home-hab-card,
+[data-card-style="glass"] .set-menu-item,
+[data-card-style="glass"] .full-cal-card {
+  background: color-mix(in srgb, var(--card) 68%, transparent) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+[data-card-style="glass"] .tile,
+[data-card-style="glass"] .sphere-card {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+[data-card-style="outline"] .card,
+[data-card-style="outline"] .progress-card,
+[data-card-style="outline"] .home-hab-card,
+[data-card-style="outline"] .set-menu-item,
+[data-card-style="outline"] .full-cal-card {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 1.5px solid var(--border-strong) !important;
+}
+[data-card-style="outline"] .tile,
+[data-card-style="outline"] .sphere-card {
+  box-shadow: none !important;
+  border: 1.5px solid var(--border-strong) !important;
+}
+
+/* === КОМПАКТНАЯ ПЛОТНОСТЬ ИНТЕРФЕЙСА (PRO) === */
+[data-density="compact"] .card,
+[data-density="compact"] .progress-card {
+  padding: 12px 13px;
+  border-radius: 18px;
+  margin-bottom: 10px;
+}
+[data-density="compact"] .grid {
+  gap: 8px;
+}
+[data-density="compact"] .tile,
+[data-density="compact"] .sphere-card {
+  padding: 11px 12px;
+  min-height: 116px;
+  border-radius: 18px;
+}
+[data-density="compact"] .tile-num {
+  font-size: 21px;
+}
+[data-density="compact"] .prog-big {
+  font-size: 28px;
+}
+[data-density="compact"] .sec-title {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+[data-density="compact"] .set-menu-item,
+[data-density="compact"] .prem-menu-card {
+  padding: 11px 13px;
+  border-radius: 16px;
+  margin-bottom: 8px;
+}
+[data-density="compact"] .home-hab-row {
+  padding: 8px 0;
+}
+[data-density="compact"] .cal-day {
+  padding: 7px 4px;
+  min-width: 44px;
+}
+
+/* === СТИЛЬ НИЖНЕЙ НАВИГАЦИИ: ВО ВСЮ ШИРИНУ (PRO) === */
+[data-nav-style="docked"] .nav-wrap {
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  padding: 0 !important;
+  max-width: none !important;
+}
+[data-nav-style="docked"] .nav {
+  border-radius: 0 !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  border-top: 1px solid var(--border) !important;
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom)) !important;
+  max-width: none !important;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.14);
 }
 
 /* === ГИРЛЯНДА ДЛЯ НОВОГОДНЕЙ ТЕМЫ === */
@@ -220,6 +362,13 @@
   box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
   animation: proFloatUp linear infinite;
 }
+[data-theme="light"] .pro-sparkle,
+[data-theme="latte"] .pro-sparkle,
+[data-theme="snow_morning"] .pro-sparkle {
+  background: radial-gradient(circle, #d97706 0%, #b45309 65%, transparent 100%);
+  box-shadow: 0 0 8px rgba(217, 119, 6, 0.55);
+}
+
 @keyframes proFloatUp {
   0% { transform: translateY(0) scale(0.7); opacity: 0; }
   20% { opacity: 0.85; }
@@ -235,9 +384,16 @@
   box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
   animation: proTwinkle ease-in-out infinite;
 }
+[data-theme="light"] .pro-star,
+[data-theme="latte"] .pro-star,
+[data-theme="snow_morning"] .pro-star {
+  background: #4f46e5;
+  box-shadow: 0 0 6px rgba(79, 70, 229, 0.45);
+}
+
 @keyframes proTwinkle {
   0%, 100% { opacity: 0.15; transform: scale(0.8); }
-  50% { opacity: 0.95; transform: scale(1.25); }
+  50% { opacity: 0.9; transform: scale(1.25); }
 }
 
 /* Лёгкий дождь */
@@ -246,13 +402,19 @@
   top: -24px;
   width: 1.5px;
   height: 18px;
-  background: linear-gradient(to bottom, transparent, rgba(147, 197, 253, 0.55));
+  background: linear-gradient(to bottom, transparent, rgba(147, 197, 253, 0.58));
   animation: proRainFall linear infinite;
 }
+[data-theme="light"] .pro-rain-drop,
+[data-theme="latte"] .pro-rain-drop,
+[data-theme="snow_morning"] .pro-rain-drop {
+  background: linear-gradient(to bottom, transparent, rgba(37, 99, 235, 0.42));
+}
+
 @keyframes proRainFall {
   0% { transform: translateY(-20px); opacity: 0; }
-  15% { opacity: 0.75; }
-  100% { transform: translateY(108vh); opacity: 0.1; }
+  15% { opacity: 0.78; }
+  100% { transform: translateY(108vh); opacity: 0.12; }
 }
 
 /* Северное сияние / мягкое свечение */
@@ -263,18 +425,27 @@
   right: -15%;
   height: 55%;
   background:
-    radial-gradient(ellipse at 25% 30%, rgba(52, 211, 153, 0.22), transparent 55%),
-    radial-gradient(ellipse at 75% 25%, rgba(168, 85, 247, 0.22), transparent 55%),
-    radial-gradient(ellipse at 50% 45%, rgba(56, 189, 248, 0.18), transparent 60%);
+    radial-gradient(ellipse at 25% 30%, rgba(52, 211, 153, 0.24), transparent 55%),
+    radial-gradient(ellipse at 75% 25%, rgba(168, 85, 247, 0.24), transparent 55%),
+    radial-gradient(ellipse at 50% 45%, rgba(56, 189, 248, 0.20), transparent 60%);
   filter: blur(26px);
   animation: proAuroraShift 11s ease-in-out infinite alternate;
 }
+[data-theme="light"] .pro-aurora,
+[data-theme="latte"] .pro-aurora,
+[data-theme="snow_morning"] .pro-aurora {
+  background:
+    radial-gradient(ellipse at 25% 30%, rgba(16, 185, 129, 0.22), transparent 55%),
+    radial-gradient(ellipse at 75% 25%, rgba(139, 92, 246, 0.20), transparent 55%),
+    radial-gradient(ellipse at 50% 45%, rgba(14, 165, 233, 0.22), transparent 60%);
+}
+
 @keyframes proAuroraShift {
   0% { transform: translateX(-4%) translateY(0) scale(1); opacity: 0.75; }
   100% { transform: translateX(4%) translateY(4%) scale(1.08); opacity: 1; }
 }
 
-/* === UI ВЫБОРА ТЕМ, АКЦЕНТОВ, ЭФФЕКТОВ И ПРЕДПРОСМОТРА === */
+/* === UI ВЫБОРА ТЕМ, АКЦЕНТОВ, ЭФФЕКТОВ, СТАТУСА И СТИЛЯ === */
 .theme-group-lbl {
   font-size: 11px;
   font-weight: 700;
@@ -327,6 +498,31 @@
   transform: scale(1.08);
 }
 
+.status-emoji-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.status-emoji-btn {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--input-bg);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  font-size: 17px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.status-emoji-btn.active {
+  background: var(--card-elev);
+  border-color: var(--mint);
+}
+
 .effects-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -353,21 +549,60 @@
   border-color: var(--mint);
 }
 
+.style-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+.style-opt-btn {
+  background: var(--input-bg);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 8px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.style-opt-btn.active {
+  background: var(--card-elev);
+  border-color: var(--mint);
+}
+.style-opt-title {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.style-opt-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* Баннер 12-секундной примерки */
 .preview-banner {
   position: fixed;
-  top: 14px;
-  left: 16px;
-  right: 16px;
+  top: 12px;
+  left: 14px;
+  right: 14px;
   z-index: 9995;
   background: var(--card-elev);
   border: 1.5px solid var(--amber);
   border-radius: 16px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   box-shadow: var(--shadow);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 12.5px;
   font-weight: 600;
+}
+.preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
