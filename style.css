@@ -58,6 +58,96 @@
   --btn-text: #ffffff;
 }
 
+[data-theme="amoled"] {
+  --bg: #000000;
+  --bg-glow: radial-gradient(circle at 50% -10%, rgba(56, 189, 248, 0.14), transparent 55%);
+  --card: #111318;
+  --card-elev: #191c24;
+  --input-bg: #08090c;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --text: #f8fafc;
+  --text-soft: #cbd5e1;
+  --muted: #7e879b;
+  --track: #20242e;
+  --mint: #38bdf8;
+  --mint-glow: rgba(56, 189, 248, 0.16);
+  --amber: #fbbf24;
+  --amber-glow: rgba(251, 191, 36, 0.15);
+  --blue: #38bdf8;
+  --blue-glow: rgba(56, 189, 248, 0.16);
+  --purple: #a78bfa;
+  --purple-glow: rgba(167, 139, 250, 0.16);
+  --pink: #fb7185;
+  --pink-glow: rgba(251, 113, 133, 0.16);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.16);
+  --nav-bg: rgba(17, 19, 24, 0.92);
+  --nav-active: rgba(255, 255, 255, 0.12);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --btn-text: #041017;
+}
+
+[data-theme="emerald"] {
+  --bg: #09120e;
+  --bg-glow: radial-gradient(circle at 50% -10%, rgba(52, 211, 153, 0.18), transparent 55%);
+  --card: #111f19;
+  --card-elev: #182b23;
+  --input-bg: #0c1712;
+  --border: rgba(167, 243, 208, 0.08);
+  --border-strong: rgba(167, 243, 208, 0.24);
+  --text: #ecfdf5;
+  --text-soft: #c5e6d8;
+  --muted: #7b9e90;
+  --track: #1d332a;
+  --mint: #34d399;
+  --mint-glow: rgba(52, 211, 153, 0.16);
+  --amber: #f59e0b;
+  --amber-glow: rgba(245, 158, 11, 0.16);
+  --blue: #2dd4bf;
+  --blue-glow: rgba(45, 212, 191, 0.16);
+  --purple: #a3e635;
+  --purple-glow: rgba(163, 230, 53, 0.15);
+  --pink: #fb7185;
+  --pink-glow: rgba(251, 113, 133, 0.16);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.15);
+  --nav-bg: rgba(17, 31, 25, 0.92);
+  --nav-active: rgba(52, 211, 153, 0.14);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+  --btn-text: #06130d;
+}
+
+[data-theme="latte"] {
+  --bg: #f6f2ea;
+  --bg-glow: radial-gradient(circle at 50% -10%, rgba(194, 109, 31, 0.14), transparent 55%);
+  --card: #fffdf9;
+  --card-elev: #efe8da;
+  --input-bg: #f8f5ef;
+  --border: rgba(41, 32, 24, 0.08);
+  --border-strong: rgba(41, 32, 24, 0.24);
+  --text: #241d16;
+  --text-soft: #4a3f34;
+  --muted: #7d7062;
+  --track: #e8e0d0;
+  --mint: #15803d;
+  --mint-glow: rgba(21, 128, 61, 0.12);
+  --amber: #c26d1f;
+  --amber-glow: rgba(194, 109, 31, 0.14);
+  --blue: #0f766e;
+  --blue-glow: rgba(15, 118, 110, 0.13);
+  --purple: #9333ea;
+  --purple-glow: rgba(147, 51, 234, 0.12);
+  --pink: #e11d48;
+  --pink-glow: rgba(225, 29, 72, 0.12);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.10);
+  --nav-bg: rgba(255, 253, 249, 0.94);
+  --nav-active: rgba(36, 29, 22, 0.08);
+  --shadow: 0 8px 24px rgba(41, 32, 24, 0.07);
+  --btn-text: #ffffff;
+}
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 body {
@@ -302,6 +392,32 @@ body {
 .back-btn { padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
 .sphere-bar .sec-title { margin: 0; }
 
+/* --- НАСТРОЙКИ (МЕНЮ И ТЕМЫ) --- */
+.set-menu-item {
+  width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+  padding: 14px 15px; margin-bottom: 10px; box-shadow: var(--shadow);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  cursor: pointer; text-align: left; color: var(--text);
+}
+.set-menu-item:active { background: var(--card-elev); transform: scale(0.99); }
+.set-menu-title { font-size: 15px; font-weight: 700; }
+.set-menu-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.set-menu-arr { font-size: 20px; font-weight: 600; color: var(--muted); flex-shrink: 0; }
+
+.theme-card {
+  width: 100%; background: var(--input-bg); border: 1.5px solid var(--border); border-radius: 16px;
+  padding: 12px 13px; margin-bottom: 8px; cursor: pointer; text-align: left; color: var(--text);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.theme-card:last-child { margin-bottom: 0; }
+.theme-card.active { border-color: var(--mint); background: var(--card-elev); }
+.theme-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.theme-card-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.theme-mode-pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+.theme-check { font-size: 15px; font-weight: 800; color: var(--mint); flex-shrink: 0; }
+.theme-swatches { display: flex; align-items: center; gap: 7px; }
+.theme-swatches i { width: 22px; height: 22px; border-radius: 50%; display: block; border: 1px solid rgba(128, 128, 128, 0.35); }
+
 .nut-macros-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .nut-macro-box { background: var(--input-bg); border: 1px solid var(--border); border-radius: 14px; padding: 9px 10px; }
 .nut-macro-box .bud-top { font-size: 11px; margin-bottom: 6px; }
@@ -455,7 +571,6 @@ body {
 .fin-amt.inc { color: var(--mint); }
 .fin-amt.tr { color: var(--blue); }
 
-/* --- АНАЛИЗ И ГРАФИКИ --- */
 .bar-chart { display: flex; align-items: flex-end; justify-content: space-between; height: 130px; padding-top: 10px; }
 .bar-chart.days-7 { gap: 10px; }
 .bar-chart.days-30 { gap: 3px; }
@@ -467,7 +582,6 @@ body {
 .chart-foot { display: flex; justify-content: space-between; gap: 12px; padding-top: 12px; margin-top: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
 .chart-foot b { color: var(--mint); font-size: 14px; }
 
-/* Тепловая карта «30 дней в пикселях» */
 .hm-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
 .hm-cell {
   aspect-ratio: 1 / 1; border-radius: 9px; border: 1px solid var(--border);
@@ -578,7 +692,8 @@ body {
 .field-lbl { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 .row { display: flex; gap: 8px; margin-bottom: 10px; }
 input, select, textarea { width: 100%; padding: 12px 14px; font-size: 15px; font-family: inherit; border-radius: 14px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); outline: none; color-scheme: dark; }
-[data-theme="light"] input, [data-theme="light"] select, [data-theme="light"] textarea { color-scheme: light; }
+[data-theme="light"] input, [data-theme="light"] select, [data-theme="light"] textarea,
+[data-theme="latte"] input, [data-theme="latte"] select, [data-theme="latte"] textarea { color-scheme: light; }
 input:focus, select:focus, textarea:focus { border-color: var(--blue); }
 input::placeholder, textarea::placeholder { color: var(--muted); }
 
