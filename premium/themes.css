@@ -202,7 +202,79 @@
   50% { opacity: 1; transform: scale(1.18); }
 }
 
-/* === UI ВЫБОРА ТЕМ, АКЦЕНТОВ И ПРЕДПРОСМОТРА === */
+/* === ФОНОВЫЕ ЭФФЕКТЫ PRO === */
+.pro-bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+/* Золотые искры */
+.pro-sparkle {
+  position: absolute;
+  bottom: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fef08a 0%, #f59e0b 60%, transparent 100%);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+  animation: proFloatUp linear infinite;
+}
+@keyframes proFloatUp {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  20% { opacity: 0.85; }
+  80% { opacity: 0.65; }
+  100% { transform: translateY(-105vh) scale(1.15); opacity: 0; }
+}
+
+/* Звёздное небо */
+.pro-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+  animation: proTwinkle ease-in-out infinite;
+}
+@keyframes proTwinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.8); }
+  50% { opacity: 0.95; transform: scale(1.25); }
+}
+
+/* Лёгкий дождь */
+.pro-rain-drop {
+  position: absolute;
+  top: -24px;
+  width: 1.5px;
+  height: 18px;
+  background: linear-gradient(to bottom, transparent, rgba(147, 197, 253, 0.55));
+  animation: proRainFall linear infinite;
+}
+@keyframes proRainFall {
+  0% { transform: translateY(-20px); opacity: 0; }
+  15% { opacity: 0.75; }
+  100% { transform: translateY(108vh); opacity: 0.1; }
+}
+
+/* Северное сияние / мягкое свечение */
+.pro-aurora {
+  position: absolute;
+  top: -20%;
+  left: -15%;
+  right: -15%;
+  height: 55%;
+  background:
+    radial-gradient(ellipse at 25% 30%, rgba(52, 211, 153, 0.22), transparent 55%),
+    radial-gradient(ellipse at 75% 25%, rgba(168, 85, 247, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% 45%, rgba(56, 189, 248, 0.18), transparent 60%);
+  filter: blur(26px);
+  animation: proAuroraShift 11s ease-in-out infinite alternate;
+}
+@keyframes proAuroraShift {
+  0% { transform: translateX(-4%) translateY(0) scale(1); opacity: 0.75; }
+  100% { transform: translateX(4%) translateY(4%) scale(1.08); opacity: 1; }
+}
+
+/* === UI ВЫБОРА ТЕМ, АКЦЕНТОВ, ЭФФЕКТОВ И ПРЕДПРОСМОТРА === */
 .theme-group-lbl {
   font-size: 11px;
   font-weight: 700;
@@ -253,6 +325,32 @@
 .accent-dot.active {
   border-color: var(--text);
   transform: scale(1.08);
+}
+
+.effects-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+.effect-pill-btn {
+  background: var(--input-bg);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+}
+.effect-pill-btn.active {
+  background: var(--card-elev);
+  border-color: var(--mint);
 }
 
 .preview-banner {
