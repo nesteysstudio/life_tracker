@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=34">
+  <link rel="stylesheet" href="style.css?c=35">
+  <link rel="stylesheet" href="premium/premium.css?c=35">
 </head>
 <body>
 
@@ -307,6 +308,7 @@
     <div id="settings-hub">
       <h2 class="sec-title">Настройки</h2>
 
+      <!-- 1. Профиль и параметры тела -->
       <div class="card">
         <div class="field">
           <label class="field-lbl" for="set-name">Имя на главном экране</label>
@@ -337,6 +339,16 @@
         <button class="btn-primary" id="btn-save-settings" style="margin-bottom:0" onclick="saveSettings()">Сохранить профиль</button>
       </div>
 
+      <!-- 2. Карточка Premium -->
+      <button type="button" class="prem-menu-card" onclick="openPremiumModal()">
+        <div>
+          <div class="set-menu-title">⭐ Life Tracker Premium <span class="prem-badge-pill" id="set-prem-badge">3 ДНЯ</span></div>
+          <div class="set-menu-sub" id="set-sum-premium">Бесплатный тариф</div>
+        </div>
+        <span class="set-menu-arr">›</span>
+      </button>
+
+      <!-- 3. Разделы настроек -->
       <button type="button" class="set-menu-item" onclick="openSettingsSub('appearance')">
         <div>
           <div class="set-menu-title">🎨 Оформление</div>
@@ -521,6 +533,43 @@
         <span>Настройки</span>
       </button>
     </nav>
+  </div>
+
+  <!-- ШТОРКА PREMIUM (ТАРИФЫ, ТРИАЛ, ПРОМОКОД) -->
+  <div class="modal-bg" id="premium-modal" onclick="if(event.target===this) closePremiumModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">⭐ Life Tracker Premium</div>
+        <button class="del" onclick="closePremiumModal()">×</button>
+      </div>
+
+      <div class="prem-status-box" id="prem-status-box"></div>
+      <div id="prem-trial-wrap"></div>
+
+      <span class="field-lbl">Выберите срок подписки</span>
+      <div class="prem-plans-grid" id="prem-plans-grid"></div>
+
+      <button type="button" class="btn-blue" id="prem-buy-btn" onclick="buyPremiumWithStars()">Оплатить звёздами • 249 ⭐</button>
+
+      <div class="field" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+        <label class="field-lbl" for="prem-promo-input">Есть промокод?</label>
+        <div class="prem-promo-row">
+          <input id="prem-promo-input" type="text" placeholder="Введите код" onkeydown="if(event.key==='Enter') applyPromoCode()">
+          <button type="button" class="prem-promo-btn" onclick="applyPromoCode()">Применить</button>
+        </div>
+      </div>
+
+      <div class="prem-note-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+          <b style="color:var(--text-soft)" id="prem-test-state">Тест: по реальному сроку</b>
+        </div>
+        <div class="seg col-3" style="margin-bottom:0">
+          <button type="button" onclick="setPremiumLocalTest(false)">Free</button>
+          <button type="button" onclick="setPremiumLocalTest(true)">PRO</button>
+          <button type="button" onclick="setPremiumLocalTest(null)">Сброс</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ШТОРКА УСТАНОВКИ PIN-КОДА -->
@@ -1493,22 +1542,23 @@
     </div>
   </div>
 
-  <script src="storage.js?c=34"></script>
-  <script src="tasks.js?c=34"></script>
-  <script src="finance.js?c=34"></script>
-  <script src="sleep.js?c=34"></script>
-  <script src="metrics.js?c=34"></script>
-  <script src="nutrition.js?c=34"></script>
-  <script src="sport.js?c=34"></script>
-  <script src="mood.js?c=34"></script>
-  <script src="antihabits.js?c=34"></script>
-  <script src="cycle.js?c=34"></script>
-  <script src="intimacy.js?c=34"></script>
-  <script src="auto.js?c=34"></script>
-  <script src="snow.js?c=34"></script>
-  <script src="security.js?c=34"></script>
-  <script src="analysis_phrases.js?c=34"></script>
-  <script src="analysis.js?c=34"></script>
-  <script src="app.js?c=34"></script>
+  <script src="storage.js?c=35"></script>
+  <script src="tasks.js?c=35"></script>
+  <script src="finance.js?c=35"></script>
+  <script src="sleep.js?c=35"></script>
+  <script src="metrics.js?c=35"></script>
+  <script src="nutrition.js?c=35"></script>
+  <script src="sport.js?c=35"></script>
+  <script src="mood.js?c=35"></script>
+  <script src="antihabits.js?c=35"></script>
+  <script src="cycle.js?c=35"></script>
+  <script src="intimacy.js?c=35"></script>
+  <script src="auto.js?c=35"></script>
+  <script src="snow.js?c=35"></script>
+  <script src="security.js?c=35"></script>
+  <script src="analysis_phrases.js?c=35"></script>
+  <script src="analysis.js?c=35"></script>
+  <script src="premium/premium.js?c=35"></script>
+  <script src="app.js?c=35"></script>
 </body>
 </html>
