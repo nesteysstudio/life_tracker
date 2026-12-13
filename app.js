@@ -565,6 +565,7 @@ function restoreBackup() {
     if (typeof LifeTasksPro !== 'undefined') LifeTasksPro.ensureState();
     if (typeof LifeAutoPro !== 'undefined') LifeAutoPro.ensureState();
     if (typeof LifeSleepPro !== 'undefined') LifeSleepPro.ensureState();
+    if (typeof LifeMetricsPro !== 'undefined') LifeMetricsPro.ensureState();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
     if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(true);
@@ -754,7 +755,7 @@ function renderHomeTiles() {
   if (isModuleEnabled('metrics')) {
     const dMet = state.metrics.find(m => m.date === selectedDate) || state.metrics[0];
     let lbl = dMet ? dMet.name : 'Замеры';
-    let num = dMet ? (state.settings.hideNumbers ? '•••' : dMet.value) : '—';
+    let num = dMet ? (state.settings.hideNumbers ? '•••' : (dMet.sys && dMet.dia ? (dMet.sys + '/' + dMet.dia) : dMet.value)) : '—';
     let unit = dMet ? (dMet.unit || '') : '';
     let pctTxt = '';
     let barPct = dMet ? 100 : 0;
@@ -770,6 +771,9 @@ function renderHomeTiles() {
       num = state.settings.hideNumbers ? '•••' : dayLiquids;
       barPct = goal > 0 ? Math.min(100, Math.round((dayLiquids / goal) * 100)) : 100;
       pctTxt = goal > 0 ? barPct + '%' : '';
+    } else if (dMet && dMet.sys && dMet.dia) {
+      unit = '';
+      if (typeof getBpEval === 'function') pctTxt = getBpEval(dMet.sys, dMet.dia).label;
     }
 
     tiles.push(`
@@ -780,7 +784,7 @@ function renderHomeTiles() {
         </div>
         <div>
           <div class="tile-row"><div class="tile-num">${esc(String(num))}</div><div class="tile-pct">${esc(pctTxt || unit)}</div></div>
-          <div class="tile-of">${esc(pctTxt ? unit + ' за день' : (dMet ? prettyDate(dMet.date) : 'ручной ввод'))}</div>
+          <div class="tile-of">${esc(pctTxt && unit ? (unit + ' за день') : (dMet ? prettyDate(dMet.date) : 'ручной ввод'))}</div>
           <div class="tile-foot">всего записей: ${state.metrics.length}</div>
         </div>
       </div>
@@ -918,6 +922,8 @@ function renderSpheresHub() {
           .filter(m => String(m.name || '').toLowerCase() === 'жидкости' && m.date === selectedDate)
           .reduce((a, m) => a + Number(m.value || 0), 0);
         valHtml = 'Жидкости: ' + (state.settings.hideNumbers ? '•••' : (dayLiquids + ' ' + (lastMet.unit || 'мл')));
+      } else if (lastMet && lastMet.sys && lastMet.dia) {
+        valHtml = 'АД: ' + (state.settings.hideNumbers ? '•••/•••' : (lastMet.sys + '/' + lastMet.dia));
       } else {
         valHtml = lastMet
           ? (lastMet.name + ': ' + (state.settings.hideNumbers ? '•••' : lastMet.value + ' ' + (lastMet.unit || '')))
@@ -1151,6 +1157,7 @@ DB.load(saved => {
     LifeSleepPro.ensureState();
     LifeSleepPro.ensureModals();
   }
+  if (typeof LifeMetricsPro !== 'undefined') LifeMetricsPro.ensureState();
   if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(false);
   applyTheme(state.settings.theme);
   if (typeof syncSnow === 'function') syncSnow();
