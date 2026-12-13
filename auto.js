@@ -38,6 +38,26 @@ function setAutoFilter(f) {
   renderAutoSphere();
 }
 
+function getActiveAutoCar() {
+  if (typeof LifeAutoPro !== 'undefined') return LifeAutoPro.getActiveCar();
+  return state.autoProfile || { id: 'default', name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 };
+}
+
+function getActiveAutoCarId() {
+  if (typeof LifeAutoPro !== 'undefined') return LifeAutoPro.getActiveCarId();
+  return 'default';
+}
+
+function getActiveCarLogs() {
+  if (typeof LifeAutoPro !== 'undefined') return LifeAutoPro.getCarLogs();
+  return state.autoLogs || [];
+}
+
+function getActiveCarReminders() {
+  if (typeof LifeAutoPro !== 'undefined') return LifeAutoPro.getCarReminders();
+  return state.autoReminders || [];
+}
+
 function ensureAutoDefaults() {
   if (!state.autoProfile || typeof state.autoProfile !== 'object') {
     state.autoProfile = { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 };
@@ -45,13 +65,15 @@ function ensureAutoDefaults() {
   if (!Array.isArray(state.autoLogs)) state.autoLogs = [];
   if (!Array.isArray(state.autoReminders)) state.autoReminders = [];
 
+  if (typeof LifeAutoPro !== 'undefined') LifeAutoPro.ensureState();
+
   if (!state.autoRemindersInit && state.autoReminders.length === 0) {
     const odo = Number(state.autoProfile.odometer || 0);
     const today = todayStr();
     state.autoReminders = [
-      { id: 101, title: 'Замена масла и фильтра', intervalKm: 8000, intervalDays: 365, lastOdo: odo, lastDate: today },
-      { id: 102, title: 'Воздушный и салонный фильтры', intervalKm: 15000, intervalDays: 365, lastOdo: odo, lastDate: today },
-      { id: 103, title: 'Полис ОСАГО', intervalKm: 0, intervalDays: 365, lastOdo: odo, lastDate: today }
+      { id: 101, carId: 'default', title: 'Замена масла и фильтра', intervalKm: 8000, intervalDays: 365, lastOdo: odo, lastDate: today },
+      { id: 102, carId: 'default', title: 'Воздушный и салонный фильтры', intervalKm: 15000, intervalDays: 365, lastOdo: odo, lastDate: today },
+      { id: 103, carId: 'default', title: 'Полис ОСАГО', intervalKm: 0, intervalDays: 365, lastOdo: odo, lastDate: today }
     ];
     state.autoRemindersInit = true;
   }
@@ -60,7 +82,8 @@ function ensureAutoDefaults() {
 /* --- Расчёт статистики расхода (л/100 км) и цены 1 км --- */
 function computeAutoStats() {
   ensureAutoDefaults();
-  const logs = state.autoLogs.slice();
+  const car = getActiveAutoCar();
+  const logs = getActiveCarLogs().slice();
   const fuelAsc = logs
     .filter(l => l.type === 'fuel' && Number(l.odometer) > 0 && Number(l.liters) > 0)
     .sort((a, b) => Number(a.odometer) - Number(b.odometer));
@@ -114,7 +137,7 @@ function computeAutoStats() {
 
   // Стоимость 1 км пробега
   const allOdos = logs.map(l => Number(l.odometer || 0)).filter(x => x > 0);
-  if (Number(state.autoProfile.odometer) > 0) allOdos.push(Number(state.autoProfile.odometer));
+  if (Number(car.odometer) > 0) allOdos.push(Number(car.odometer));
   let costPerKm = null;
   let trackedDist = 0;
   if (allOdos.length >= 2) {
@@ -140,9 +163,10 @@ function computeAutoStats() {
 /* --- Профиль автомобиля (Гараж) --- */
 function openAutoProfileModal() {
   ensureAutoDefaults();
-  document.getElementById('ap-name').value = state.autoProfile.name || '';
-  document.getElementById('ap-fuel-type').value = state.autoProfile.fuelType || 'АИ-95';
-  document.getElementById('ap-odometer').value = state.autoProfile.odometer || '';
+  const car = getActiveAutoCar();
+  document.getElementById('ap-name').value = car.name || '';
+  document.getElementById('ap-fuel-type').value = car.fuelType || 'АИ-95';
+  document.getElementById('ap-odometer').value = car.odometer || '';
   document.getElementById('auto-profile-modal').classList.add('open');
 }
 
@@ -153,13 +177,22 @@ function closeAutoProfileModal() {
 
 function saveAutoProfile() {
   ensureAutoDefaults();
+  const car = getActiveAutoCar();
   const name = document.getElementById('ap-name').value.trim() || 'Мой автомобиль';
   const fuelType = document.getElementById('ap-fuel-type').value;
   const odo = parseInt(document.getElementById('ap-odometer').value, 10) || 0;
 
-  state.autoProfile.name = name;
-  state.autoProfile.fuelType = fuelType;
-  if (odo >= 0) state.autoProfile.odometer = odo;
+  car.name = name;
+  car.fuelType = fuelType;
+  if (odo >= 0) car.odometer = odo;
+
+  if (typeof LifeAutoPro !== 'undefined') {
+    LifeAutoPro.syncActiveCarToProfile();
+  } else {
+    state.autoProfile.name = name;
+    state.autoProfile.fuelType = fuelType;
+    if (odo >= 0) state.autoProfile.odometer = odo;
+  }
 
   closeAutoProfileModal();
   haptic('success');
@@ -206,14 +239,16 @@ function syncFuelInputs(source) {
 
 function openAutoModal(opts) {
   ensureAutoDefaults();
+  if (typeof LifeFinancePro !== 'undefined') LifeFinancePro.syncWalletSelects();
   const o = opts || {};
+  const car = getActiveAutoCar();
   editingAutoId = null;
 
   document.getElementById('am-modal-title').textContent = 'Новая запись по авто';
   document.getElementById('am-submit-btn').textContent = 'Сохранить запись';
   document.getElementById('am-amount').value = '';
   document.getElementById('am-date').value = o.date || selectedDate || todayStr();
-  document.getElementById('am-odometer').value = state.autoProfile.odometer || '';
+  document.getElementById('am-odometer').value = car.odometer || '';
   document.getElementById('am-liters').value = '';
   const stats = computeAutoStats();
   document.getElementById('am-price-l').value = stats.lastPricePerLiter || '';
@@ -231,6 +266,7 @@ function openAutoModal(opts) {
 
 function openEditAutoModal(id) {
   ensureAutoDefaults();
+  if (typeof LifeFinancePro !== 'undefined') LifeFinancePro.syncWalletSelects();
   const log = state.autoLogs.find(x => x.id === id);
   if (!log) return;
   editingAutoId = id;
@@ -260,10 +296,14 @@ function closeAutoModal() {
 }
 
 function syncAutoToFinance(log) {
+  const car = getActiveAutoCar();
   const finCat = (log.type === 'fuel') ? 'Авто: Бензин' : 'Авто: ТО/Запчасти';
   const parts = [];
+  if (Array.isArray(state.autoCars) && state.autoCars.length > 1 && car.name) {
+    parts.push(car.name);
+  }
   if (log.type === 'fuel') {
-    parts.push((state.autoProfile.fuelType || 'Топливо') + (log.liters ? (' ' + log.liters + ' л') : ''));
+    parts.push((car.fuelType || 'Топливо') + (log.liters ? (' ' + log.liters + ' л') : ''));
   } else {
     parts.push(log.category);
   }
@@ -301,6 +341,8 @@ function syncAutoToFinance(log) {
 
 function saveAutoFromModal() {
   ensureAutoDefaults();
+  const car = getActiveAutoCar();
+  const carId = getActiveAutoCarId();
   const amount = parseFloat(document.getElementById('am-amount').value);
   if (!amount || amount <= 0) {
     showToast('Укажите сумму');
@@ -318,10 +360,12 @@ function saveAutoFromModal() {
   }
   const fullTank = (amOpType === 'fuel') ? !!document.getElementById('am-full-tank').checked : false;
   const category = (amOpType === 'fuel')
-    ? ('Заправка ' + (state.autoProfile.fuelType || 'АИ-95'))
+    ? ('Заправка ' + (car.fuelType || 'АИ-95'))
     : document.getElementById('am-cat').value;
 
-  if (odometer > Number(state.autoProfile.odometer || 0)) {
+  if (typeof LifeAutoPro !== 'undefined') {
+    LifeAutoPro.updateActiveCarOdometer(odometer);
+  } else if (odometer > Number(state.autoProfile.odometer || 0)) {
     state.autoProfile.odometer = odometer;
   }
 
@@ -349,6 +393,7 @@ function saveAutoFromModal() {
 
   const newLog = {
     id: Date.now() + Math.floor(Math.random() * 1000),
+    carId,
     type: amOpType,
     amount,
     date,
@@ -384,6 +429,7 @@ function deleteAutoLog(id) {
 /* --- Регламент ТО («Что наступит раньше») --- */
 function openAutoRemModal(id) {
   ensureAutoDefaults();
+  const car = getActiveAutoCar();
   editingAutoRemId = id || null;
   const r = id ? state.autoReminders.find(x => x.id === id) : null;
 
@@ -391,7 +437,7 @@ function openAutoRemModal(id) {
   document.getElementById('arm-title').value = r ? r.title : '';
   document.getElementById('arm-km').value = r ? (r.intervalKm || '') : '10000';
   document.getElementById('arm-days').value = r ? (r.intervalDays || '') : '365';
-  document.getElementById('arm-last-odo').value = r ? (r.lastOdo || 0) : (state.autoProfile.odometer || 0);
+  document.getElementById('arm-last-odo').value = r ? (r.lastOdo || 0) : (car.odometer || 0);
   document.getElementById('arm-last-date').value = r ? (r.lastDate || todayStr()) : todayStr();
   document.getElementById('auto-rem-modal').classList.add('open');
 }
@@ -437,6 +483,7 @@ function saveAutoReminder() {
 
   state.autoReminders.push({
     id: Date.now(),
+    carId: getActiveAutoCarId(),
     title,
     intervalKm,
     intervalDays,
@@ -451,9 +498,10 @@ function saveAutoReminder() {
 
 function completeAutoReminder(id) {
   ensureAutoDefaults();
+  const car = getActiveAutoCar();
   const r = state.autoReminders.find(x => x.id === id);
   if (!r) return;
-  const curOdo = Number(state.autoProfile.odometer || r.lastOdo || 0);
+  const curOdo = Number(car.odometer || r.lastOdo || 0);
   r.lastOdo = curOdo;
   r.lastDate = todayStr();
   haptic('success');
@@ -462,7 +510,8 @@ function completeAutoReminder(id) {
 }
 
 function getReminderStatus(r) {
-  const curOdo = Number(state.autoProfile.odometer || 0);
+  const car = getActiveAutoCar();
+  const curOdo = Number(car.odometer || 0);
   const today = parseDateKey(todayStr());
 
   let kmRem = null;
@@ -502,7 +551,7 @@ function getReminderStatus(r) {
   };
 }
 
-/* --- Калькулятор стоимости поездки --- */
+/* --- Калькулятор стоимости поездки (+ платные дороги и деление на пассажиров в PRO) --- */
 function calcTripCost() {
   const distEl = document.getElementById('trip-dist');
   const consEl = document.getElementById('trip-cons');
@@ -513,45 +562,63 @@ function calcTripCost() {
   const dist = parseFloat(distEl.value) || 0;
   const cons = parseFloat(consEl.value) || 0;
   const prc = parseFloat(prcEl.value) || 0;
+  const extraEl = document.getElementById('trip-extra');
+  const pplEl = document.getElementById('trip-people');
+  const extra = extraEl ? (parseFloat(extraEl.value) || 0) : 0;
+  const people = pplEl ? Math.max(1, parseInt(pplEl.value, 10) || 1) : 1;
 
   if (dist <= 0 || cons <= 0) {
     resEl.innerHTML = 'Введите расстояние — расчёт обновится сразу';
     return;
   }
   const liters = (dist * cons) / 100;
-  const cost = liters * prc;
-  resEl.innerHTML = `Потребуется <b>${liters.toFixed(1)} л</b> • Стоимость поездки: <b style="color:var(--mint)">${fmtMoney(cost)}</b>`;
+  const fuelCost = liters * prc;
+  const totalCost = fuelCost + extra;
+  const perPersonHtml = people > 1
+    ? ` • С каждого (×${people}): <b style="color:var(--blue)">${fmtMoney(Math.ceil(totalCost / people))}</b>`
+    : '';
+  resEl.innerHTML = `Потребуется <b>${liters.toFixed(1)} л</b> • Итого: <b style="color:var(--mint)">${fmtMoney(totalCost)}</b>${perPersonHtml}`;
 }
 
 /* --- Главный рендер сферы Авто --- */
 function renderAutoSphere() {
   ensureAutoDefaults();
+  const hasPro = typeof LifeAutoPro !== 'undefined';
+  const isPro = hasPro && LifeAutoPro.isProActive();
+  const car = getActiveAutoCar();
+  const carLogs = getActiveCarLogs();
+  const carRems = getActiveCarReminders();
   const stats = computeAutoStats();
   const monthKey = selectedDate.slice(0, 7);
 
-  // 1. Карточка гаража
+  // 1. Карточка гаража (+ мульти-авто и кнопки паспорта/артикулов/сервисной книжки)
   const garageEl = document.getElementById('auto-garage-card');
   if (garageEl) {
-    const odoStr = Number(state.autoProfile.odometer || 0).toLocaleString('ru-RU');
+    const odoStr = Number(car.odometer || 0).toLocaleString('ru-RU');
     garageEl.innerHTML = `
+      ${hasPro ? LifeAutoPro.renderGarageHeaderAddon() : ''}
       <div class="auto-garage-top">
         <div>
-          <div class="item-sub">Мой гараж • ${esc(state.autoProfile.fuelType || 'АИ-95')}</div>
-          <div class="item-title" style="font-size:18px;margin-top:2px">${esc(state.autoProfile.name || 'Мой автомобиль')}</div>
+          <div class="item-sub">Мой гараж • ${esc(car.fuelType || 'АИ-95')}</div>
+          <div class="item-title" style="font-size:18px;margin-top:2px">${esc(car.name || 'Мой автомобиль')}</div>
         </div>
-        <button class="qdate-btn" onclick="openAutoProfileModal()">Изменить</button>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="qdate-btn" onclick="openAutoProfileModal()">Изменить</button>
+          ${isPro && car.id !== 'default' ? `<button class="del" onclick="LifeAutoPro.deleteActiveCar()" aria-label="Удалить авто">×</button>` : ''}
+        </div>
       </div>
       <div class="auto-odo-bar" onclick="openAutoProfileModal()">
         <span>Текущий пробег</span>
         <b>${odoStr} км ✎</b>
       </div>
+      ${hasPro ? LifeAutoPro.renderGarageQuickBar() : ''}
     `;
   }
 
   // 2. KPI 2x2
   const kpiEl = document.getElementById('auto-kpi-grid');
   if (kpiEl) {
-    const mLogs = state.autoLogs.filter(l => (l.date || '').startsWith(monthKey));
+    const mLogs = carLogs.filter(l => (l.date || '').startsWith(monthKey));
     const mTotal = mLogs.reduce((s, x) => s + Number(x.amount || 0), 0);
     const mFuel = mLogs.filter(x => x.type === 'fuel').reduce((s, x) => s + Number(x.amount || 0), 0);
     const mServ = mLogs.filter(x => x.type !== 'fuel').reduce((s, x) => s + Number(x.amount || 0), 0);
@@ -580,10 +647,16 @@ function renderAutoSphere() {
     `;
   }
 
+  // 2.5 PRO-блоки: TCO/графики, сезонная резина, радар документов
+  const proWrap = document.getElementById('auto-pro-sections-wrap');
+  if (proWrap) {
+    proWrap.innerHTML = hasPro ? LifeAutoPro.renderProSections(stats) : '';
+  }
+
   // 3. Регламент ТО («Что наступит раньше»)
   const remEl = document.getElementById('auto-reminders-card');
   if (remEl) {
-    const sortedRems = state.autoReminders.slice().sort((a, b) => getReminderStatus(b).wearPct - getReminderStatus(a).wearPct);
+    const sortedRems = carRems.slice().sort((a, b) => getReminderStatus(b).wearPct - getReminderStatus(a).wearPct);
     remEl.innerHTML = `
       <div class="home-sec-head" style="margin-bottom:8px">
         <div class="item-title" style="font-size:15px">Регламент ТО и документы</div>
@@ -613,8 +686,9 @@ function renderAutoSphere() {
 
   // 4. Калькулятор поездки
   const tripEl = document.getElementById('auto-trip-card');
-  if (tripEl && !tripEl.dataset.ready) {
-    tripEl.dataset.ready = '1';
+  const tripKey = `${car.id}_${isPro ? 'pro' : 'free'}`;
+  if (tripEl && tripEl.dataset.ready !== tripKey) {
+    tripEl.dataset.ready = tripKey;
     const defCons = stats.avgConsumption || 8.5;
     const defPrice = stats.lastPricePerLiter || 60;
     tripEl.innerHTML = `
@@ -624,12 +698,13 @@ function renderAutoSphere() {
         <div><label class="field-lbl">Расход, л/100</label><input id="trip-cons" type="number" step="0.1" inputmode="decimal" value="${defCons}" oninput="calcTripCost()"></div>
         <div><label class="field-lbl">Цена, ₽/л</label><input id="trip-price" type="number" step="0.1" inputmode="decimal" value="${defPrice}" oninput="calcTripCost()"></div>
       </div>
+      ${hasPro ? LifeAutoPro.renderTripProExtrasHtml() : ''}
       <div class="item-sub" id="trip-result">Введите расстояние — расчёт обновится сразу</div>
     `;
   }
 
   // 5. Журнал событий
-  let list = state.autoLogs.slice();
+  let list = carLogs.slice();
   if (autoFilter !== 'all') list = list.filter(l => l.type === autoFilter);
 
   const listEl = document.getElementById('auto-list');
