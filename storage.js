@@ -85,6 +85,7 @@ const MODULES_CATALOG = [
   { id: 'nutrition',  title: 'Питание',      subtitle: 'Калории, БЖУ, база еды и приёмы пищи', color: 'amber',  ready: true, planned: [] },
   { id: 'sport',      title: 'Спорт',        subtitle: 'Тренировки, ккал, рекорды и таймер',   color: 'mint',   ready: true, planned: [] },
   { id: 'mood',       title: 'Состояние',    subtitle: 'Настроение, энергия, стресс и факторы',color: 'blue',   ready: true, planned: [] },
+  { id: 'health',     title: 'Здоровье',     subtitle: 'Болезни, t°, лекарства и аптечка',     color: 'pink',   ready: true, planned: [] },
   { id: 'antihabits', title: 'Антипривычки', subtitle: 'Чистые дни, экономия и триггеры',      color: 'purple', ready: true, planned: [] },
   { id: 'cycle',      title: 'Цикл',         subtitle: 'Календарь месячных, прогноз и симптомы', color: 'pink', ready: true, femaleOnly: true, planned: [] },
   { id: 'intimacy',   title: 'Секс',         subtitle: 'Трекер близости, защита и статистика', color: 'purple', ready: true, adultOnly: true, planned: [] }
@@ -92,8 +93,8 @@ const MODULES_CATALOG = [
 
 const DEFAULT_MODULES = {
   finance: true, auto: true, sleep: true, metrics: true,
-  nutrition: true, sport: true, mood: true, antihabits: true,
-  cycle: true, intimacy: true
+  nutrition: true, sport: true, mood: true, health: true,
+  antihabits: true, cycle: true, intimacy: true
 };
 
 const DEFAULT_SETTINGS = {
@@ -148,6 +149,12 @@ let state = {
   sportTemplates: [],
   moods: [],
   customMoodTags: [],
+  healthLogs: [],
+  healthSickMode: { active: false, startedAt: '', days: {} },
+  healthMeds: [],
+  healthMedLogs: {},
+  healthKit: [],
+  healthVisits: [],
   antihabits: [],
   cycle: [],
   intimacy: [],
