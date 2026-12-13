@@ -528,6 +528,7 @@ function saveSettings() {
   }
 }
 
+/* === РЕЗЕРВНОЕ КОПИРОВАНИЕ (ФАЙЛ .JSON + ТЕКСТ) === */
 function copyBackup() {
   const json = JSON.stringify(state);
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -541,53 +542,137 @@ function copyBackup() {
   }
 }
 
+async function downloadBackupFile() {
+  const fileName = `life_tracker_backup_${todayStr()}.json`;
+  const json = JSON.stringify(state, null, 2);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+
+  // На мобильных (iOS / Android) сначала пробуем системное меню «Поделиться» файлом (удобно кинуть себе в Избранное Telegram)
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (isMobile && typeof File !== 'undefined' && navigator.share && navigator.canShare) {
+    try {
+      const file = new File([blob], fileName, { type: 'application/json' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'Резервная копия Life Tracker'
+        });
+        haptic('success');
+        showToast('Файл бэкапа отправлен');
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+
+  // На ПК и если системный Share недоступен — стандартное скачивание файла
+  try {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2500);
+    haptic('success');
+    showToast(`Файл ${fileName} сохранён`);
+  } catch (e) {
+    copyBackup();
+  }
+}
+
+function triggerBackupFileSelect() {
+  const inp = document.getElementById('backup-file-input');
+  if (!inp) return;
+  inp.value = '';
+  inp.click();
+}
+
+function importBackupFile(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ''));
+      if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.finances)) {
+        showToast('Это не файл бэкапа Life Tracker');
+        return;
+      }
+      if (!confirm(`Восстановить все записи из файла «${file.name}»? Текущие данные на этом устройстве будут заменены.`)) {
+        return;
+      }
+      applyBackupData(parsed);
+      haptic('success');
+      showToast('Данные из файла восстановлены');
+    } catch (e) {
+      showToast('Ошибка чтения файла JSON');
+    } finally {
+      inputEl.value = '';
+    }
+  };
+  reader.onerror = () => {
+    showToast('Не удалось прочитать файл');
+    inputEl.value = '';
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function applyBackupData(parsed) {
+  state = Object.assign({
+    tasks: [], notes: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
+    customExpenseCats: [], salaryBreakdowns: {},
+    customWallets: [], finCategoryLimits: {}, finTemplates: [],
+    customTaskTags: [], habitFreezes: {},
+    autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
+    autoCars: [], autoActiveCarId: 'default', autoPassports: {}, autoParts: {}, autoTires: {}, autoDocs: [],
+    autoLogs: [], autoReminders: [], autoRemindersInit: false,
+    sleep: [], sleepCustomFactors: [], sleepRitualLogs: {}, sleepGoal: { targetHours: 0, targetBedTime: '' },
+    metrics: [], metricConfigs: {}, nutrition: [], customFoods: [], nutritionRecipes: [],
+    workouts: [], customExercises: [], sportTemplates: [], sportPrograms: [],
+    moods: [], customMoodTags: [], moodGratitude: {},
+    healthLogs: [], healthSickMode: { active: false, startedAt: '', days: {} },
+    healthMeds: [], healthMedLogs: {}, healthKit: [], healthVisits: [],
+    antihabits: [], ahProAnchors: [], ahProReward: { title: '', target: 0 }, ahProSosWins: 0,
+    cycle: [], intimacy: [],
+    premium: null
+  }, parsed);
+  state.tasks = (state.tasks || []).map(migrateTask);
+  state.finances = (state.finances || []).map(migrateFinance);
+  migrateLegacyAutoLogs();
+  if (typeof migrateLegacyWaterMetrics === 'function') migrateLegacyWaterMetrics();
+  if (typeof ensurePremiumState === 'function') ensurePremiumState();
+  if (typeof LifeFinancePro !== 'undefined') LifeFinancePro.ensureState();
+  if (typeof LifeTasksPro !== 'undefined') LifeTasksPro.ensureState();
+  if (typeof LifeAutoPro !== 'undefined') LifeAutoPro.ensureState();
+  if (typeof LifeSleepPro !== 'undefined') LifeSleepPro.ensureState();
+  if (typeof LifeMetricsPro !== 'undefined') LifeMetricsPro.ensureState();
+  if (typeof LifeNutritionPro !== 'undefined') LifeNutritionPro.ensureState();
+  if (typeof LifeSportPro !== 'undefined') LifeSportPro.ensureState();
+  if (typeof LifeMoodPro !== 'undefined') LifeMoodPro.ensureState();
+  if (typeof LifeHealthPro !== 'undefined') LifeHealthPro.ensureState();
+  if (typeof LifeAntihabitsPro !== 'undefined') LifeAntihabitsPro.ensureState();
+  state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
+  state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
+  if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(true);
+  applyTheme(state.settings.theme);
+  if (typeof syncSnow === 'function') syncSnow();
+  saveAndRender();
+  fillSettingsForm();
+}
+
 function restoreBackup() {
   const raw = document.getElementById('backup-input').value.trim();
   if (!raw) return;
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed.tasks) || !Array.isArray(parsed.finances)) return showToast('Неверный формат копии');
-    state = Object.assign({
-      tasks: [], notes: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
-      customExpenseCats: [], salaryBreakdowns: {},
-      customWallets: [], finCategoryLimits: {}, finTemplates: [],
-      customTaskTags: [], habitFreezes: {},
-      autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
-      autoCars: [], autoActiveCarId: 'default', autoPassports: {}, autoParts: {}, autoTires: {}, autoDocs: [],
-      autoLogs: [], autoReminders: [], autoRemindersInit: false,
-      sleep: [], sleepCustomFactors: [], sleepRitualLogs: {}, sleepGoal: { targetHours: 0, targetBedTime: '' },
-      metrics: [], metricConfigs: {}, nutrition: [], customFoods: [], nutritionRecipes: [],
-      workouts: [], customExercises: [], sportTemplates: [], sportPrograms: [],
-      moods: [], customMoodTags: [], moodGratitude: {},
-      healthLogs: [], healthSickMode: { active: false, startedAt: '', days: {} },
-      healthMeds: [], healthMedLogs: {}, healthKit: [], healthVisits: [],
-      antihabits: [], ahProAnchors: [], ahProReward: { title: '', target: 0 }, ahProSosWins: 0,
-      cycle: [], intimacy: [],
-      premium: null
-    }, parsed);
-    state.tasks = (state.tasks || []).map(migrateTask);
-    state.finances = (state.finances || []).map(migrateFinance);
-    migrateLegacyAutoLogs();
-    if (typeof migrateLegacyWaterMetrics === 'function') migrateLegacyWaterMetrics();
-    if (typeof ensurePremiumState === 'function') ensurePremiumState();
-    if (typeof LifeFinancePro !== 'undefined') LifeFinancePro.ensureState();
-    if (typeof LifeTasksPro !== 'undefined') LifeTasksPro.ensureState();
-    if (typeof LifeAutoPro !== 'undefined') LifeAutoPro.ensureState();
-    if (typeof LifeSleepPro !== 'undefined') LifeSleepPro.ensureState();
-    if (typeof LifeMetricsPro !== 'undefined') LifeMetricsPro.ensureState();
-    if (typeof LifeNutritionPro !== 'undefined') LifeNutritionPro.ensureState();
-    if (typeof LifeSportPro !== 'undefined') LifeSportPro.ensureState();
-    if (typeof LifeMoodPro !== 'undefined') LifeMoodPro.ensureState();
-    if (typeof LifeHealthPro !== 'undefined') LifeHealthPro.ensureState();
-    if (typeof LifeAntihabitsPro !== 'undefined') LifeAntihabitsPro.ensureState();
-    state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
-    state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
-    if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(true);
-    applyTheme(state.settings.theme);
-    if (typeof syncSnow === 'function') syncSnow();
+    applyBackupData(parsed);
     document.getElementById('backup-input').value = '';
-    saveAndRender();
-    fillSettingsForm();
+    haptic('success');
     showToast('Данные восстановлены');
   } catch (e) { showToast('Ошибка чтения JSON'); }
 }
