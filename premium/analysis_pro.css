@@ -1,0 +1,220 @@
+/* === АНАЛИЗ PRO (ПАПКА premium/) === */
+
+.anp-pro-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: #141008;
+  vertical-align: middle;
+}
+
+.anp-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 13px 14px;
+  margin-bottom: 12px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.anp-top-actions {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.anp-top-actions button {
+  padding: 9px 8px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.anp-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.anp-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 8px;
+}
+.anp-kpi-box {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 9px 10px;
+}
+.anp-kpi-lbl {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.anp-kpi-val {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.anp-kpi-val.mint { color: var(--mint); }
+.anp-kpi-val.blue { color: var(--blue); }
+.anp-kpi-val.amber { color: var(--amber); }
+.anp-kpi-val.purple { color: var(--purple); }
+.anp-kpi-val.danger { color: var(--danger, #ef4444); }
+.anp-kpi-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
+/* SVG-радар Колесо баланса */
+.anp-radar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 6px;
+}
+.anp-radar-svg {
+  width: 100%;
+  max-width: 290px;
+  height: auto;
+  display: block;
+}
+
+/* Детектор рисков (Красные флаги) */
+.anp-risk-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--amber);
+  margin-bottom: 7px;
+}
+.anp-risk-item:last-child { margin-bottom: 0; }
+.anp-risk-item.high { border-left-color: #ef4444; }
+.anp-risk-item.ok { border-left-color: var(--mint); }
+.anp-risk-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.anp-risk-desc {
+  font-size: 11.5px;
+  color: var(--text-soft);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+/* Профиль дней недели (Пн-Вс) */
+.anp-wd-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 11.5px;
+}
+.anp-wd-table th {
+  text-align: center;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 5px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.anp-wd-table th:first-child { text-align: left; }
+.anp-wd-table td {
+  text-align: center;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+.anp-wd-table tr:last-child td { border-bottom: none; }
+.anp-wd-table td:first-child {
+  text-align: left;
+  font-weight: 700;
+  color: var(--text);
+}
+.anp-wd-hi { color: var(--mint) !important; font-weight: 800; }
+.anp-wd-lo { color: #ef4444 !important; font-weight: 800; }
+
+/* Карточки корреляций (1500+ вариантов) */
+.anp-corr-card {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--blue);
+  border-radius: 13px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.anp-corr-card:last-child { margin-bottom: 0; }
+.anp-corr-card.pos { border-left-color: var(--mint); }
+.anp-corr-card.risk { border-left-color: #ef4444; }
+.anp-corr-card.warn { border-left-color: var(--amber); }
+.anp-corr-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.anp-corr-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--blue);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.anp-corr-card.pos .anp-corr-badge { color: var(--mint); }
+.anp-corr-card.risk .anp-corr-badge { color: #ef4444; }
+.anp-corr-card.warn .anp-corr-badge { color: var(--amber); }
+.anp-corr-str {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--muted);
+}
+.anp-corr-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+.anp-corr-text {
+  font-size: 12px;
+  color: var(--text-soft);
+  line-height: 1.4;
+}
+.anp-corr-act {
+  font-size: 11.5px;
+  color: var(--text);
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--border);
+}
+
+/* Зал славы */
+.anp-rec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.anp-rec-row:first-child { border-top: none; padding-top: 2px; }
