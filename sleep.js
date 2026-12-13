@@ -68,10 +68,14 @@ function setSmWakePreset(t) {
 
 function setSmQuality(q) {
   smQuality = q;
-  const list = ['Бодро', 'Нормально', 'Разбито'];
+  const list = ['Разбито', 'Нормально', 'Бодро'];
   list.forEach((val, idx) => {
     const b = document.getElementById('sq-' + idx);
-    if (b) b.classList.toggle('active', val === q);
+    if (b) {
+      b.textContent = val;
+      b.setAttribute('onclick', `setSmQuality('${val}')`);
+      b.classList.toggle('active', val === q);
+    }
   });
 }
 
@@ -191,6 +195,81 @@ function saveSleepFromModal() {
   saveAndRender();
 }
 
+/* --- Улучшение шага сна в шторке «Итог дня за 30 секунд» (готовые кнопки часов + порядок Разбито -> Бодро) --- */
+function initDailyCheckinSleepEnhancer() {
+  const dcBody = document.getElementById('dc-body');
+  if (!dcBody || dcBody.dataset.sleepEnhanced === '1') return;
+  dcBody.dataset.sleepEnhanced = '1';
+
+  const applyEnhancements = () => {
+    const stepLbl = document.getElementById('dc-step-lbl');
+    const isSleepStep = (stepLbl && stepLbl.textContent.includes('1')) ||
+      /сон|спал|часов/i.test(dcBody.textContent || '');
+    if (!isSleepStep) return;
+
+    // 1. Поворачиваем порядок кнопок самочувствия: Разбито -> Нормально -> Бодро
+    const btns = Array.from(dcBody.querySelectorAll('button'));
+    const badBtn = btns.find(b => b.textContent.trim() === 'Разбито');
+    const midBtn = btns.find(b => b.textContent.trim() === 'Нормально');
+    const goodBtn = btns.find(b => b.textContent.trim() === 'Бодро');
+    if (badBtn && midBtn && goodBtn && badBtn.parentElement === goodBtn.parentElement) {
+      const parent = badBtn.parentElement;
+      if (parent.firstElementChild === goodBtn) {
+        parent.appendChild(badBtn);
+        parent.appendChild(midBtn);
+        parent.appendChild(goodBtn);
+      }
+    }
+
+    // 2. Добавляем готовые кнопки длительности сна
+    const numInp = dcBody.querySelector('input[type="number"]');
+    if (numInp && !document.getElementById('dc-sleep-presets')) {
+      const presets = [5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
+      const wrap = document.createElement('div');
+      wrap.id = 'dc-sleep-presets';
+      wrap.className = 'quick-dates';
+      wrap.style.marginTop = '8px';
+      wrap.style.marginBottom = '10px';
+
+      const syncActive = () => {
+        const cur = parseFloat(numInp.value);
+        wrap.querySelectorAll('button').forEach(btn => {
+          const v = parseFloat(btn.dataset.hrs);
+          btn.classList.toggle('active', !isNaN(cur) && Math.abs(cur - v) < 0.05);
+        });
+      };
+
+      wrap.innerHTML = presets.map(h =>
+        `<button type="button" class="qdate-btn" data-hrs="${h}">${h} ч</button>`
+      ).join('');
+
+      wrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          numInp.value = btn.dataset.hrs;
+          numInp.dispatchEvent(new Event('input', { bubbles: true }));
+          numInp.dispatchEvent(new Event('change', { bubbles: true }));
+          syncActive();
+          if (typeof haptic === 'function') haptic('light');
+        });
+      });
+
+      numInp.addEventListener('input', syncActive);
+      numInp.insertAdjacentElement('afterend', wrap);
+      syncActive();
+    }
+  };
+
+  const obs = new MutationObserver(() => applyEnhancements());
+  obs.observe(dcBody, { childList: true, subtree: true });
+  applyEnhancements();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initDailyCheckinSleepEnhancer);
+} else {
+  initDailyCheckinSleepEnhancer();
+}
+
 /* --- Умный анализатор сна (выбирает ровно 3 главных совета) --- */
 function buildSleepInsights(dateKey, norm) {
   const all = Array.isArray(state.sleep) ? state.sleep : [];
@@ -234,7 +313,6 @@ function buildSleepInsights(dateKey, norm) {
 
   const tips = [];
 
-  // 1. Недосып / пересып за выбранный день или за неделю
   if (dayTotal > 0 && dayTotal < norm.min) {
     const deficit = Number((norm.min - dayTotal).toFixed(1));
     tips.push({
@@ -259,7 +337,6 @@ function buildSleepInsights(dateKey, norm) {
     });
   }
 
-  // 2. Позднее засыпание (после 00:30)
   const latestMain = dayMain[0] || main7[0];
   const latestBedOff = latestMain ? bedtimeToOffset(latestMain.bedTime) : null;
   if (avgBedOffset !== null && avgBedOffset >= 30) {
@@ -274,11 +351,10 @@ function buildSleepInsights(dateKey, norm) {
       prio: 82,
       badge: 'Отбой',
       title: `Поздно уснули (${latestMain.bedTime})`,
-      text: `Уберите яркий экран и уведомления за 40 минут до сна — мелатонин начнёт вырабатываться быстрее.`
+      text: `Уберите яркий экран и уведомления за 40 минут до сна — мелатонин начёт вырабатываться быстрее.`
     });
   }
 
-  // 3. Анализ дневных снов (поздний или слишком длинный)
   const lateNap = dayNaps.find(s => {
     const wm = timeToMinutes(s.wakeTime);
     return wm !== null && wm >= 17 * 60;
@@ -310,7 +386,6 @@ function buildSleepInsights(dateKey, norm) {
     });
   }
 
-  // 4. Стабильность режима (разброс отбоя / подъёма за 7 дней)
   if (wakeSpreadMin >= 120) {
     tips.push({
       prio: 84,
@@ -327,7 +402,6 @@ function buildSleepInsights(dateKey, norm) {
     });
   }
 
-  // 5. Качество пробуждения (Разбито)
   const broken7 = recs7.filter(s => s.quality === 'Разбито').length;
   if (broken7 >= 2) {
     tips.push({
@@ -338,7 +412,6 @@ function buildSleepInsights(dateKey, norm) {
     });
   }
 
-  // 6. Позитивная обратная связь, если всё хорошо
   if (dayTotal >= norm.min && dayTotal <= norm.max) {
     tips.push({
       prio: 60,
@@ -348,7 +421,6 @@ function buildSleepInsights(dateKey, norm) {
     });
   }
 
-  // Базовые советы на случай, если записей ещё мало (чтобы всегда было ровно 3)
   const fallbacks = [
     {
       prio: 20,
@@ -396,7 +468,6 @@ function renderSleepSphere() {
   const ev = getSleepEval(dayTotal, norm);
   const analysis = buildSleepInsights(selectedDate, norm);
 
-  // 1. Герой-карточка
   const heroEl = document.getElementById('sleep-hero-card');
   if (heroEl) {
     let subTxt = prettyDate(selectedDate);
@@ -421,13 +492,11 @@ function renderSleepSphere() {
     `;
   }
 
-  // 1.5 PRO-блоки: сонный долг, циклы 90 мин, график режима и джетлаг, факторы, ритуал и Power Nap
   const proWrap = document.getElementById('sleep-pro-sections-wrap');
   if (proWrap) {
     proWrap.innerHTML = hasPro ? LifeSleepPro.renderProSections() : '';
   }
 
-  // 2. Ровно 3 персональных совета
   const advEl = document.getElementById('sleep-advice-card');
   if (advEl) {
     advEl.innerHTML = `
@@ -445,7 +514,6 @@ function renderSleepSphere() {
     `;
   }
 
-  // 3. История сна
   const listEl = document.getElementById('sleep-list');
   if (listEl) {
     const sorted = (state.sleep || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.id - a.id));
