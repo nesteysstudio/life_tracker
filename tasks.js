@@ -4,6 +4,16 @@ let tmEditingId = null;
 let tmSelectedTags = [];
 let tmTimeMode = 'all_day';
 
+function tpGetAllTags() {
+  if (typeof LifeTasksPro !== 'undefined') return LifeTasksPro.getAllTags();
+  return TASK_TAGS;
+}
+
+function tpResolveTag(id) {
+  if (typeof LifeTasksPro !== 'undefined') return LifeTasksPro.getTagById(id);
+  return getTagById(id);
+}
+
 function updateFloatingTaskBtn() {
   const wrap = document.getElementById('fab-task-wrap');
   if (!wrap) return;
@@ -24,9 +34,10 @@ function setTasksMode(mode) {
 
 function isHabitScheduled(h, dateKey) {
   if (!h) return false;
-  if (h.freq === 'weekdays') {
-    const wd = parseDateKey(dateKey).getDay();
-    return wd >= 1 && wd <= 5;
+  const wd = parseDateKey(dateKey).getDay();
+  if (h.freq === 'weekdays') return wd >= 1 && wd <= 5;
+  if (h.freq === 'custom' && Array.isArray(h.days) && h.days.length) {
+    return h.days.includes(wd);
   }
   return true;
 }
@@ -38,7 +49,9 @@ function getHabitStreak(h) {
   let guard = 0;
   while (guard < 365) {
     if (isHabitScheduled(h, cur)) {
-      if (h.logs[cur]) {
+      const done = !!h.logs[cur];
+      const frozen = !done && typeof LifeTasksPro !== 'undefined' && LifeTasksPro.isHabitFrozen(h.id, cur);
+      if (done || frozen) {
         streak++;
       } else {
         if (cur === todayStr()) {
@@ -67,17 +80,33 @@ function toggleHabitLog(id, dateKey) {
 
 function addHabit() {
   const inp = document.getElementById('habit-input');
-  const freq = document.getElementById('habit-freq');
+  const freqEl = document.getElementById('habit-freq');
   const title = (inp ? inp.value : '').trim();
   if (!title) return showToast('Введите название привычки');
   if (!Array.isArray(state.habits)) state.habits = [];
+
+  let freq = freqEl ? freqEl.value : 'daily';
+  let days = [];
+  if (freq === 'custom') {
+    if (typeof LifeTasksPro !== 'undefined' && LifeTasksPro.isProActive()) {
+      days = Array.isArray(LifeTasksPro.customHabitDays) && LifeTasksPro.customHabitDays.length
+        ? LifeTasksPro.customHabitDays.slice()
+        : [1, 3, 5];
+    } else {
+      freq = 'daily';
+    }
+  }
+
   state.habits.unshift({
     id: Date.now() + Math.floor(Math.random() * 1000),
     title,
-    freq: freq ? freq.value : 'daily',
+    freq,
+    days,
     logs: {}
   });
   if (inp) inp.value = '';
+  if (freqEl) freqEl.value = 'daily';
+  if (typeof LifeTasksPro !== 'undefined') LifeTasksPro.renderCustomHabitDayPicker();
   haptic('success');
   saveAndRender();
   showToast('Привычка добавлена');
@@ -100,6 +129,11 @@ function setTmTimeMode(mode) {
 }
 
 function toggleTmTag(tagId) {
+  const tag = tpResolveTag(tagId);
+  if (tag && tag.readonly && !tmSelectedTags.includes(tagId)) {
+    if (typeof LifeTasksPro !== 'undefined') LifeTasksPro.requirePro('Свои цветные теги');
+    return;
+  }
   const idx = tmSelectedTags.indexOf(tagId);
   if (idx >= 0) tmSelectedTags.splice(idx, 1);
   else tmSelectedTags.push(tagId);
@@ -110,13 +144,19 @@ function toggleTmTag(tagId) {
 function renderTmTagsPicker() {
   const box = document.getElementById('tm-tags-picker');
   if (!box) return;
-  box.innerHTML = TASK_TAGS.map(t => {
+  const tags = tpGetAllTags();
+  const hasProMod = typeof LifeTasksPro !== 'undefined';
+  const isPro = hasProMod && LifeTasksPro.isProActive();
+
+  box.innerHTML = tags.map(t => {
     const on = tmSelectedTags.includes(t.id);
     const st = on ? `background:${t.bg};border-color:${t.color};color:${t.color}` : '';
     return `<button type="button" class="tag-pick ${on ? 'active' : ''}" style="${st}" onclick="toggleTmTag('${t.id}')">
-      <span class="tag-dot" style="background:${t.color}"></span>${esc(t.label)}
+      <span class="tag-dot" style="background:${t.color}"></span>${esc(t.label)}${t.readonly ? ' 🔒' : ''}
     </button>`;
-  }).join('');
+  }).join('') + (hasProMod
+    ? `<button type="button" class="tag-pick" style="border-style:dashed" onclick="LifeTasksPro.openCustomTagModal()">+ Свой тег${isPro ? '' : ' 🔒'}</button>`
+    : '');
 }
 
 function openTaskModal(opts) {
@@ -148,6 +188,11 @@ function openTaskModal(opts) {
     tmSelectedTags = Array.isArray(o.tags) ? o.tags.slice() : [];
   }
 
+  if (typeof LifeTasksPro !== 'undefined') {
+    LifeTasksPro.ensureModals();
+    LifeTasksPro.prepareTaskModal(existing);
+  }
+
   renderTmTagsPicker();
   document.getElementById('task-modal').classList.add('open');
 }
@@ -166,16 +211,24 @@ function saveTaskFromModal() {
   if (!title) return showToast('Введите название задачи');
   if (!Array.isArray(state.tasks)) state.tasks = [];
 
+  const hasPro = typeof LifeTasksPro !== 'undefined' && LifeTasksPro.isProActive();
+  const extras = hasPro ? LifeTasksPro.collectTaskExtras() : null;
+
   if (tmEditingId) {
     const idx = state.tasks.findIndex(t => t.id === tmEditingId);
     if (idx >= 0) {
-      state.tasks[idx] = Object.assign({}, state.tasks[idx], {
+      const updated = Object.assign({}, state.tasks[idx], {
         title,
         date,
         timeMode: tmTimeMode,
         timeValue,
         tags: tmSelectedTags.slice()
       });
+      if (extras) {
+        updated.subtasks = extras.subtasks;
+        updated.repeat = extras.repeat;
+      }
+      state.tasks[idx] = updated;
     }
     closeTaskModal();
     haptic('success');
@@ -191,6 +244,8 @@ function saveTaskFromModal() {
     timeMode: tmTimeMode,
     timeValue,
     tags: tmSelectedTags.slice(),
+    subtasks: extras ? extras.subtasks : [],
+    repeat: extras ? extras.repeat : { type: 'none', interval: 1 },
     done: false,
     completedAt: ''
   });
@@ -213,22 +268,63 @@ function toggleTask(id) {
   if (!t) return;
   t.done = !t.done;
   t.completedAt = t.done ? nowTimeStr() : '';
+  if (t.done && typeof LifeTasksPro !== 'undefined') {
+    LifeTasksPro.onTaskToggled(t);
+  }
   haptic(t.done ? 'success' : 'light');
   saveAndRender();
 }
 
+function formatRepeatLabel(rep) {
+  if (!rep || !rep.type || rep.type === 'none') return '';
+  if (rep.type === 'daily') return '🔁 Каждый день';
+  if (rep.type === 'weekdays') return '🔁 По будням';
+  if (rep.type === 'weekly') return '🔁 Раз в неделю';
+  if (rep.type === 'monthly') return '🔁 Раз в месяц';
+  if (rep.type === 'days') return `🔁 Раз в ${rep.interval || 2} дн.`;
+  return '';
+}
+
 function renderTaskCardHtml(t) {
   const tags = Array.isArray(t.tags) ? t.tags : [];
-  const firstTag = tags.length ? getTagById(tags[0]) : null;
+  const firstTag = tags.length ? tpResolveTag(tags[0]) : null;
   const borderCol = firstTag ? firstTag.color : 'var(--border-strong)';
   const timeLbl = t.timeMode === 'time' && t.timeValue ? `🕒 ${t.timeValue}` : 'Весь день';
   const dateLbl = t.date !== selectedDate ? `${prettyDate(t.date)} • ` : '';
+  const repLbl = formatRepeatLabel(t.repeat);
 
   const tagsHtml = tags.length
     ? `<div class="task-tags-row">${tags.map(id => {
-        const tgObj = getTagById(id);
+        const tgObj = tpResolveTag(id);
         return tgObj ? `<span class="tag-pill" style="background:${tgObj.bg};color:${tgObj.color}">${esc(tgObj.label)}</span>` : '';
       }).join('')}</div>`
+    : '';
+
+  const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
+  let subHtml = '';
+  if (subs.length) {
+    const doneCount = subs.filter(s => s.done).length;
+    const pct = Math.round((doneCount / subs.length) * 100);
+    subHtml = `
+      <div class="tp-sub-prog">
+        <div class="tp-sub-track"><div class="tp-sub-fill" style="width:${pct}%"></div></div>
+        <span>☑ ${doneCount}/${subs.length}</span>
+      </div>
+      <div class="tp-sub-list-card">
+        ${subs.map(s => `
+          <div class="tp-sub-item ${s.done ? 'done' : ''}" onclick="event.stopPropagation(); LifeTasksPro.toggleTaskSubtask(${t.id}, '${s.id}')">
+            <span class="tp-sub-box ${s.done ? 'on' : ''}">${s.done ? '✓' : ''}</span>
+            <span>${esc(s.title)}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  const hasProMod = typeof LifeTasksPro !== 'undefined';
+  const isPomActive = hasProMod && LifeTasksPro.pomodoro.taskId === t.id && (LifeTasksPro.pomodoro.running || LifeTasksPro.pomodoro.remainingSec > 0);
+  const pomBtn = (!t.done && hasProMod)
+    ? `<button type="button" class="tp-pom-btn ${isPomActive ? 'active' : ''}" onclick="LifeTasksPro.startPomodoro(${t.id}, 25)">⏱ 25м</button>`
     : '';
 
   return `
@@ -236,11 +332,15 @@ function renderTaskCardHtml(t) {
       <div class="task-row">
         <div class="item-main" style="cursor:pointer" onclick="openTaskModal({ editId: ${t.id} })">
           <div class="item-title ${t.done ? 'done' : ''}">${esc(t.title)}</div>
-          <div class="task-meta-line">${esc(dateLbl + timeLbl)}</div>
+          <div class="task-meta-line">${esc(dateLbl + timeLbl)}${repLbl ? ' • ' + esc(repLbl) : ''}</div>
           ${tagsHtml}
+          ${subHtml}
           ${t.done && t.completedAt ? `<div class="task-completed-note">✓ Выполнено в ${esc(t.completedAt)}</div>` : ''}
         </div>
-        <button type="button" class="check-right ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})" aria-label="Выполнить">${t.done ? '✓' : ''}</button>
+        <div class="tp-card-tools">
+          <button type="button" class="check-right ${t.done ? 'checked' : ''}" onclick="toggleTask(${t.id})" aria-label="Выполнить">${t.done ? '✓' : ''}</button>
+          ${pomBtn}
+        </div>
       </div>
     </div>
   `;
@@ -252,7 +352,18 @@ function setMatrixTagFilter(tagId) {
 }
 
 function renderTasksSection() {
+  const hasProMod = typeof LifeTasksPro !== 'undefined';
+  if (hasProMod) {
+    LifeTasksPro.ensureModals();
+    LifeTasksPro.renderPomodoroBar();
+  }
+
   // 1. Вкладка День
+  const ovWrap = document.getElementById('tp-overdue-wrap');
+  if (ovWrap) {
+    ovWrap.innerHTML = hasProMod ? LifeTasksPro.renderOverdueBanner() : '';
+  }
+
   const dayTitle = document.getElementById('tasks-day-title');
   if (dayTitle) {
     dayTitle.textContent = selectedDate === todayStr() ? 'Задачи на сегодня' : ('Задачи на ' + prettyDate(selectedDate));
@@ -283,12 +394,15 @@ function renderTasksSection() {
     const last7 = getLastNDays(7);
     habList.innerHTML = (state.habits || []).length ? state.habits.map(h => {
       const streak = getHabitStreak(h);
+      const schedLbl = hasProMod
+        ? LifeTasksPro.formatHabitScheduleLabel(h)
+        : (h.freq === 'weekdays' ? 'По будням (Пн–Пт)' : 'Каждый день');
       return `
         <div class="habit-card">
           <div class="habit-top">
             <div class="item-main">
               <div class="item-title">${esc(h.title)}</div>
-              <div class="item-sub">${h.freq === 'weekdays' ? 'По будням (Пн–Пт)' : 'Каждый день'}</div>
+              <div class="item-sub">${esc(schedLbl)}</div>
             </div>
             <span class="streak-pill ${streak > 0 ? 'hot' : ''}">🔥 ${streak}</span>
             <button class="del" onclick="delItem('habits', ${h.id})">×</button>
@@ -297,12 +411,14 @@ function renderTasksSection() {
             ${last7.map(k => {
               const d = parseDateKey(k);
               const done = !!(h.logs && h.logs[k]);
-              return `<button type="button" class="h-dot ${done ? 'ok' : ''} ${k === selectedDate ? 'sel' : ''}" onclick="toggleHabitLog(${h.id}, '${k}')">
+              const frozen = !done && hasProMod && LifeTasksPro.isHabitFrozen(h.id, k);
+              return `<button type="button" class="h-dot ${done ? 'ok' : ''} ${k === selectedDate ? 'sel' : ''}" style="${frozen ? 'border-color:#38bdf8;color:#7dd3fc' : ''}" onclick="toggleHabitLog(${h.id}, '${k}')">
                 <span>${WEEKDAYS[d.getDay()]}</span>
-                <b>${done ? '✓' : d.getDate()}</b>
+                <b>${done ? '✓' : (frozen ? '❄️' : d.getDate())}</b>
               </button>`;
             }).join('')}
           </div>
+          ${hasProMod ? LifeTasksPro.renderHabitProBlock(h) : ''}
         </div>
       `;
     }).join('') : `<div class="card"><div class="empty">Добавьте первую привычку выше.</div></div>`;
@@ -311,8 +427,11 @@ function renderTasksSection() {
   // 3. Вкладка Матрица
   const filterBox = document.getElementById('matrix-tag-filter');
   if (filterBox) {
+    const allTags = tpGetAllTags();
+    const isPro = hasProMod && LifeTasksPro.isProActive();
     filterBox.innerHTML = `<button class="chip ${matrixTagFilter === 'all' ? 'active' : ''}" onclick="setMatrixTagFilter('all')">Все теги</button>` +
-      TASK_TAGS.map(t => `<button class="chip ${matrixTagFilter === t.id ? 'active' : ''}" onclick="setMatrixTagFilter('${t.id}')"><span class="tag-dot" style="background:${t.color}"></span>${esc(t.label)}</button>`).join('');
+      allTags.map(t => `<button class="chip ${matrixTagFilter === t.id ? 'active' : ''}" onclick="setMatrixTagFilter('${t.id}')"><span class="tag-dot" style="background:${t.color}"></span>${esc(t.label)}</button>`).join('') +
+      (hasProMod ? `<button class="chip" onclick="LifeTasksPro.openCustomTagModal()">+ Тег${isPro ? '' : ' 🔒'}</button>` : '');
   }
 
   const mxGrid = document.getElementById('matrix-grid');
