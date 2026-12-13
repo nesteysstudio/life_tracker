@@ -3,6 +3,7 @@ let editingMetricId = null;
 let mmMode = 'point'; // 'point' | 'daily_sum'
 let mmDrinkType = 'Вода';
 let mmHydrationFactor = 1;
+let mmBpPeriod = 'morning'; // 'morning' | 'day' | 'evening'
 
 const DRINK_TYPES = [
   { name: 'Вода',           factor: 1.00 },
@@ -19,15 +20,45 @@ const DRINK_KEYWORDS = [
 ];
 
 const METRIC_PRESETS = [
-  { name: 'Вес',         unit: 'кг',      mode: 'point',     defaultGoal: '',     step: '0.1', placeholder: '75.5' },
-  { name: 'Жидкости',    unit: 'мл',      mode: 'daily_sum', defaultGoal: '2200', step: '50',  placeholder: '250', quickAdds: [250, 500] },
-  { name: 'Шаги',        unit: 'шаг',     mode: 'daily_sum', defaultGoal: '10000',step: '100', placeholder: '2500', quickAdds: [1000, 3000] },
-  { name: 'Талия',       unit: 'см',      mode: 'point',     defaultGoal: '',     step: '0.5', placeholder: '80' },
-  { name: 'Бицепс',      unit: 'см',      mode: 'point',     defaultGoal: '',     step: '0.5', placeholder: '36' },
-  { name: 'Сахар крови', unit: 'ммоль/л', mode: 'point',     defaultGoal: '5.5',  step: '0.1', placeholder: '5.2' },
-  { name: 'Пульс',       unit: 'уд/мин',  mode: 'point',     defaultGoal: '70',   step: '1',   placeholder: '68' },
-  { name: 'Температура', unit: '°C',      mode: 'point',     defaultGoal: '36.6', step: '0.1', placeholder: '36.6' }
+  { name: 'Вес',         unit: 'кг',        mode: 'point',     defaultGoal: '',      step: '0.1', placeholder: '75.5' },
+  { name: 'Жидкости',    unit: 'мл',        mode: 'daily_sum', defaultGoal: '2200',  step: '50',  placeholder: '250', quickAdds: [250, 500] },
+  { name: 'Давление',    unit: 'мм рт. ст.',mode: 'point',     defaultGoal: '',      step: '1',   placeholder: '120/80', isBp: true },
+  { name: 'Шаги',        unit: 'шаг',       mode: 'daily_sum', defaultGoal: '10000', step: '100', placeholder: '2500', quickAdds: [1000, 3000] },
+  { name: 'Талия',       unit: 'см',        mode: 'point',     defaultGoal: '',      step: '0.5', placeholder: '80' },
+  { name: 'Бицепс',      unit: 'см',        mode: 'point',     defaultGoal: '',      step: '0.5', placeholder: '36' },
+  { name: 'Сахар крови', unit: 'ммоль/л',   mode: 'point',     defaultGoal: '5.5',   step: '0.1', placeholder: '5.2' },
+  { name: 'Пульс',       unit: 'уд/мин',    mode: 'point',     defaultGoal: '70',    step: '1',   placeholder: '68' },
+  { name: 'Температура', unit: '°C',        mode: 'point',     defaultGoal: '36.6',  step: '0.1', placeholder: '36.6' }
 ];
+
+const BP_PERIOD_LABELS = {
+  morning: '🌅 Утро',
+  day: '☀️ День',
+  evening: '🌙 Вечер'
+};
+
+function isBpMetricName(rawName) {
+  const low = String(rawName || '').trim().toLowerCase();
+  return low === 'давление' || low === 'ад' || low.includes('давлен');
+}
+
+function getBpEval(sys, dia) {
+  const s = Number(sys || 0);
+  const d = Number(dia || 0);
+  if (!s || !d) return { label: 'Нет данных', cls: '' };
+  if (s < 90 || d < 60) return { label: 'Пониженное', cls: 'blue' };
+  if (s >= 140 || d >= 90) return { label: 'Высокое', cls: 'danger' };
+  if (s >= 130 || d >= 85) return { label: 'Повышенное', cls: 'amber' };
+  if (s < 120 && d < 80) return { label: 'Оптимальное', cls: 'mint' };
+  return { label: 'Норма', cls: 'mint' };
+}
+
+function defaultBpPeriodByHour() {
+  const h = new Date().getHours();
+  if (h < 12) return 'morning';
+  if (h < 18) return 'day';
+  return 'evening';
+}
 
 function isDrinkName(rawName) {
   const low = String(rawName || '').trim().toLowerCase();
@@ -79,7 +110,8 @@ function getMetricMeta(name) {
     unit: customCfg.unit || (preset ? preset.unit : ''),
     mode: customCfg.mode || (preset ? preset.mode : 'point'),
     goal: customCfg.goal !== undefined ? customCfg.goal : (preset ? preset.defaultGoal : ''),
-    quickAdds: preset && preset.quickAdds ? preset.quickAdds : null
+    quickAdds: preset && preset.quickAdds ? preset.quickAdds : null,
+    isBp: isBpMetricName(clean)
   };
 }
 
@@ -272,11 +304,57 @@ function setMmMode(mode) {
   if (bSum) bSum.classList.toggle('active', mmMode === 'daily_sum');
 }
 
+function setMmBpPeriod(period) {
+  mmBpPeriod = period || 'morning';
+  ['morning', 'day', 'evening'].forEach(p => {
+    const b = document.getElementById('mm-bpp-' + p);
+    if (b) b.classList.toggle('active', p === mmBpPeriod);
+  });
+}
+
+function updateBpLivePreview() {
+  const box = document.getElementById('mm-bp-preview');
+  if (!box) return;
+  const sys = parseInt((document.getElementById('mm-bp-sys') || {}).value, 10) || 0;
+  const dia = parseInt((document.getElementById('mm-bp-dia') || {}).value, 10) || 0;
+  const pulse = parseInt((document.getElementById('mm-bp-pulse') || {}).value, 10) || 0;
+  const ev = getBpEval(sys, dia);
+  box.innerHTML = `
+    <div>
+      <div class="item-sub" style="margin-top:0">Артериальное давление</div>
+      <div style="font-size:20px;font-weight:800;color:var(--text)">${sys && dia ? (sys + ' / ' + dia) : '— / —'}${pulse ? (' <span style="font-size:13px;color:var(--blue)">♥ ' + pulse + '</span>') : ''}</div>
+    </div>
+    <span class="sleep-eval-badge ${ev.cls}">${esc(ev.label)}</span>
+  `;
+}
+
 function selectMmDrinkType(drinkName) {
   const found = DRINK_TYPES.find(d => d.name === drinkName) || { name: drinkName, factor: 1 };
   mmDrinkType = found.name;
   mmHydrationFactor = found.factor;
   renderDrinkChips();
+}
+
+function syncMetricModalSpecialBlocks() {
+  renderDrinkChips();
+
+  const curName = String((document.getElementById('mm-name') || {}).value || '').trim();
+  const isBp = isBpMetricName(curName);
+  const bpWrap = document.getElementById('mm-bp-wrap');
+  const valEl = document.getElementById('mm-val');
+  const valRow = valEl ? valEl.closest('.row') : null;
+  const modeEl = document.getElementById('mm-mode-point');
+  const modeField = modeEl ? modeEl.closest('.field') : null;
+
+  if (bpWrap) bpWrap.style.display = isBp ? 'block' : 'none';
+  if (valRow) valRow.style.display = isBp ? 'none' : 'flex';
+  if (modeField) modeField.style.display = isBp ? 'none' : 'block';
+
+  if (isBp) {
+    const unitEl = document.getElementById('mm-unit');
+    if (unitEl && !unitEl.value.trim()) unitEl.value = 'мм рт. ст.';
+    updateBpLivePreview();
+  }
 }
 
 function renderDrinkChips() {
@@ -307,7 +385,7 @@ function applyMetricPreset(presetName) {
   document.getElementById('mm-val').placeholder = p.placeholder || '0';
   setMmMode(meta.mode || p.mode);
   renderMetricPresetChips(p.name);
-  renderDrinkChips();
+  syncMetricModalSpecialBlocks();
 }
 
 function renderMetricPresetChips(activeName) {
@@ -315,33 +393,62 @@ function renderMetricPresetChips(activeName) {
   if (!box) return;
   box.innerHTML = METRIC_PRESETS.map(p => {
     const act = String(activeName || '').toLowerCase() === p.name.toLowerCase();
-    return `<button type="button" class="chip ${act ? 'active' : ''}" onclick="applyMetricPreset('${esc(p.name)}')">${esc(p.name)}</button>`;
+    const prefix = p.isBp ? '❤️ ' : '';
+    return `<button type="button" class="chip ${act ? 'active' : ''}" onclick="applyMetricPreset('${esc(p.name)}')">${prefix}${esc(p.name)}</button>`;
   }).join('');
 }
 
 function ensureDrinksBlockInModal() {
-  if (document.getElementById('mm-drinks-wrap')) return;
   const presetsBox = document.getElementById('mm-presets-box');
   const presetsField = presetsBox ? presetsBox.closest('.field') : null;
-  if (!presetsField) return;
-  const div = document.createElement('div');
-  div.className = 'field';
-  div.id = 'mm-drinks-wrap';
-  div.style.display = 'none';
-  div.innerHTML = `
-    <span class="field-lbl">Тип напитка (индекс гидратации)</span>
-    <div class="mx-filter-scroll" id="mm-drinks-box" style="margin-bottom:6px"></div>
-    <label class="toggle-row" style="padding:2px 0;cursor:pointer">
-      <span class="item-sub">Учитывать коэффициент усвоения (лимонад 80%)</span>
-      <input id="mm-use-factor" type="checkbox" style="width:20px;height:20px;accent-color:var(--mint)">
-    </label>
-  `;
-  presetsField.insertAdjacentElement('afterend', div);
+
+  if (!document.getElementById('mm-drinks-wrap') && presetsField) {
+    const div = document.createElement('div');
+    div.className = 'field';
+    div.id = 'mm-drinks-wrap';
+    div.style.display = 'none';
+    div.innerHTML = `
+      <span class="field-lbl">Тип напитка (индекс гидратации)</span>
+      <div class="mx-filter-scroll" id="mm-drinks-box" style="margin-bottom:6px"></div>
+      <label class="toggle-row" style="padding:2px 0;cursor:pointer">
+        <span class="item-sub">Учитывать коэффициент усвоения (лимонад 80%)</span>
+        <input id="mm-use-factor" type="checkbox" style="width:20px;height:20px;accent-color:var(--mint)">
+      </label>
+    `;
+    presetsField.insertAdjacentElement('afterend', div);
+  }
+
+  if (!document.getElementById('mm-bp-wrap')) {
+    const anchor = document.getElementById('mm-drinks-wrap') || presetsField;
+    if (anchor) {
+      const bpDiv = document.createElement('div');
+      bpDiv.id = 'mm-bp-wrap';
+      bpDiv.className = 'mp-bp-inputs';
+      bpDiv.style.display = 'none';
+      bpDiv.innerHTML = `
+        <div class="mp-bp-preview" id="mm-bp-preview"></div>
+        <div class="row">
+          <div style="flex:1"><label class="field-lbl" for="mm-bp-sys">Верхнее</label><input id="mm-bp-sys" type="number" inputmode="numeric" placeholder="120" oninput="updateBpLivePreview()"></div>
+          <div style="flex:1"><label class="field-lbl" for="mm-bp-dia">Нижнее</label><input id="mm-bp-dia" type="number" inputmode="numeric" placeholder="80" oninput="updateBpLivePreview()"></div>
+          <div style="flex:1"><label class="field-lbl" for="mm-bp-pulse">Пульс (необ.)</label><input id="mm-bp-pulse" type="number" inputmode="numeric" placeholder="70" oninput="updateBpLivePreview()"></div>
+        </div>
+        <div class="field" style="margin-bottom:6px">
+          <span class="field-lbl">Время замера</span>
+          <div class="seg col-3" style="margin-bottom:0">
+            <button type="button" id="mm-bpp-morning" class="active" onclick="setMmBpPeriod('morning')">🌅 Утро</button>
+            <button type="button" id="mm-bpp-day" onclick="setMmBpPeriod('day')">☀️ День</button>
+            <button type="button" id="mm-bpp-evening" onclick="setMmBpPeriod('evening')">🌙 Вечер</button>
+          </div>
+        </div>
+      `;
+      anchor.insertAdjacentElement('afterend', bpDiv);
+    }
+  }
 
   const nameInp = document.getElementById('mm-name');
   if (nameInp && !nameInp.dataset.drinkListener) {
     nameInp.dataset.drinkListener = '1';
-    nameInp.addEventListener('input', renderDrinkChips);
+    nameInp.addEventListener('input', syncMetricModalSpecialBlocks);
   }
 }
 
@@ -365,6 +472,14 @@ function openMetricsModal(opts) {
   document.getElementById('mm-date').value = o.date || selectedDate || todayStr();
   document.getElementById('mm-note').value = '';
 
+  const bpSys = document.getElementById('mm-bp-sys');
+  const bpDia = document.getElementById('mm-bp-dia');
+  const bpPulse = document.getElementById('mm-bp-pulse');
+  if (bpSys) bpSys.value = '';
+  if (bpDia) bpDia.value = '';
+  if (bpPulse) bpPulse.value = '';
+  setMmBpPeriod(defaultBpPeriodByHour());
+
   mmDrinkType = 'Вода';
   mmHydrationFactor = 1;
   const uf = document.getElementById('mm-use-factor');
@@ -372,7 +487,7 @@ function openMetricsModal(opts) {
 
   setMmMode(meta.mode);
   renderMetricPresetChips(meta.name);
-  renderDrinkChips();
+  syncMetricModalSpecialBlocks();
   document.getElementById('metrics-modal').classList.add('open');
 }
 
@@ -392,13 +507,21 @@ function openEditMetricModal(id) {
   document.getElementById('mm-date').value = m.date || selectedDate || todayStr();
   document.getElementById('mm-note').value = m.note || '';
 
+  const bpSys = document.getElementById('mm-bp-sys');
+  const bpDia = document.getElementById('mm-bp-dia');
+  const bpPulse = document.getElementById('mm-bp-pulse');
+  if (bpSys) bpSys.value = m.sys || '';
+  if (bpDia) bpDia.value = m.dia || '';
+  if (bpPulse) bpPulse.value = m.pulse || '';
+  setMmBpPeriod(m.bpPeriod || defaultBpPeriodByHour());
+
   selectMmDrinkType(m.drinkType || 'Вода');
   const uf = document.getElementById('mm-use-factor');
   if (uf) uf.checked = !!(m.rawValue && m.value !== m.rawValue);
 
   setMmMode(m.mode || meta.mode);
   renderMetricPresetChips(m.name);
-  renderDrinkChips();
+  syncMetricModalSpecialBlocks();
   document.getElementById('metrics-modal').classList.add('open');
 }
 
@@ -410,15 +533,83 @@ function closeMetricsModal() {
 
 function saveMetricFromModal() {
   let name = document.getElementById('mm-name').value.trim();
-  const rawVal = parseFloat(document.getElementById('mm-val').value);
   let unit = document.getElementById('mm-unit').value.trim();
   const goalRaw = document.getElementById('mm-goal').value.trim();
   const goal = goalRaw !== '' ? parseFloat(goalRaw) : '';
   const date = document.getElementById('mm-date').value || selectedDate || todayStr();
   let note = document.getElementById('mm-note').value.trim();
 
-  if (!name || isNaN(rawVal)) {
-    showToast('Укажите показатель и значение');
+  if (!name) {
+    showToast('Укажите показатель');
+    return;
+  }
+
+  // Особая ветка для Артериального давления
+  if (isBpMetricName(name)) {
+    const sys = parseInt((document.getElementById('mm-bp-sys') || {}).value, 10);
+    const dia = parseInt((document.getElementById('mm-bp-dia') || {}).value, 10);
+    const pulse = parseInt((document.getElementById('mm-bp-pulse') || {}).value, 10) || 0;
+
+    if (!sys || !dia || sys < 50 || sys > 260 || dia < 30 || dia > 180) {
+      showToast('Укажите корректное верхнее и нижнее давление');
+      return;
+    }
+
+    name = 'Давление';
+    unit = 'мм рт. ст.';
+    if (!state.metricConfigs || typeof state.metricConfigs !== 'object') state.metricConfigs = {};
+    state.metricConfigs[name] = { unit, mode: 'point', goal: '' };
+    selectedMetricName = name;
+
+    if (editingMetricId !== null) {
+      const item = state.metrics.find(x => x.id === editingMetricId);
+      if (item) {
+        item.name = name;
+        item.value = sys;
+        item.rawValue = sys;
+        item.sys = sys;
+        item.dia = dia;
+        item.pulse = pulse;
+        item.bpPeriod = mmBpPeriod;
+        item.unit = unit;
+        item.mode = 'point';
+        item.date = date;
+        item.note = note;
+      }
+      closeMetricsModal();
+      haptic('success');
+      saveAndRender();
+      showToast('Замер давления обновлён');
+      return;
+    }
+
+    state.metrics.unshift({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      date,
+      name,
+      value: sys,
+      rawValue: sys,
+      sys,
+      dia,
+      pulse,
+      bpPeriod: mmBpPeriod,
+      unit,
+      mode: 'point',
+      note,
+      source: 'manual'
+    });
+
+    const ev = getBpEval(sys, dia);
+    closeMetricsModal();
+    haptic('success');
+    saveAndRender();
+    showToast(`Давление ${sys}/${dia} • ${ev.label}`);
+    return;
+  }
+
+  const rawVal = parseFloat(document.getElementById('mm-val').value);
+  if (isNaN(rawVal)) {
+    showToast('Укажите значение');
     return;
   }
 
@@ -554,6 +745,10 @@ function getMetricSeries(metricName) {
       return {
         date: e.date,
         value: Number(e.value || 0),
+        sys: e.sys || null,
+        dia: e.dia || null,
+        pulse: e.pulse || null,
+        bpPeriod: e.bpPeriod || '',
         label: d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0')
       };
     });
@@ -561,6 +756,7 @@ function getMetricSeries(metricName) {
 
 function renderMetricsSphere() {
   migrateLegacyWaterMetrics();
+  const hasPro = typeof LifeMetricsPro !== 'undefined';
   const comp = calcBodyComposition();
   const hide = !!(state.settings && state.settings.hideNumbers);
 
@@ -580,8 +776,13 @@ function renderMetricsSphere() {
     `;
   }
 
+  const proWrap = document.getElementById('metrics-pro-sections-wrap');
+  if (proWrap) {
+    proWrap.innerHTML = hasPro ? LifeMetricsPro.renderProSections(comp) : '';
+  }
+
   const existingNames = Array.from(new Set((state.metrics || []).map(m => m.name).filter(Boolean)));
-  const defaultNames = ['Вес', 'Жидкости', 'Талия', 'Шаги'];
+  const defaultNames = ['Вес', 'Жидкости', 'Давление', 'Талия', 'Шаги'];
   const trackNames = Array.from(new Set([...defaultNames, ...existingNames]));
   if (!trackNames.includes(selectedMetricName)) {
     selectedMetricName = trackNames[0] || 'Вес';
@@ -598,8 +799,18 @@ function renderMetricsSphere() {
       let mainVal = '—';
       let subTxt = 'нет записей';
       let pct = 0;
+      let barCol = 'var(--mint)';
 
-      if (meta.mode === 'daily_sum') {
+      if (meta.isBp) {
+        const last = series[series.length - 1];
+        if (last && last.sys && last.dia) {
+          const ev = getBpEval(last.sys, last.dia);
+          mainVal = hide ? '•••/•••' : `${last.sys}/${last.dia}`;
+          pct = 100;
+          barCol = ev.cls === 'danger' ? 'var(--danger)' : (ev.cls === 'amber' ? 'var(--amber)' : (ev.cls === 'blue' ? 'var(--blue)' : 'var(--mint)'));
+          subTxt = ev.label + (last.pulse ? ` • ♥ ${last.pulse}` : '');
+        }
+      } else if (meta.mode === 'daily_sum') {
         const dayEntry = series.find(s => s.date === selectedDate);
         const curSum = dayEntry ? dayEntry.value : 0;
         mainVal = hide ? '•••' : (curSum + ' ' + meta.unit);
@@ -636,10 +847,10 @@ function renderMetricsSphere() {
         <div class="met-card ${isSelected ? 'active' : ''}" onclick="selectMetricTrack('${esc(meta.name)}')">
           <div>
             <div class="bud-top" style="margin-bottom:6px">
-              <b style="font-size:14px">${esc(meta.name)}</b>
+              <b style="font-size:14px">${meta.isBp ? '❤️ ' : ''}${esc(meta.name)}</b>
               <span style="font-size:11px;color:var(--muted)">${esc(meta.unit)}</span>
             </div>
-            <div class="mini-track" style="margin-bottom:10px"><div class="mini-fill" style="width:${pct}%;background:var(--mint)"></div></div>
+            <div class="mini-track" style="margin-bottom:10px"><div class="mini-fill" style="width:${pct}%;background:${barCol}"></div></div>
           </div>
           <div>
             <div class="met-val">${esc(mainVal)}</div>
@@ -657,7 +868,60 @@ function renderMetricsSphere() {
     const series = getMetricSeries(selectedMetricName);
     const slice = series.slice(-12);
 
-    if (slice.length) {
+    if (slice.length && meta.isBp) {
+      const bpSlice = slice.filter(p => p.sys && p.dia);
+      const sysVals = bpSlice.map(x => Number(x.sys));
+      const diaVals = bpSlice.map(x => Number(x.dia));
+      const minV = Math.min(...sysVals);
+      const maxV = Math.max(...sysVals);
+      const avgSys = Math.round(sysVals.reduce((a, b) => a + b, 0) / sysVals.length);
+      const avgDia = Math.round(diaVals.reduce((a, b) => a + b, 0) / diaVals.length);
+      const last = bpSlice[bpSlice.length - 1];
+      const evLast = getBpEval(last.sys, last.dia);
+      const span = maxV - minV;
+
+      chartCard.innerHTML = `
+        <div class="home-sec-head" style="margin-bottom:6px">
+          <div>
+            <div class="item-title" style="font-size:15px">Динамика: ❤️ Давление</div>
+            <div class="item-sub">Последние ${bpSlice.length} замеров</div>
+          </div>
+          <button class="link-btn" onclick="openMetricsModal({ name: 'Давление' })">+ Записать</button>
+        </div>
+
+        <div class="bar-chart days-7" style="height:115px">
+          ${bpSlice.map(pt => {
+            const hPct = span > 0
+              ? Math.max(20, Math.round(((pt.sys - minV) / span) * 76 + 20))
+              : 65;
+            const ev = getBpEval(pt.sys, pt.dia);
+            const col = ev.cls === 'danger' ? 'var(--danger)' : (ev.cls === 'amber' ? 'var(--amber)' : (ev.cls === 'blue' ? 'var(--blue)' : 'var(--mint)'));
+            return `
+              <div class="bc-col">
+                <span class="bc-lbl" style="font-size:8.5px">${hide ? '•' : (pt.sys + '/' + pt.dia)}</span>
+                <div class="bc-bar-wrap"><div class="bc-bar has" style="height:${hPct}%;background:${col}"></div></div>
+                <span class="bc-lbl">${esc(pt.label)}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="fin-kpis" style="margin-top:10px">
+          <div class="fk-box">
+            <span>Последнее</span>
+            <b>${hide ? '•••' : (last.sys + '/' + last.dia)}</b>
+          </div>
+          <div class="fk-box">
+            <span>Среднее</span>
+            <b>${hide ? '•••' : (avgSys + '/' + avgDia)}</b>
+          </div>
+          <div class="fk-box">
+            <span>Оценка</span>
+            <b>${esc(evLast.label)}</b>
+          </div>
+        </div>
+      `;
+    } else if (slice.length) {
       const vals = slice.map(x => x.value);
       const minV = Math.min(...vals);
       const maxV = Math.max(...vals);
@@ -726,15 +990,38 @@ function renderMetricsSphere() {
         <div class="item-title" style="font-size:15px">История: ${esc(selectedMetricName)}</div>
         <span class="item-sub">${filtered.length} зап.</span>
       </div>
-      ${filtered.length ? filtered.map(m => `
-        <div class="item">
-          <div class="item-main" style="cursor:pointer" onclick="openEditMetricModal(${m.id})">
-            <div class="item-title">${esc(m.name)}: <b>${hide ? '•••' : m.value + ' ' + esc(m.unit)}</b></div>
-            <div class="item-sub">${esc(prettyDate(m.date))}${m.note ? ' • ' + esc(m.note) : ''}</div>
+      ${filtered.length ? filtered.map(m => {
+        const isBp = isBpMetricName(m.name) && m.sys && m.dia;
+        if (isBp) {
+          const ev = getBpEval(m.sys, m.dia);
+          const perTxt = BP_PERIOD_LABELS[m.bpPeriod] || '';
+          const subParts = [prettyDate(m.date)];
+          if (perTxt) subParts.push(perTxt);
+          if (m.pulse) subParts.push('♥ ' + m.pulse + ' уд/мин');
+          if (m.note) subParts.push(m.note);
+          return `
+            <div class="item">
+              <div class="item-main" style="cursor:pointer" onclick="openEditMetricModal(${m.id})">
+                <div class="item-title">
+                  ❤️ <b>${hide ? '•••/•••' : (m.sys + '/' + m.dia)}</b>
+                  <span class="sleep-eval-badge sm ${ev.cls}" style="margin-left:6px">${esc(ev.label)}</span>
+                </div>
+                <div class="item-sub">${esc(subParts.join(' • '))}</div>
+              </div>
+              <button class="del" onclick="delItem('metrics', ${m.id})">×</button>
+            </div>
+          `;
+        }
+        return `
+          <div class="item">
+            <div class="item-main" style="cursor:pointer" onclick="openEditMetricModal(${m.id})">
+              <div class="item-title">${esc(m.name)}: <b>${hide ? '•••' : m.value + ' ' + esc(m.unit)}</b></div>
+              <div class="item-sub">${esc(prettyDate(m.date))}${m.note ? ' • ' + esc(m.note) : ''}</div>
+            </div>
+            <button class="del" onclick="delItem('metrics', ${m.id})">×</button>
           </div>
-          <button class="del" onclick="delItem('metrics', ${m.id})">×</button>
-        </div>
-      `).join('') : `<div class="empty">Записей по «${esc(selectedMetricName)}» пока нет</div>`}
+        `;
+      }).join('') : `<div class="empty">Записей по «${esc(selectedMetricName)}» пока нет</div>`}
     `;
   }
 }
