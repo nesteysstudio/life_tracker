@@ -735,4 +735,4 @@ function renderAutoSphere() {
       `;
     }).join('') : '<div class="empty">Записей по выбранному фильтру пока нет</div>';
   }
-}
+} 
