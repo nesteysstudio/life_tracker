@@ -553,7 +553,7 @@ function restoreBackup() {
       sleep: [], sleepCustomFactors: [], sleepRitualLogs: {}, sleepGoal: { targetHours: 0, targetBedTime: '' },
       metrics: [], metricConfigs: {}, nutrition: [], customFoods: [], nutritionRecipes: [],
       workouts: [], customExercises: [], sportTemplates: [], sportPrograms: [],
-      moods: [], customMoodTags: [], antihabits: [], cycle: [], intimacy: [],
+      moods: [], customMoodTags: [], moodGratitude: {}, antihabits: [], cycle: [], intimacy: [],
       premium: null
     }, parsed);
     state.tasks = (state.tasks || []).map(migrateTask);
@@ -568,6 +568,7 @@ function restoreBackup() {
     if (typeof LifeMetricsPro !== 'undefined') LifeMetricsPro.ensureState();
     if (typeof LifeNutritionPro !== 'undefined') LifeNutritionPro.ensureState();
     if (typeof LifeSportPro !== 'undefined') LifeSportPro.ensureState();
+    if (typeof LifeMoodPro !== 'undefined') LifeMoodPro.ensureState();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
     if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(true);
@@ -598,8 +599,8 @@ function clearAllData() {
   state.workouts = []; state.customExercises = []; state.sportTemplates = [];
   delete state.sportPrograms;
   if (typeof LifeSportPro !== 'undefined') LifeSportPro.ensureState();
-  state.moods = []; state.customMoodTags = []; state.antihabits = [];
-  state.cycle = []; state.intimacy = [];
+  state.moods = []; state.customMoodTags = []; state.moodGratitude = {};
+  state.antihabits = []; state.cycle = []; state.intimacy = [];
   saveAndRender();
   showToast('Все записи очищены');
 }
@@ -1140,7 +1141,7 @@ DB.load(saved => {
       sleep: [], sleepCustomFactors: [], sleepRitualLogs: {}, sleepGoal: { targetHours: 0, targetBedTime: '' },
       metrics: [], metricConfigs: {}, nutrition: [], customFoods: [], nutritionRecipes: [],
       workouts: [], customExercises: [], sportTemplates: [], sportPrograms: [],
-      moods: [], customMoodTags: [], antihabits: [], cycle: [], intimacy: [],
+      moods: [], customMoodTags: [], moodGratitude: {}, antihabits: [], cycle: [], intimacy: [],
       premium: null
     }, saved);
     state.tasks = (state.tasks || []).map(migrateTask);
@@ -1164,6 +1165,7 @@ DB.load(saved => {
   if (typeof LifeMetricsPro !== 'undefined') LifeMetricsPro.ensureState();
   if (typeof LifeNutritionPro !== 'undefined') LifeNutritionPro.ensureState();
   if (typeof LifeSportPro !== 'undefined') LifeSportPro.ensureState();
+  if (typeof LifeMoodPro !== 'undefined') LifeMoodPro.ensureState();
   if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(false);
   applyTheme(state.settings.theme);
   if (typeof syncSnow === 'function') syncSnow();
