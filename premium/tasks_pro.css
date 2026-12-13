@@ -1,0 +1,296 @@
+/* === ЗАДАЧИ И ПРИВЫЧКИ PRO (ПАПКА premium/) === */
+
+.tp-pro-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: #141008;
+  vertical-align: middle;
+}
+
+.tp-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 11px 14px;
+  margin-bottom: 10px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Плашка активного таймера Фокуса */
+.tp-focus-bar {
+  position: sticky;
+  top: 6px;
+  z-index: 35;
+  background: var(--card-elev);
+  border: 1.5px solid var(--mint);
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tp-focus-time {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+.tp-focus-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tp-focus-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Блок просроченных задач */
+.tp-overdue-card {
+  background: var(--card);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 18px;
+  padding: 11px 13px;
+  margin-bottom: 12px;
+}
+.tp-overdue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tp-overdue-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+/* Чек-лист подзадач на карточке и в модалке */
+.tp-sub-prog {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.tp-sub-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--track);
+  overflow: hidden;
+  max-width: 110px;
+}
+.tp-sub-fill {
+  height: 100%;
+  background: var(--mint);
+  border-radius: 99px;
+}
+.tp-sub-list-card {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.tp-sub-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+.tp-sub-item.done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.tp-sub-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.tp-sub-box.on {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--btn-text, #0b1410);
+}
+
+.tp-card-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.tp-pom-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--input-bg);
+  color: var(--text-soft);
+  border-radius: 10px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tp-pom-btn.active {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: var(--mint-glow);
+}
+
+/* Секции внутри модалки задачи */
+.tp-modal-sec {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.tp-sub-edit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--input-bg);
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+/* Кастомные дни недели и история привычек */
+.tp-wd-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+}
+.tp-wd-btn {
+  padding: 8px 0;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tp-wd-btn.active {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--btn-text, #0b1410);
+}
+
+.tp-hab-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.tp-hab-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tp-freeze-btn {
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.12);
+  color: #38bdf8;
+  border-radius: 9px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tp-hist-btn {
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text-soft);
+  border-radius: 9px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Сетка истории привычки 30 / 90 дней */
+.tp-hist-grid {
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+.tp-hist-cell {
+  aspect-ratio: 1;
+  border-radius: 5px;
+  background: var(--track);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--muted);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.tp-hist-cell.done {
+  background: var(--mint);
+  color: var(--btn-text, #0b1410);
+}
+.tp-hist-cell.frozen {
+  background: rgba(56, 189, 248, 0.28);
+  color: #7dd3fc;
+}
+
+/* Выбор цвета для своего тега */
+.tp-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.tp-color-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.tp-color-dot.active {
+  border-color: var(--text);
+  transform: scale(1.1);
+}
