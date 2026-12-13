@@ -548,6 +548,7 @@ function restoreBackup() {
       customWallets: [], finCategoryLimits: {}, finTemplates: [],
       customTaskTags: [], habitFreezes: {},
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
+      autoCars: [], autoActiveCarId: 'default', autoPassports: {}, autoParts: {}, autoTires: {}, autoDocs: [],
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
       workouts: [], customExercises: [], sportTemplates: [],
@@ -561,6 +562,7 @@ function restoreBackup() {
     if (typeof ensurePremiumState === 'function') ensurePremiumState();
     if (typeof LifeFinancePro !== 'undefined') LifeFinancePro.ensureState();
     if (typeof LifeTasksPro !== 'undefined') LifeTasksPro.ensureState();
+    if (typeof LifeAutoPro !== 'undefined') LifeAutoPro.ensureState();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
     if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(true);
@@ -579,6 +581,8 @@ function clearAllData() {
   state.finRecurring = []; state.finDebts = []; state.customExpenseCats = []; state.salaryBreakdowns = {};
   state.customWallets = []; state.finCategoryLimits = {}; state.finTemplates = [];
   state.customTaskTags = []; state.habitFreezes = {};
+  state.autoCars = []; state.autoActiveCarId = 'default'; state.autoPassports = {};
+  state.autoParts = {}; state.autoTires = {}; state.autoDocs = [];
   state.autoLogs = []; state.autoReminders = []; state.autoRemindersInit = false;
   state.sleep = []; state.metrics = []; state.metricConfigs = {};
   state.nutrition = []; state.customFoods = [];
@@ -719,6 +723,9 @@ function renderHomeTiles() {
     const mCar = (state.autoLogs || []).filter(l => (l.date || '').startsWith(monthKey)).reduce((a, l) => a + Number(l.amount || 0), 0);
     const carShare = mSpent > 0 ? Math.round((mCar / mSpent) * 100) : 0;
     const aStats = typeof computeAutoStats === 'function' ? computeAutoStats() : { avgConsumption: null };
+    const activeCarOdo = typeof LifeAutoPro !== 'undefined'
+      ? Number((LifeAutoPro.getActiveCar() || {}).odometer || 0)
+      : Number((state.autoProfile && state.autoProfile.odometer) || 0);
     tiles.push(`
       <div class="tile purple" onclick="switchTab('spheres', 'auto')">
         <div>
@@ -728,7 +735,7 @@ function renderHomeTiles() {
         <div>
           <div class="tile-row"><div class="tile-num">${fmtMoney(mCar)}</div><div class="tile-pct">${carShare}%</div></div>
           <div class="tile-of">за этот месяц</div>
-          <div class="tile-foot">${aStats.avgConsumption ? ('расход ' + aStats.avgConsumption + ' л/100') : ('пробег ' + Number((state.autoProfile && state.autoProfile.odometer) || 0).toLocaleString('ru-RU') + ' км')}</div>
+          <div class="tile-foot">${aStats.avgConsumption ? ('расход ' + aStats.avgConsumption + ' л/100') : ('пробег ' + activeCarOdo.toLocaleString('ru-RU') + ' км')}</div>
         </div>
       </div>
     `);
@@ -1108,6 +1115,7 @@ DB.load(saved => {
       customWallets: [], finCategoryLimits: {}, finTemplates: [],
       customTaskTags: [], habitFreezes: {},
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
+      autoCars: [], autoActiveCarId: 'default', autoPassports: {}, autoParts: {}, autoTires: {}, autoDocs: [],
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
       workouts: [], customExercises: [], sportTemplates: [],
@@ -1127,6 +1135,7 @@ DB.load(saved => {
     LifeTasksPro.ensureState();
     LifeTasksPro.ensureModals();
   }
+  if (typeof LifeAutoPro !== 'undefined') LifeAutoPro.ensureState();
   if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(false);
   applyTheme(state.settings.theme);
   if (typeof syncSnow === 'function') syncSnow();
