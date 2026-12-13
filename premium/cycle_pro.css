@@ -1,0 +1,104 @@
+/* === ЦИКЛ PRO (ПАПКА premium/) === */
+
+.cyp-pro-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: #141008;
+  vertical-align: middle;
+}
+
+.cyp-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cyp-top-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cyp-top-actions button {
+  padding: 8px 6px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.cyp-phase-box {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid #fb7185;
+  border-radius: 13px;
+  padding: 10px 12px;
+  margin-top: 6px;
+}
+.cyp-phase-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+}
+.cyp-phase-sub {
+  font-size: 12px;
+  color: var(--text-soft);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+
+.cyp-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 8px;
+}
+.cyp-kpi-box {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 9px 10px;
+}
+.cyp-kpi-lbl {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.cyp-kpi-val {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+}
+.cyp-kpi-val.pink { color: #fb7185; }
+.cyp-kpi-val.mint { color: var(--mint); }
+.cyp-kpi-val.amber { color: var(--amber); }
+.cyp-kpi-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.cyp-forecast-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.cyp-forecast-row:first-child {
+  border-top: none;
+  padding-top: 4px;
+}
