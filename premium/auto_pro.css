@@ -1,1 +1,255 @@
+/* === АВТО PRO (ПАПКА premium/) === */
 
+.ap-pro-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: #141008;
+  vertical-align: middle;
+}
+
+.ap-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Переключатель машин в гараже (Мульти-авто) */
+.ap-car-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+}
+.ap-car-strip::-webkit-scrollbar { display: none; }
+
+.ap-car-chip {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ap-car-chip.active {
+  background: var(--card-elev);
+  border-color: var(--mint);
+  color: var(--text);
+}
+.ap-car-chip.add {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+/* Быстрые кнопки под пробегом (Паспорт, Артикулы, Сервисная книжка) */
+.ap-quick-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 10px;
+}
+.ap-quick-btn {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 6px;
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+/* TCO и графики */
+.ap-tco-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 8px;
+}
+.ap-tco-box {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 9px 10px;
+}
+.ap-tco-lbl {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.ap-tco-val {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.ap-tco-sub {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.ap-mini-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 76px;
+  margin-top: 12px;
+  padding-top: 14px;
+}
+.ap-bar-col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+}
+.ap-bar-val {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+.ap-bar-fill {
+  width: 100%;
+  max-width: 28px;
+  border-radius: 6px 6px 3px 3px;
+  min-height: 6px;
+}
+.ap-bar-lbl {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+/* Сезонная резина */
+.ap-tire-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.ap-tire-card {
+  background: var(--input-bg);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 10px;
+  cursor: pointer;
+}
+.ap-tire-card.active {
+  border-color: var(--mint);
+  background: var(--card-elev);
+}
+.ap-tire-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.ap-tire-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--mint-glow);
+  color: var(--mint);
+}
+
+/* Радар документов */
+.ap-doc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+.ap-doc-row:first-child { border-top: none; padding-top: 4px; }
+.ap-doc-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+}
+.ap-doc-pill.ok { background: var(--mint-glow); color: var(--mint); }
+.ap-doc-pill.warn { background: rgba(245, 158, 11, 0.18); color: #f59e0b; }
+.ap-doc-pill.over { background: rgba(239, 68, 68, 0.18); color: #ef4444; }
+
+/* Паспорт и артикулы */
+.ap-pass-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ap-pass-cell {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+.ap-pass-lbl {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.ap-pass-val {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 2px;
+  word-break: break-all;
+}
+.ap-part-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ap-part-code {
+  display: inline-block;
+  font-family: monospace;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--card-elev);
+  color: var(--mint);
+  margin-top: 2px;
+  cursor: pointer;
+}
+
+/* Калькулятор поездки PRO */
+.ap-trip-pro-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ap-trip-pro-row > div { flex: 1; }
