@@ -202,9 +202,15 @@ function openDailyCheckin() {
     ahMap[ah.id] = hadRelapse ? 'relapse' : 'clean';
   });
 
+  const defBed = (exSleep && exSleep.bedTime) || (state.sleepGoal && state.sleepGoal.targetBedTime) || '23:30';
+  const defWake = (exSleep && exSleep.wakeTime) || '07:30';
+  const calcHrs = typeof calcSleepHours === 'function' ? calcSleepHours(defBed, defWake) : 8;
+
   dcData = {
     date: dateKey,
-    sleepHours: exSleep ? exSleep.hours : 7.5,
+    sleepBed: defBed,
+    sleepWake: defWake,
+    sleepHours: exSleep ? Number(exSleep.hours || calcHrs) : calcHrs,
     sleepQuality: exSleep ? (exSleep.quality || 'Нормально') : 'Нормально',
     sleepChanged: !!exSleep,
     mood: exMood ? exMood.mood : 4,
@@ -225,11 +231,44 @@ function closeDailyCheckin() {
   document.getElementById('daily-checkin-modal').classList.remove('open');
 }
 
-function setDcSleepHours(h) {
-  dcData.sleepHours = h;
+function updateDcSleepTimes() {
+  const bedEl = document.getElementById('dc-sleep-bed');
+  const wakeEl = document.getElementById('dc-sleep-wake');
+  if (bedEl && bedEl.value) dcData.sleepBed = bedEl.value;
+  if (wakeEl && wakeEl.value) dcData.sleepWake = wakeEl.value;
+
+  const hrs = typeof calcSleepHours === 'function'
+    ? calcSleepHours(dcData.sleepBed, dcData.sleepWake)
+    : 8;
+  dcData.sleepHours = hrs;
   dcData.sleepChanged = true;
+
+  const prevEl = document.getElementById('dc-sleep-preview');
+  if (prevEl) {
+    const norm = typeof getEffectiveSleepNorm === 'function'
+      ? getEffectiveSleepNorm()
+      : getHealthySleepNorm(state.settings && state.settings.age);
+    const ev = typeof getSleepEval === 'function'
+      ? getSleepEval(hrs, norm)
+      : { label: '', cls: '' };
+    prevEl.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div>
+          <div class="item-sub" style="margin-top:0">Итого сна</div>
+          <div style="font-size:20px;font-weight:800;color:var(--blue)">${hrs} ч</div>
+        </div>
+        ${ev.label ? `<span class="sleep-eval-badge ${ev.cls}">${esc(ev.label)}</span>` : ''}
+      </div>
+    `;
+  }
+}
+
+function setDcSleepPreset(field, val) {
+  dcData[field] = val;
+  const el = document.getElementById(field === 'sleepBed' ? 'dc-sleep-bed' : 'dc-sleep-wake');
+  if (el) el.value = val;
   haptic('light');
-  renderDailyCheckinStep();
+  updateDcSleepTimes();
 }
 
 function setDcSleepQual(q) {
@@ -260,6 +299,9 @@ function dcPrev() {
 }
 
 function dcNext() {
+  if (dcSteps[dcIdx] === 'sleep') {
+    updateDcSleepTimes();
+  }
   if (dcSteps[dcIdx] === 'note') {
     const ta = document.getElementById('dc-note-input');
     if (ta) dcData.note = ta.value.trim();
@@ -286,19 +328,35 @@ function renderDailyCheckinStep() {
   if (!bodyEl) return;
 
   if (step === 'sleep') {
-    const presets = [5, 6, 7, 7.5, 8, 9];
-    const quals = ['Бодро', 'Нормально', 'Разбито'];
+    const quals = ['Разбито', 'Нормально', 'Бодро'];
     bodyEl.innerHTML = `
-      <div class="item-title" style="font-size:17px;margin-bottom:4px">🌙 Сколько вы спали?</div>
-      <div class="item-sub" style="margin-bottom:12px">Выберите продолжительность и самочувствие</div>
-      <div class="tag-picker">
-        ${presets.map(h => `<button type="button" class="tag-pick ${dcData.sleepHours === h ? 'active' : ''}" style="${dcData.sleepHours === h ? 'background:var(--blue-glow);border-color:var(--blue);color:var(--blue)' : ''}" onclick="setDcSleepHours(${h})">${h} ч</button>`).join('')}
+      <div class="item-title" style="font-size:17px;margin-bottom:4px">🌙 Режим сна</div>
+      <div class="item-sub" style="margin-bottom:10px">Укажите время засыпания и пробуждения</div>
+      <div class="sleep-preview-box" id="dc-sleep-preview" style="margin-bottom:10px"></div>
+      <div class="row">
+        <div style="flex:1">
+          <label class="field-lbl" for="dc-sleep-bed">Во сколько уснул</label>
+          <input id="dc-sleep-bed" type="time" value="${esc(dcData.sleepBed)}" oninput="updateDcSleepTimes()">
+        </div>
+        <div style="flex:1">
+          <label class="field-lbl" for="dc-sleep-wake">Во сколько встал</label>
+          <input id="dc-sleep-wake" type="time" value="${esc(dcData.sleepWake)}" oninput="updateDcSleepTimes()">
+        </div>
+      </div>
+      <div class="quick-dates" style="margin-top:-2px;margin-bottom:12px">
+        <button type="button" class="qdate-btn" onclick="setDcSleepPreset('sleepBed', '23:00')">Отбой 23:00</button>
+        <button type="button" class="qdate-btn" onclick="setDcSleepPreset('sleepBed', '00:00')">00:00</button>
+        <button type="button" class="qdate-btn" onclick="setDcSleepPreset('sleepWake', '07:00')">Подъём 07:00</button>
+        <button type="button" class="qdate-btn" onclick="setDcSleepPreset('sleepWake', '08:00')">08:00</button>
       </div>
       <span class="field-lbl">Самочувствие утром</span>
-      <div class="seg col-3">
+      <div class="seg col-3" style="margin-bottom:0">
         ${quals.map(q => `<button type="button" class="${dcData.sleepQuality === q ? 'active' : ''}" onclick="setDcSleepQual('${q}')">${q}</button>`).join('')}
       </div>
     `;
+    const wasChanged = dcData.sleepChanged;
+    updateDcSleepTimes();
+    dcData.sleepChanged = wasChanged;
   } else if (step === 'mood') {
     const emojis = ['😫', '😕', '😐', '🙂', '🤩'];
     bodyEl.innerHTML = `
@@ -355,13 +413,16 @@ function dcFinish() {
   if (dcSteps.includes('sleep') && dcData.sleepChanged) {
     if (!Array.isArray(state.sleep)) state.sleep = [];
     state.sleep = state.sleep.filter(s => s.date !== dateKey);
+    const hrs = typeof calcSleepHours === 'function'
+      ? calcSleepHours(dcData.sleepBed, dcData.sleepWake)
+      : Number(dcData.sleepHours || 7.5);
     state.sleep.unshift({
       id: Date.now() + 1,
       date: dateKey,
-      hours: Number(dcData.sleepHours || 7.5),
+      hours: hrs,
       quality: dcData.sleepQuality || 'Нормально',
-      bedTime: '',
-      wakeTime: '',
+      bedTime: dcData.sleepBed || '',
+      wakeTime: dcData.sleepWake || '',
       note: 'Итог дня'
     });
   }
