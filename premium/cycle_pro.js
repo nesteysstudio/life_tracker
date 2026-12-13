@@ -272,4 +272,4 @@ const LifeCyclePro = {
     `;
     document.body.appendChild(wrap);
   }
-};
+}; 
