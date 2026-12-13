@@ -1,0 +1,190 @@
+/* === ЗАМЕРЫ PRO + ДАВЛЕНИЕ (ПАПКА premium/) === */
+
+.mp-pro-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: #141008;
+  vertical-align: middle;
+}
+
+.mp-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Быстрые действия наверху */
+.mp-top-actions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mp-top-actions button {
+  flex: 1;
+}
+
+/* Быстрые кнопки жидкостей в 1 тап */
+.mp-water-strip {
+  display: flex;
+  gap: 7px;
+  margin-top: 8px;
+}
+.mp-water-btn {
+  flex: 1;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 6px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+}
+.mp-water-btn:active {
+  transform: scale(0.97);
+}
+
+.mp-stat-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.mp-stat-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 8px;
+}
+.mp-kpi-box {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 9px 10px;
+}
+.mp-kpi-lbl {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.mp-kpi-val {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.mp-kpi-val.mint { color: var(--mint); }
+.mp-kpi-val.blue { color: var(--blue); }
+.mp-kpi-val.amber { color: var(--amber); }
+.mp-kpi-val.danger { color: var(--danger, #ef4444); }
+.mp-kpi-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
+/* График давления (SVG 2 линии) */
+.mp-bp-chart-wrap {
+  margin-top: 10px;
+  padding: 8px 6px 4px;
+  border-radius: 14px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+}
+.mp-bp-svg {
+  width: 100%;
+  height: 120px;
+  display: block;
+}
+.mp-bp-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 4px;
+  padding: 0 4px;
+}
+.mp-bp-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+/* Утро vs Вечер */
+.mp-ampm-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Сравнение Было / Стало */
+.mp-ba-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.mp-ba-row:first-child {
+  border-top: none;
+  padding-top: 4px;
+}
+.mp-delta-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--input-bg);
+  color: var(--text-soft);
+}
+.mp-delta-pill.down { background: var(--mint-glow); color: var(--mint); }
+.mp-delta-pill.up { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
+
+/* Плашка прогноза / WHtR */
+.mp-note-bar {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-soft);
+  line-height: 1.35;
+}
+
+/* Блок ввода давления в #metrics-modal */
+.mp-bp-inputs {
+  margin-bottom: 10px;
+}
+.mp-bp-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
