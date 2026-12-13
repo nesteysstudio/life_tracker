@@ -50,7 +50,10 @@ function getHabitStreak(h) {
   while (guard < 365) {
     if (isHabitScheduled(h, cur)) {
       const done = !!h.logs[cur];
-      const frozen = !done && typeof LifeTasksPro !== 'undefined' && LifeTasksPro.isHabitFrozen(h.id, cur);
+      const frozen = !done && (
+        (typeof LifeTasksPro !== 'undefined' && LifeTasksPro.isHabitFrozen(h.id, cur)) ||
+        (typeof LifeHealthPro !== 'undefined' && LifeHealthPro.isSickDay(cur))
+      );
       if (done || frozen) {
         streak++;
       } else {
@@ -411,10 +414,15 @@ function renderTasksSection() {
             ${last7.map(k => {
               const d = parseDateKey(k);
               const done = !!(h.logs && h.logs[k]);
+              const sickProtected = !done && typeof LifeHealthPro !== 'undefined' && LifeHealthPro.isSickDay(k);
               const frozen = !done && hasProMod && LifeTasksPro.isHabitFrozen(h.id, k);
-              return `<button type="button" class="h-dot ${done ? 'ok' : ''} ${k === selectedDate ? 'sel' : ''}" style="${frozen ? 'border-color:#38bdf8;color:#7dd3fc' : ''}" onclick="toggleHabitLog(${h.id}, '${k}')">
+              const stStyle = sickProtected
+                ? 'border-color:#fb7185;color:#fb7185'
+                : (frozen ? 'border-color:#38bdf8;color:#7dd3fc' : '');
+              const mark = done ? '✓' : (sickProtected ? '🤒' : (frozen ? '❄️' : d.getDate()));
+              return `<button type="button" class="h-dot ${done ? 'ok' : ''} ${k === selectedDate ? 'sel' : ''}" style="${stStyle}" onclick="toggleHabitLog(${h.id}, '${k}')">
                 <span>${WEEKDAYS[d.getDay()]}</span>
-                <b>${done ? '✓' : (frozen ? '❄️' : d.getDate())}</b>
+                <b>${mark}</b>
               </button>`;
             }).join('')}
           </div>
