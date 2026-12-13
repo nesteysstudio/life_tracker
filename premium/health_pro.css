@@ -101,3 +101,4 @@
 .hp-exp-pill.mint { background: var(--mint-glow); color: var(--mint); }
 .hp-exp-pill.amber { background: var(--amber-glow, rgba(243, 169, 83, 0.18)); color: var(--amber); }
 .hp-exp-pill.danger { background: var(--danger-soft, rgba(239, 68, 68, 0.18)); color: var(--danger, #ef4444); }
+ 
