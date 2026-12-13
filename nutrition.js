@@ -873,7 +873,7 @@ function setNutModalTab(tab) {
   nutSelectedFood = null;
   nutEditingId = null;
   const tabsWrap = document.getElementById('nm-tabs-seg');
-  if (tabsWrap) tabsWrap.style.display = 'grid';
+  if (tabsWrap) tabsWrap.style.display = isEdit ? 'none' : 'grid';
   const titleEl = document.getElementById('nm-modal-title');
   if (titleEl) titleEl.textContent = 'Добавить еду';
 
@@ -1047,6 +1047,7 @@ function renderNutritionSphere() {
   if (currentTab === 'spheres' && activeSphere === 'nutrition') {
     ensureFoodDbLoaded();
   }
+  const hasPro = typeof LifeNutritionPro !== 'undefined';
   const targets = calcNutritionTargets();
   const sum = getDayNutritionSummary(selectedDate);
   const sportDay = typeof getDaySportSummary === 'function' ? getDaySportSummary(selectedDate) : { kcal: 0, minutes: 0, count: 0 };
@@ -1109,19 +1110,28 @@ function renderNutritionSphere() {
     `;
   }
 
+  const proWrap = document.getElementById('nutrition-pro-sections-wrap');
+  if (proWrap) {
+    proWrap.innerHTML = hasPro ? LifeNutritionPro.renderProSections(targets, sum, effectiveGoal) : '';
+  }
+
   const mealsEl = document.getElementById('nut-meals-wrap');
   if (mealsEl) {
     const dayItems = (state.nutrition || []).filter(n => n.date === selectedDate);
     mealsEl.innerHTML = NUT_MEALS.map(meal => {
       const items = dayItems.filter(n => n.meal === meal.id);
       const mealKcal = Math.round(items.reduce((a, x) => a + Number(x.kcal || 0), 0));
+      const showCopyYest = hasPro && LifeNutritionPro.hasYesterdayMeal(meal.id);
       return `
         <div class="card">
           <div class="home-sec-head" style="margin-bottom:${items.length ? '8px' : '0'}">
             <div>
               <div class="item-title" style="font-size:15px">${meal.icon} ${esc(meal.title)} <span class="item-sub" style="margin-left:4px">${mealKcal} ккал</span></div>
             </div>
-            <button class="mx-add" onclick="openNutritionModal({ meal: '${meal.id}', date: selectedDate })">+</button>
+            <div style="display:flex;align-items:center;gap:6px">
+              ${showCopyYest ? `<button type="button" class="np-meal-copy-btn" onclick="LifeNutritionPro.copyYesterdayMeal('${meal.id}')">↺ Вчера</button>` : ''}
+              <button class="mx-add" onclick="openNutritionModal({ meal: '${meal.id}', date: selectedDate })">+</button>
+            </div>
           </div>
           ${items.length ? items.map(it => `
             <div class="item" style="cursor:pointer" onclick="openEditNutritionItem(${it.id})">
