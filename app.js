@@ -6,6 +6,7 @@ const SPHERE_ICONS = {
   nutrition: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
   sport: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 9v6"/><path d="M20 9v6"/><path d="M2 10.5v3"/><path d="M22 10.5v3"/></svg>',
   mood: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>',
+  health: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2a2 2 0 0 0-2 2v5H4a2 2 0 0 0-2 2v2c0 1.1.9 2 2 2h5v5c0 1.1.9 2 2 2h2a2 2 0 0 0 2-2v-5h5a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-5V4a2 2 0 0 0-2-2h-2z"/></svg>',
   antihabits: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
   cycle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
   intimacy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
@@ -362,6 +363,7 @@ function syncFloatingActionButtons() {
   if (typeof updateFloatingNutritionBtn === 'function') updateFloatingNutritionBtn();
   if (typeof updateFloatingSportBtn === 'function') updateFloatingSportBtn();
   if (typeof updateFloatingMoodBtn === 'function') updateFloatingMoodBtn();
+  if (typeof updateFloatingHealthBtn === 'function') updateFloatingHealthBtn();
   if (typeof updateFloatingAntihabitsBtn === 'function') updateFloatingAntihabitsBtn();
   if (typeof updateFloatingIntimacyBtn === 'function') updateFloatingIntimacyBtn();
 }
@@ -380,7 +382,7 @@ function openSphere(sphereId) {
     return;
   }
 
-  const readyIds = ['finance', 'auto', 'sleep', 'metrics', 'nutrition', 'sport', 'mood', 'antihabits', 'cycle', 'intimacy'];
+  const readyIds = ['finance', 'auto', 'sleep', 'metrics', 'nutrition', 'sport', 'mood', 'health', 'antihabits', 'cycle', 'intimacy'];
   if (readyIds.includes(activeSphere)) {
     const subEl = document.getElementById('sphere-sub-' + activeSphere);
     if (subEl) subEl.style.display = 'block';
@@ -391,6 +393,7 @@ function openSphere(sphereId) {
     if (activeSphere === 'nutrition' && typeof renderNutritionSphere === 'function') renderNutritionSphere();
     if (activeSphere === 'sport' && typeof renderSportSphere === 'function') renderSportSphere();
     if (activeSphere === 'mood' && typeof renderMoodSphere === 'function') renderMoodSphere();
+    if (activeSphere === 'health' && typeof renderHealthSphere === 'function') renderHealthSphere();
     if (activeSphere === 'antihabits' && typeof renderAntihabitsSphere === 'function') renderAntihabitsSphere();
     if (activeSphere === 'cycle' && typeof renderCycleSphere === 'function') renderCycleSphere();
     if (activeSphere === 'intimacy' && typeof renderIntimacySphere === 'function') renderIntimacySphere();
@@ -437,6 +440,7 @@ function openQuickModal(type) {
   if (type === 'nutrition' && typeof openNutritionModal === 'function') return openNutritionModal({ date: selectedDate });
   if (type === 'sport' && typeof openSportModal === 'function') return openSportModal({ date: selectedDate });
   if (type === 'mood' && typeof openMoodModal === 'function') return openMoodModal({ date: selectedDate });
+  if (type === 'health' && typeof openHealthModal === 'function') return openHealthModal({ date: selectedDate });
   if (type === 'antihabits' && typeof openAntihabitModal === 'function') return openAntihabitModal();
   if (type === 'intimacy' && typeof openIntimacyModal === 'function') return openIntimacyModal({ date: selectedDate });
   setFormType('metric');
@@ -555,6 +559,8 @@ function restoreBackup() {
       metrics: [], metricConfigs: {}, nutrition: [], customFoods: [], nutritionRecipes: [],
       workouts: [], customExercises: [], sportTemplates: [], sportPrograms: [],
       moods: [], customMoodTags: [], moodGratitude: {},
+      healthLogs: [], healthSickMode: { active: false, startedAt: '', days: {} },
+      healthMeds: [], healthMedLogs: {}, healthKit: [], healthVisits: [],
       antihabits: [], ahProAnchors: [], ahProReward: { title: '', target: 0 }, ahProSosWins: 0,
       cycle: [], intimacy: [],
       premium: null
@@ -572,6 +578,7 @@ function restoreBackup() {
     if (typeof LifeNutritionPro !== 'undefined') LifeNutritionPro.ensureState();
     if (typeof LifeSportPro !== 'undefined') LifeSportPro.ensureState();
     if (typeof LifeMoodPro !== 'undefined') LifeMoodPro.ensureState();
+    if (typeof LifeHealthPro !== 'undefined') LifeHealthPro.ensureState();
     if (typeof LifeAntihabitsPro !== 'undefined') LifeAntihabitsPro.ensureState();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
@@ -586,7 +593,7 @@ function restoreBackup() {
 }
 
 function clearAllData() {
-  if (!confirm('Удалить все записи, заметки, финансы, авто, сон, замеры, питание, спорт, состояние, цикл и антипривычки?')) return;
+  if (!confirm('Удалить все записи, заметки, финансы, авто, сон, замеры, питание, спорт, состояние, здоровье, цикл и антипривычки?')) return;
   state.tasks = []; state.notes = []; state.habits = []; state.finances = []; state.finGoals = [];
   state.finRecurring = []; state.finDebts = []; state.customExpenseCats = []; state.salaryBreakdowns = {};
   state.customWallets = []; state.finCategoryLimits = {}; state.finTemplates = [];
@@ -604,6 +611,8 @@ function clearAllData() {
   delete state.sportPrograms;
   if (typeof LifeSportPro !== 'undefined') LifeSportPro.ensureState();
   state.moods = []; state.customMoodTags = []; state.moodGratitude = {};
+  state.healthLogs = []; state.healthSickMode = { active: false, startedAt: '', days: {} };
+  state.healthMeds = []; state.healthMedLogs = {}; state.healthKit = []; state.healthVisits = [];
   state.antihabits = []; state.ahProAnchors = []; state.ahProReward = { title: '', target: 0 }; state.ahProSosWins = 0;
   state.cycle = []; state.intimacy = [];
   saveAndRender();
@@ -615,8 +624,9 @@ function calcDayScore(dateKey) {
   const dTasks = state.tasks.filter(t => t.date === dateKey);
   if (dTasks.length > 0) parts.push((dTasks.filter(t => t.done).length / dTasks.length) * 100);
 
+  const isSickDay = typeof LifeHealthPro !== 'undefined' && LifeHealthPro.isSickDay(dateKey);
   const schedHabits = state.habits.filter(h => isHabitScheduled(h, dateKey));
-  if (schedHabits.length > 0) {
+  if (schedHabits.length > 0 && !isSickDay) {
     const doneH = schedHabits.filter(h => h.logs && h.logs[dateKey]).length;
     parts.push((doneH / schedHabits.length) * 100);
   }
@@ -861,6 +871,27 @@ function renderHomeTiles() {
     `);
   }
 
+  if (isModuleEnabled('health') && typeof getHealthSummary === 'function') {
+    const hSum = getHealthSummary();
+    const hPct = hSum.medsTotal > 0 ? Math.round((hSum.medsDone / hSum.medsTotal) * 100) : (hSum.sickModeOn ? 40 : 100);
+    const hNum = hSum.sickModeOn
+      ? ('🤒 ' + hSum.sickDayNum + 'д')
+      : (hSum.latestTemp ? (hSum.latestTemp + '°') : '💚 Ок');
+    tiles.push(`
+      <div class="tile pink" onclick="switchTab('spheres', 'health')">
+        <div>
+          <div class="tile-head">${SPHERE_ICONS.health}<span>Здоровье</span></div>
+          <div class="mini-track"><div class="mini-fill" style="width:${hPct}%"></div></div>
+        </div>
+        <div>
+          <div class="tile-row"><div class="tile-num">${esc(hNum)}</div><div class="tile-pct">${hSum.medsTotal > 0 ? (hSum.medsDone + '/' + hSum.medsTotal) : ''}</div></div>
+          <div class="tile-of">${hSum.sickModeOn ? 'режим болезни' : (hSum.medsTotal > 0 ? 'приём лекарств' : 'самочувствие')}</div>
+          <div class="tile-foot">в году: ${hSum.yearSickDays} больн. дн.</div>
+        </div>
+      </div>
+    `);
+  }
+
   if (isModuleEnabled('antihabits') && typeof getAntihabitsSummary === 'function') {
     const ahSum = getAntihabitsSummary();
     const ahPct = ahSum.count > 0 ? Math.round((ahSum.cleanToday / ahSum.count) * 100) : 0;
@@ -961,6 +992,13 @@ function renderSpheresHub() {
       } else {
         valHtml = 'Нет отметки';
       }
+    }
+    else if (mod.id === 'health' && typeof getHealthSummary === 'function') {
+      const hSum = getHealthSummary();
+      if (hSum.sickModeOn) valHtml = `🤒 День ${hSum.sickDayNum} <small>режим болезни</small>`;
+      else if (hSum.medsTotal > 0) valHtml = `💊 ${hSum.medsDone}/${hSum.medsTotal} <small>на день</small>`;
+      else if (hSum.latestTemp) valHtml = `${hSum.latestTemp}° <small>${prettyDate(hSum.latestTempDate)}</small>`;
+      else valHtml = '💚 В норме';
     }
     else if (mod.id === 'antihabits' && typeof getAntihabitsSummary === 'function') {
       const ahSum = getAntihabitsSummary();
@@ -1104,6 +1142,7 @@ function render() {
   try { if (typeof renderNutritionSphere === 'function') renderNutritionSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderSportSphere === 'function') renderSportSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderMoodSphere === 'function') renderMoodSphere(); } catch (e) { console.error(e); }
+  try { if (typeof renderHealthSphere === 'function') renderHealthSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderAntihabitsSphere === 'function') renderAntihabitsSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderCycleSphere === 'function') renderCycleSphere(); } catch (e) { console.error(e); }
   try { if (typeof renderIntimacySphere === 'function') renderIntimacySphere(); } catch (e) { console.error(e); }
@@ -1147,6 +1186,8 @@ DB.load(saved => {
       metrics: [], metricConfigs: {}, nutrition: [], customFoods: [], nutritionRecipes: [],
       workouts: [], customExercises: [], sportTemplates: [], sportPrograms: [],
       moods: [], customMoodTags: [], moodGratitude: {},
+      healthLogs: [], healthSickMode: { active: false, startedAt: '', days: {} },
+      healthMeds: [], healthMedLogs: {}, healthKit: [], healthVisits: [],
       antihabits: [], ahProAnchors: [], ahProReward: { title: '', target: 0 }, ahProSosWins: 0,
       cycle: [], intimacy: [],
       premium: null
@@ -1173,6 +1214,7 @@ DB.load(saved => {
   if (typeof LifeNutritionPro !== 'undefined') LifeNutritionPro.ensureState();
   if (typeof LifeSportPro !== 'undefined') LifeSportPro.ensureState();
   if (typeof LifeMoodPro !== 'undefined') LifeMoodPro.ensureState();
+  if (typeof LifeHealthPro !== 'undefined') LifeHealthPro.ensureState();
   if (typeof LifeAntihabitsPro !== 'undefined') LifeAntihabitsPro.ensureState();
   if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(false);
   applyTheme(state.settings.theme);
