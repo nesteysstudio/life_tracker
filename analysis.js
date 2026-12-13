@@ -134,6 +134,23 @@ function calcSpheresBalance(days) {
     }
   }
 
+  if (isModuleEnabled('metrics') && Array.isArray(state.metrics) && state.metrics.length) {
+    const comp = typeof calcBodyComposition === 'function' ? calcBodyComposition() : { liquidNormMl: 2200 };
+    const wGoal = Number((state.metricConfigs && state.metricConfigs['Жидкости'] && state.metricConfigs['Жидкости'].goal) || comp.liquidNormMl || 2200);
+    const wMap = {};
+    state.metrics.forEach(m => {
+      if (String(m.name || '').toLowerCase() === 'жидкости' && days.includes(m.date)) {
+        wMap[m.date] = (wMap[m.date] || 0) + Number(m.value || 0);
+      }
+    });
+    const wDays = Object.values(wMap);
+    if (wDays.length && wGoal > 0) {
+      const avgW = wDays.reduce((a, b) => a + b, 0) / wDays.length;
+      const pct = Math.min(100, Math.round((avgW / wGoal) * 100));
+      rows.push({ name: 'Вода', pct, color: 'var(--blue)', meta: `ср. ${Math.round(avgW)} мл` });
+    }
+  }
+
   if (isModuleEnabled('mood') && typeof getDayMoodSummary === 'function') {
     const mDays = days.map(k => getDayMoodSummary(k)).filter(x => x.count > 0);
     if (mDays.length) {
@@ -609,8 +626,21 @@ function buildCrossInsights(days) {
 }
 
 function renderAnalysis() {
+  const hasPro = typeof LifeAnalysisPro !== 'undefined';
+  const isPro = hasPro && LifeAnalysisPro.isProActive();
   const days = getLastNDays(analysisPeriod);
   const prevDays = getPrevPeriodDays(analysisPeriod);
+  const rows = calcSpheresBalance(days);
+
+  // В PRO скрываем базовый переключатель 7/30 (внутри PRO есть расширенный 7/30/90/365)
+  const baseSeg = document.getElementById('an-base-period-seg');
+  if (baseSeg) baseSeg.style.display = isPro ? 'none' : 'grid';
+
+  // PRO-секции (горизонт 7/30/90/365, радар баланса, детектор рисков, 1500+ связей, профиль недели, зал славы, отчёт и CSV)
+  const proWrap = document.getElementById('an-pro-sections-wrap');
+  if (proWrap) {
+    proWrap.innerHTML = hasPro ? LifeAnalysisPro.renderProSections(days, prevDays, rows) : '';
+  }
 
   const scores = days.map(k => ({ key: k, score: calcDayScore(k) }));
   const activeScores = scores.filter(x => x.score > 0);
@@ -651,11 +681,12 @@ function renderAnalysis() {
 
   const chartEl = document.getElementById('an-chart');
   if (chartEl) {
-    chartEl.className = 'bar-chart ' + (analysisPeriod === 30 ? 'days-30' : 'days-7');
-    chartEl.innerHTML = scores.map(item => {
+    const chartSlice = scores.length > 30 ? scores.slice(-30) : scores;
+    chartEl.className = 'bar-chart ' + (chartSlice.length > 7 ? 'days-30' : 'days-7');
+    chartEl.innerHTML = chartSlice.map(item => {
       const d = parseDateKey(item.key);
       const h = item.score > 0 ? Math.max(8, item.score) : 4;
-      const lbl = analysisPeriod === 7 ? WEEKDAYS[d.getDay()] : (d.getDate() % 5 === 0 || item.key === todayStr() ? d.getDate() : '');
+      const lbl = chartSlice.length === 7 ? WEEKDAYS[d.getDay()] : (d.getDate() % 5 === 0 || item.key === todayStr() ? d.getDate() : '');
       return `<div class="bc-col" onclick="openDateTasksModal('${item.key}')"><div class="bc-bar-wrap"><div class="bc-bar ${item.score > 0 ? 'has' : ''}" style="height:${h}%"></div></div><span class="bc-lbl">${lbl}</span></div>`;
     }).join('');
   }
@@ -694,7 +725,6 @@ function renderAnalysis() {
 
   const balEl = document.getElementById('an-balance-card');
   if (balEl) {
-    const rows = calcSpheresBalance(days);
     balEl.innerHTML = `
       <div class="home-sec-head" style="margin-bottom:8px">
         <div class="item-title" style="font-size:15px">Баланс сфер за ${analysisPeriod} дн.</div>
@@ -712,15 +742,23 @@ function renderAnalysis() {
     `;
   }
 
+  // Базовые инсайты показываем в Free (в PRO их полностью заменяет расширенный движок на 1500+ связей)
+  const insHead = document.getElementById('an-insights-head');
   const insEl = document.getElementById('an-insights');
+  if (insHead) insHead.style.display = isPro ? 'none' : 'block';
   if (insEl) {
-    const insights = buildCrossInsights(days);
-    insEl.innerHTML = insights.map((item, idx) => `
-      <div class="advice-box ctx" style="margin-bottom:${idx === insights.length - 1 ? '0' : '8px'}">
-        <div class="advice-badge">${esc(item.badge)}</div>
-        <div class="advice-title">${esc(item.title)}</div>
-        <div class="advice-text">${esc(item.text)}</div>
-      </div>
-    `).join('');
+    if (isPro) {
+      insEl.style.display = 'none';
+    } else {
+      insEl.style.display = 'block';
+      const insights = buildCrossInsights(days);
+      insEl.innerHTML = insights.map((item, idx) => `
+        <div class="advice-box ctx" style="margin-bottom:${idx === insights.length - 1 ? '0' : '8px'}">
+          <div class="advice-badge">${esc(item.badge)}</div>
+          <div class="advice-title">${esc(item.title)}</div>
+          <div class="advice-text">${esc(item.text)}</div>
+        </div>
+      `).join('');
+    }
   }
 }
