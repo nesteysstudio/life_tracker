@@ -6,7 +6,7 @@ let spRecentList = [];
 let spSelectedExercise = null;
 let spIntensity = 'medium'; // 'light' | 'medium' | 'hard'
 let spSearchCache = null;
-let spSearchCacheSig = ''; 
+let spSearchCacheSig = '';
 
 // Секундомер (для планки и упражнений на время)
 let spSwTimer = null;
@@ -301,7 +301,6 @@ function calcExerciseMetrics(ex, params) {
   const rawKcal = (effectiveMet * 3.5 * userWeight / 200) * durationMin;
   const kcal = durationMin > 0 ? Math.max(1, Math.round(rawKcal)) : 0;
 
-  // Примерные шаги (для ходьбы / бега / скакалки / эллипса)
   let estSteps = 0;
   if (ex.hasSteps && durationMin > 0) {
     const low = normSportText(ex.name);
@@ -316,7 +315,6 @@ function calcExerciseMetrics(ex, params) {
     }
   }
 
-  // Темп (мин/км) если указана дистанция
   let paceLabel = '';
   if (distKm > 0 && durationMin > 0) {
     const paceDec = durationMin / distKm;
@@ -939,7 +937,6 @@ function confirmAddSelectedExercise() {
     note
   });
 
-  // Связка с «Шаги» в Замерах
   const stepsChk = document.getElementById('spe-steps-sync');
   if (spSelectedExercise.hasSteps && stepsChk && stepsChk.checked && calc.estSteps > 0) {
     if (!Array.isArray(state.metrics)) state.metrics = [];
@@ -1215,6 +1212,7 @@ function formatWorkoutSubline(w) {
 
 /* --- Главный рендер сферы Спорт --- */
 function renderSportSphere() {
+  const hasPro = typeof LifeSportPro !== 'undefined';
   const day = getDaySportSummary(selectedDate);
   const week = getWeekSportSummary();
   const weeklyGoal = (state.settings && state.settings.sportWeeklyGoal) || 3;
@@ -1258,6 +1256,11 @@ function renderSportSphere() {
         <div class="fk-box"><span>Тоннаж дня</span><b>${day.tonnage > 0 ? (day.tonnage.toLocaleString('ru-RU') + ' кг') : '—'}</b></div>
       </div>
     `;
+  }
+
+  const proWrap = document.getElementById('sport-pro-sections-wrap');
+  if (proWrap) {
+    proWrap.innerHTML = hasPro ? LifeSportPro.renderProSections() : '';
   }
 
   // Связки со Сном и Водой
