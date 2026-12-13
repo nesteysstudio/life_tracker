@@ -5,21 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=50">
-  <link rel="stylesheet" href="premium/premium.css?c=50">
-  <link rel="stylesheet" href="premium/themes.css?c=50">
-  <link rel="stylesheet" href="premium/finance_pro.css?c=50">
-  <link rel="stylesheet" href="premium/tasks_pro.css?c=50">
-  <link rel="stylesheet" href="premium/auto_pro.css?c=50">
-  <link rel="stylesheet" href="premium/sleep_pro.css?c=50">
-  <link rel="stylesheet" href="premium/metrics_pro.css?c=50">
-  <link rel="stylesheet" href="premium/nutrition_pro.css?c=50">
-  <link rel="stylesheet" href="premium/sport_pro.css?c=50">
-  <link rel="stylesheet" href="premium/mood_pro.css?c=50">
-  <link rel="stylesheet" href="premium/antihabits_pro.css?c=50">
-  <link rel="stylesheet" href="premium/cycle_pro.css?c=50">
-  <link rel="stylesheet" href="premium/intimacy_pro.css?c=50">
-  <link rel="stylesheet" href="premium/analysis_pro.css?c=50">
+  <link rel="stylesheet" href="style.css?c=51">
+  <link rel="stylesheet" href="premium/premium.css?c=51">
+  <link rel="stylesheet" href="premium/themes.css?c=51">
+  <link rel="stylesheet" href="premium/finance_pro.css?c=51">
+  <link rel="stylesheet" href="premium/tasks_pro.css?c=51">
+  <link rel="stylesheet" href="premium/auto_pro.css?c=51">
+  <link rel="stylesheet" href="premium/sleep_pro.css?c=51">
+  <link rel="stylesheet" href="premium/metrics_pro.css?c=51">
+  <link rel="stylesheet" href="premium/nutrition_pro.css?c=51">
+  <link rel="stylesheet" href="premium/sport_pro.css?c=51">
+  <link rel="stylesheet" href="premium/mood_pro.css?c=51">
+  <link rel="stylesheet" href="premium/health_pro.css?c=51">
+  <link rel="stylesheet" href="premium/antihabits_pro.css?c=51">
+  <link rel="stylesheet" href="premium/cycle_pro.css?c=51">
+  <link rel="stylesheet" href="premium/intimacy_pro.css?c=51">
+  <link rel="stylesheet" href="premium/analysis_pro.css?c=51">
 </head>
 <body>
 
@@ -270,6 +271,17 @@
       <div class="card" id="mood-chart-card"></div>
       <div class="card" id="mood-factors-card" style="display:none"></div>
       <div class="card" id="mood-list"></div>
+    </div>
+
+    <div id="sphere-sub-health" class="sphere-sub tasks-scroll-pad" style="display:none">
+      <div class="sphere-bar">
+        <button class="back-btn" onclick="openSphere(null)">‹ Сферы</button>
+        <h2 class="sec-title">Здоровье</h2>
+      </div>
+      <div class="card" id="health-hero-card"></div>
+      <div id="health-pro-sections-wrap"></div>
+      <div class="card" id="health-temp-chart-card" style="display:none"></div>
+      <div class="card" id="health-list"></div>
     </div>
 
     <div id="sphere-sub-antihabits" class="sphere-sub tasks-scroll-pad" style="display:none">
@@ -524,6 +536,9 @@
   <div class="fab-task-wrap" id="fab-mood-wrap">
     <button class="btn-blue-float" onclick="openMoodModal({ date: selectedDate })">+ Отметить состояние</button>
   </div>
+  <div class="fab-task-wrap" id="fab-health-wrap">
+    <button class="btn-blue-float" onclick="openHealthModal({ date: selectedDate })">+ Записать симптом / t°</button>
+  </div>
   <div class="fab-task-wrap" id="fab-antihabits-wrap">
     <button class="btn-blue-float" onclick="openAntihabitModal()">+ Добавить антипривычку</button>
   </div>
@@ -624,6 +639,59 @@
         <button type="button" class="btn-ghost" id="dc-prev-btn" style="flex:1;display:none" onclick="dcPrev()">← Назад</button>
         <button type="button" class="btn-blue" id="dc-next-btn" style="flex:2" onclick="dcNext()">Далее →</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ШТОРКА ЗДОРОВЬЯ (СИМПТОМЫ И ТЕМПЕРАТУРА) -->
+  <div class="modal-bg" id="health-modal" onclick="if(event.target===this) closeHealthModal()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title" id="hm-modal-title">Самочувствие / Болезнь</div>
+        <button class="del" onclick="closeHealthModal()">×</button>
+      </div>
+
+      <div class="toggle-row" style="margin-bottom:12px">
+        <div>
+          <div class="item-title" style="font-size:15px">🤒 День болезни</div>
+          <div class="item-sub">Учтётся в статистике больничных дней за год</div>
+        </div>
+        <button type="button" class="switch on" id="hm-sw-sick" onclick="toggleHmSickSwitch()"></button>
+      </div>
+
+      <div class="field">
+        <label class="field-lbl" for="hm-temp">Температура, °C (необяз.)</label>
+        <input id="hm-temp" type="number" step="0.1" min="34" max="43" inputmode="decimal" placeholder="Напр. 37.4">
+        <div class="quick-dates">
+          <button type="button" class="qdate-btn" onclick="setHmTempPreset(36.6)">36.6</button>
+          <button type="button" class="qdate-btn" onclick="setHmTempPreset(37.2)">37.2</button>
+          <button type="button" class="qdate-btn" onclick="setHmTempPreset(37.8)">37.8</button>
+          <button type="button" class="qdate-btn" onclick="setHmTempPreset(38.5)">38.5</button>
+          <button type="button" class="qdate-btn" onclick="setHmTempPreset(39.0)">39.0</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">Симптомы</span>
+        <div class="tag-picker" id="hm-symptoms-picker" style="margin-bottom:0"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-lbl" for="hm-meds">Принятые лекарства (необяз.)</label>
+        <input id="hm-meds" type="text" placeholder="Напр. Парацетамол 500 мг, спрей">
+      </div>
+
+      <div class="field">
+        <label class="field-lbl" for="hm-note">Заметка (необяз.)</label>
+        <input id="hm-note" type="text" placeholder="Самочувствие, что помогло...">
+      </div>
+
+      <div class="row">
+        <div style="flex:1"><label class="field-lbl" for="hm-date">Дата</label><input id="hm-date" type="date"></div>
+        <div style="flex:1"><label class="field-lbl" for="hm-time">Время</label><input id="hm-time" type="time"></div>
+      </div>
+
+      <button class="btn-blue" id="hm-submit-btn" onclick="saveHealthFromModal()">Сохранить запись</button>
+      <button class="btn-danger" id="hm-delete-btn" style="display:none;margin-top:8px" onclick="deleteHealthFromModal()">Удалить запись</button>
     </div>
   </div>
 
@@ -1564,37 +1632,39 @@
     </div>
   </div>
 
-  <script src="storage.js?c=50"></script>
-  <script src="tasks.js?c=50"></script>
-  <script src="finance.js?c=50"></script>
-  <script src="sleep.js?c=50"></script>
-  <script src="metrics.js?c=50"></script>
-  <script src="nutrition.js?c=50"></script>
-  <script src="sport.js?c=50"></script>
-  <script src="mood.js?c=50"></script>
-  <script src="antihabits.js?c=50"></script>
-  <script src="cycle.js?c=50"></script>
-  <script src="intimacy.js?c=50"></script>
-  <script src="auto.js?c=50"></script>
-  <script src="snow.js?c=50"></script>
-  <script src="security.js?c=50"></script>
-  <script src="analysis_phrases.js?c=50"></script>
-  <script src="analysis.js?c=50"></script>
-  <script src="premium/premium.js?c=50"></script>
-  <script src="premium/themes.js?c=50"></script>
-  <script src="premium/finance_pro.js?c=50"></script>
-  <script src="premium/tasks_pro.js?c=50"></script>
-  <script src="premium/auto_pro.js?c=50"></script>
-  <script src="premium/sleep_pro.js?c=50"></script>
-  <script src="premium/metrics_pro.js?c=50"></script>
-  <script src="premium/nutrition_pro.js?c=50"></script>
-  <script src="premium/sport_pro.js?c=50"></script>
-  <script src="premium/mood_pro.js?c=50"></script>
-  <script src="premium/antihabits_pro.js?c=50"></script>
-  <script src="premium/cycle_pro.js?c=50"></script>
-  <script src="premium/intimacy_pro.js?c=50"></script>
-  <script src="premium/analysis_pro_engine.js?c=50"></script>
-  <script src="premium/analysis_pro.js?c=50"></script>
-  <script src="app.js?c=50"></script>
+  <script src="storage.js?c=51"></script>
+  <script src="tasks.js?c=51"></script>
+  <script src="finance.js?c=51"></script>
+  <script src="sleep.js?c=51"></script>
+  <script src="metrics.js?c=51"></script>
+  <script src="nutrition.js?c=51"></script>
+  <script src="sport.js?c=51"></script>
+  <script src="mood.js?c=51"></script>
+  <script src="health.js?c=51"></script>
+  <script src="antihabits.js?c=51"></script>
+  <script src="cycle.js?c=51"></script>
+  <script src="intimacy.js?c=51"></script>
+  <script src="auto.js?c=51"></script>
+  <script src="snow.js?c=51"></script>
+  <script src="security.js?c=51"></script>
+  <script src="analysis_phrases.js?c=51"></script>
+  <script src="analysis.js?c=51"></script>
+  <script src="premium/premium.js?c=51"></script>
+  <script src="premium/themes.js?c=51"></script>
+  <script src="premium/finance_pro.js?c=51"></script>
+  <script src="premium/tasks_pro.js?c=51"></script>
+  <script src="premium/auto_pro.js?c=51"></script>
+  <script src="premium/sleep_pro.js?c=51"></script>
+  <script src="premium/metrics_pro.js?c=51"></script>
+  <script src="premium/nutrition_pro.js?c=51"></script>
+  <script src="premium/sport_pro.js?c=51"></script>
+  <script src="premium/mood_pro.js?c=51"></script>
+  <script src="premium/health_pro.js?c=51"></script>
+  <script src="premium/antihabits_pro.js?c=51"></script>
+  <script src="premium/cycle_pro.js?c=51"></script>
+  <script src="premium/intimacy_pro.js?c=51"></script>
+  <script src="premium/analysis_pro_engine.js?c=51"></script>
+  <script src="premium/analysis_pro.js?c=51"></script>
+  <script src="app.js?c=51"></script>
 </body>
 </html>
