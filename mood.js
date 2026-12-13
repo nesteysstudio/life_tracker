@@ -236,6 +236,8 @@ function setMoodChartMetric(metric) {
 
 /* --- Главный рендер сферы Состояние --- */
 function renderMoodSphere() {
+  const hasPro = typeof LifeMoodPro !== 'undefined';
+  const isPro = hasPro && LifeMoodPro.isProActive();
   const day = getDayMoodSummary(selectedDate);
   const meta = day.count ? getMoodMeta(day.mood) : { icon: '🫥', label: 'Нет отметки', color: 'var(--muted)' };
 
@@ -277,24 +279,35 @@ function renderMoodSphere() {
     `;
   }
 
-  // Антистресс-дыхание 4-4-4-4
+  // PRO-блоки (индекс выгорания, карта 30/90д, матрица факторов, SOS-дыхание, 3 опоры дня, CSV)
+  const proWrap = document.getElementById('mood-pro-sections-wrap');
+  if (proWrap) {
+    proWrap.innerHTML = hasPro ? LifeMoodPro.renderProSections() : '';
+  }
+
+  // Базовое антистресс-дыхание 4-4-4-4 (скрываем в PRO, где есть расширенный блок SOS-дыхания)
   const breathEl = document.getElementById('mood-breath-card');
   if (breathEl) {
-    const highStress = day.count > 0 && day.stress >= 4;
-    breathEl.style.borderLeft = highStress ? '3px solid var(--danger)' : '';
-    breathEl.innerHTML = `
-      <div class="home-sec-head" style="margin-bottom:0">
-        <div>
-          <div class="item-title" id="md-breath-phase" style="font-size:15px">Дыхание 4–4–4–4</div>
-          <div class="item-sub" id="md-breath-cycles">${highStress ? 'Высокий стресс — сделайте 2–3 цикла дыхания' : 'Вдох 4с → Пауза 4с → Выдох 4с → Пауза 4с'}</div>
+    if (isPro) {
+      breathEl.style.display = 'none';
+    } else {
+      breathEl.style.display = 'block';
+      const highStress = day.count > 0 && day.stress >= 4;
+      breathEl.style.borderLeft = highStress ? '3px solid var(--danger)' : '';
+      breathEl.innerHTML = `
+        <div class="home-sec-head" style="margin-bottom:0">
+          <div>
+            <div class="item-title" id="md-breath-phase" style="font-size:15px">Дыхание 4–4–4–4</div>
+            <div class="item-sub" id="md-breath-cycles">${highStress ? 'Высокий стресс — сделайте 2–3 цикла дыхания' : 'Вдох 4с → Пауза 4с → Выдох 4с → Пауза 4с'}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <span id="md-breath-sec" style="font-size:13px;font-weight:800;color:var(--muted)">Антистресс</span>
+            <button type="button" id="md-breath-btn" class="qdate-btn" style="color:var(--blue);border-color:var(--blue)" onclick="toggleBreathTimer()">Начать</button>
+          </div>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-          <span id="md-breath-sec" style="font-size:13px;font-weight:800;color:var(--muted)">Антистресс</span>
-          <button type="button" id="md-breath-btn" class="qdate-btn" style="color:var(--blue);border-color:var(--blue)" onclick="toggleBreathTimer()">Начать</button>
-        </div>
-      </div>
-    `;
-    updateBreathUI();
+      `;
+      updateBreathUI();
+    }
   }
 
   // График за 7 дней
