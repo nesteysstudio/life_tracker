@@ -1,0 +1,72 @@
+/* === СЕКС (18+) PRO (ПАПКА premium/) === */
+
+.inp-pro-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: #141008;
+  vertical-align: middle;
+}
+
+.inp-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.inp-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 8px;
+}
+.inp-kpi-box {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 9px 10px;
+}
+.inp-kpi-lbl {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.inp-kpi-val {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+}
+.inp-kpi-val.purple { color: var(--purple); }
+.inp-kpi-val.mint { color: var(--mint); }
+.inp-kpi-val.amber { color: var(--amber); }
+.inp-kpi-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.inp-row-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+}
+.inp-row-stat:first-child {
+  border-top: none;
+  padding-top: 2px;
+}
