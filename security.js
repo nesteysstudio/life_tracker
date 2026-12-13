@@ -183,6 +183,17 @@ let dcSteps = [];
 let dcIdx = 0;
 let dcData = {};
 
+function dcCalcSleepHours(bedStr, wakeStr) {
+  if (typeof calcSleepHours === 'function') return calcSleepHours(bedStr, wakeStr);
+  if (!bedStr || !wakeStr || !String(bedStr).includes(':') || !String(wakeStr).includes(':')) return 0;
+  const bp = String(bedStr).split(':').map(Number);
+  const wp = String(wakeStr).split(':').map(Number);
+  const bMin = (bp[0] || 0) * 60 + (bp[1] || 0);
+  let wMin = (wp[0] || 0) * 60 + (wp[1] || 0);
+  if (wMin <= bMin) wMin += 24 * 60;
+  return Number(((wMin - bMin) / 60).toFixed(1));
+}
+
 function openDailyCheckin() {
   const dateKey = selectedDate || todayStr();
   dcSteps = [];
@@ -204,15 +215,16 @@ function openDailyCheckin() {
 
   const defBed = (exSleep && exSleep.bedTime) || (state.sleepGoal && state.sleepGoal.targetBedTime) || '23:30';
   const defWake = (exSleep && exSleep.wakeTime) || '07:30';
-  const calcHrs = typeof calcSleepHours === 'function' ? calcSleepHours(defBed, defWake) : 8;
+  const defHours = exSleep ? Number(exSleep.hours || 7.5) : dcCalcSleepHours(defBed, defWake);
 
   dcData = {
     date: dateKey,
-    sleepBed: defBed,
-    sleepWake: defWake,
-    sleepHours: exSleep ? Number(exSleep.hours || calcHrs) : calcHrs,
+    sleepBedTime: defBed,
+    sleepWakeTime: defWake,
+    sleepHours: defHours,
     sleepQuality: exSleep ? (exSleep.quality || 'Нормально') : 'Нормально',
-    sleepChanged: !!exSleep,
+    hadExistingSleep: !!exSleep,
+    sleepChanged: false,
     mood: exMood ? exMood.mood : 4,
     energy: exMood ? exMood.energy : 4,
     stress: exMood ? exMood.stress : 2,
@@ -234,41 +246,15 @@ function closeDailyCheckin() {
 function updateDcSleepTimes() {
   const bedEl = document.getElementById('dc-sleep-bed');
   const wakeEl = document.getElementById('dc-sleep-wake');
-  if (bedEl && bedEl.value) dcData.sleepBed = bedEl.value;
-  if (wakeEl && wakeEl.value) dcData.sleepWake = wakeEl.value;
-
-  const hrs = typeof calcSleepHours === 'function'
-    ? calcSleepHours(dcData.sleepBed, dcData.sleepWake)
-    : 8;
-  dcData.sleepHours = hrs;
+  if (bedEl) dcData.sleepBedTime = bedEl.value || '23:30';
+  if (wakeEl) dcData.sleepWakeTime = wakeEl.value || '07:30';
+  dcData.sleepHours = dcCalcSleepHours(dcData.sleepBedTime, dcData.sleepWakeTime);
   dcData.sleepChanged = true;
 
-  const prevEl = document.getElementById('dc-sleep-preview');
-  if (prevEl) {
-    const norm = typeof getEffectiveSleepNorm === 'function'
-      ? getEffectiveSleepNorm()
-      : getHealthySleepNorm(state.settings && state.settings.age);
-    const ev = typeof getSleepEval === 'function'
-      ? getSleepEval(hrs, norm)
-      : { label: '', cls: '' };
-    prevEl.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-        <div>
-          <div class="item-sub" style="margin-top:0">Итого сна</div>
-          <div style="font-size:20px;font-weight:800;color:var(--blue)">${hrs} ч</div>
-        </div>
-        ${ev.label ? `<span class="sleep-eval-badge ${ev.cls}">${esc(ev.label)}</span>` : ''}
-      </div>
-    `;
+  const badge = document.getElementById('dc-sleep-dur-badge');
+  if (badge) {
+    badge.textContent = `${dcData.sleepHours} ч`;
   }
-}
-
-function setDcSleepPreset(field, val) {
-  dcData[field] = val;
-  const el = document.getElementById(field === 'sleepBed' ? 'dc-sleep-bed' : 'dc-sleep-wake');
-  if (el) el.value = val;
-  haptic('light');
-  updateDcSleepTimes();
 }
 
 function setDcSleepQual(q) {
@@ -301,6 +287,7 @@ function dcPrev() {
 function dcNext() {
   if (dcSteps[dcIdx] === 'sleep') {
     updateDcSleepTimes();
+    if (!dcData.hadExistingSleep) dcData.sleepChanged = true;
   }
   if (dcSteps[dcIdx] === 'note') {
     const ta = document.getElementById('dc-note-input');
@@ -330,33 +317,26 @@ function renderDailyCheckinStep() {
   if (step === 'sleep') {
     const quals = ['Разбито', 'Нормально', 'Бодро'];
     bodyEl.innerHTML = `
-      <div class="item-title" style="font-size:17px;margin-bottom:4px">🌙 Режим сна</div>
-      <div class="item-sub" style="margin-bottom:10px">Укажите время засыпания и пробуждения</div>
-      <div class="sleep-preview-box" id="dc-sleep-preview" style="margin-bottom:10px"></div>
-      <div class="row">
+      <div class="home-sec-head" style="margin-bottom:4px">
+        <div class="item-title" style="font-size:17px">🌙 Режим сна</div>
+        <span class="sleep-eval-badge blue" id="dc-sleep-dur-badge">${dcData.sleepHours} ч</span>
+      </div>
+      <div class="item-sub" style="margin-bottom:12px">Укажите время засыпания и пробуждения</div>
+      <div class="row" style="margin-bottom:12px">
         <div style="flex:1">
           <label class="field-lbl" for="dc-sleep-bed">Во сколько уснул</label>
-          <input id="dc-sleep-bed" type="time" value="${esc(dcData.sleepBed)}" oninput="updateDcSleepTimes()">
+          <input id="dc-sleep-bed" type="time" value="${esc(dcData.sleepBedTime)}" oninput="updateDcSleepTimes()">
         </div>
         <div style="flex:1">
           <label class="field-lbl" for="dc-sleep-wake">Во сколько встал</label>
-          <input id="dc-sleep-wake" type="time" value="${esc(dcData.sleepWake)}" oninput="updateDcSleepTimes()">
+          <input id="dc-sleep-wake" type="time" value="${esc(dcData.sleepWakeTime)}" oninput="updateDcSleepTimes()">
         </div>
-      </div>
-      <div class="quick-dates" style="margin-top:-2px;margin-bottom:12px">
-        <button type="button" class="qdate-btn" onclick="setDcSleepPreset('sleepBed', '23:00')">Отбой 23:00</button>
-        <button type="button" class="qdate-btn" onclick="setDcSleepPreset('sleepBed', '00:00')">00:00</button>
-        <button type="button" class="qdate-btn" onclick="setDcSleepPreset('sleepWake', '07:00')">Подъём 07:00</button>
-        <button type="button" class="qdate-btn" onclick="setDcSleepPreset('sleepWake', '08:00')">08:00</button>
       </div>
       <span class="field-lbl">Самочувствие утром</span>
       <div class="seg col-3" style="margin-bottom:0">
         ${quals.map(q => `<button type="button" class="${dcData.sleepQuality === q ? 'active' : ''}" onclick="setDcSleepQual('${q}')">${q}</button>`).join('')}
       </div>
     `;
-    const wasChanged = dcData.sleepChanged;
-    updateDcSleepTimes();
-    dcData.sleepChanged = wasChanged;
   } else if (step === 'mood') {
     const emojis = ['😫', '😕', '😐', '🙂', '🤩'];
     bodyEl.innerHTML = `
@@ -410,19 +390,16 @@ function dcFinish() {
   const dateKey = dcData.date;
 
   // 1. Сон
-  if (dcSteps.includes('sleep') && dcData.sleepChanged) {
+  if (dcSteps.includes('sleep') && dcData.sleepChanged && dcData.sleepHours > 0) {
     if (!Array.isArray(state.sleep)) state.sleep = [];
     state.sleep = state.sleep.filter(s => s.date !== dateKey);
-    const hrs = typeof calcSleepHours === 'function'
-      ? calcSleepHours(dcData.sleepBed, dcData.sleepWake)
-      : Number(dcData.sleepHours || 7.5);
     state.sleep.unshift({
       id: Date.now() + 1,
       date: dateKey,
-      hours: hrs,
+      hours: Number(dcData.sleepHours),
       quality: dcData.sleepQuality || 'Нормально',
-      bedTime: dcData.sleepBed || '',
-      wakeTime: dcData.sleepWake || '',
+      bedTime: dcData.sleepBedTime || '23:30',
+      wakeTime: dcData.sleepWakeTime || '07:30',
       note: 'Итог дня'
     });
   }
