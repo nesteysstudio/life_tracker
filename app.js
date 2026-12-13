@@ -551,7 +551,7 @@ function restoreBackup() {
       autoCars: [], autoActiveCarId: 'default', autoPassports: {}, autoParts: {}, autoTires: {}, autoDocs: [],
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], sleepCustomFactors: [], sleepRitualLogs: {}, sleepGoal: { targetHours: 0, targetBedTime: '' },
-      metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
+      metrics: [], metricConfigs: {}, nutrition: [], customFoods: [], nutritionRecipes: [],
       workouts: [], customExercises: [], sportTemplates: [],
       moods: [], customMoodTags: [], antihabits: [], cycle: [], intimacy: [],
       premium: null
@@ -566,6 +566,7 @@ function restoreBackup() {
     if (typeof LifeAutoPro !== 'undefined') LifeAutoPro.ensureState();
     if (typeof LifeSleepPro !== 'undefined') LifeSleepPro.ensureState();
     if (typeof LifeMetricsPro !== 'undefined') LifeMetricsPro.ensureState();
+    if (typeof LifeNutritionPro !== 'undefined') LifeNutritionPro.ensureState();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
     if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(true);
@@ -592,7 +593,7 @@ function clearAllData() {
   delete state.sleepRituals;
   if (typeof LifeSleepPro !== 'undefined') LifeSleepPro.ensureState();
   state.metrics = []; state.metricConfigs = {};
-  state.nutrition = []; state.customFoods = [];
+  state.nutrition = []; state.customFoods = []; state.nutritionRecipes = [];
   state.workouts = []; state.customExercises = []; state.sportTemplates = [];
   state.moods = []; state.customMoodTags = []; state.antihabits = [];
   state.cycle = []; state.intimacy = [];
@@ -1134,7 +1135,7 @@ DB.load(saved => {
       autoCars: [], autoActiveCarId: 'default', autoPassports: {}, autoParts: {}, autoTires: {}, autoDocs: [],
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], sleepCustomFactors: [], sleepRitualLogs: {}, sleepGoal: { targetHours: 0, targetBedTime: '' },
-      metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
+      metrics: [], metricConfigs: {}, nutrition: [], customFoods: [], nutritionRecipes: [],
       workouts: [], customExercises: [], sportTemplates: [],
       moods: [], customMoodTags: [], antihabits: [], cycle: [], intimacy: [],
       premium: null
@@ -1158,6 +1159,7 @@ DB.load(saved => {
     LifeSleepPro.ensureModals();
   }
   if (typeof LifeMetricsPro !== 'undefined') LifeMetricsPro.ensureState();
+  if (typeof LifeNutritionPro !== 'undefined') LifeNutritionPro.ensureState();
   if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(false);
   applyTheme(state.settings.theme);
   if (typeof syncSnow === 'function') syncSnow();
