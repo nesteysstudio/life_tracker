@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=51">
-  <link rel="stylesheet" href="premium/premium.css?c=51">
-  <link rel="stylesheet" href="premium/themes.css?c=51">
-  <link rel="stylesheet" href="premium/finance_pro.css?c=51">
-  <link rel="stylesheet" href="premium/tasks_pro.css?c=51">
-  <link rel="stylesheet" href="premium/auto_pro.css?c=51">
-  <link rel="stylesheet" href="premium/sleep_pro.css?c=51">
-  <link rel="stylesheet" href="premium/metrics_pro.css?c=51">
-  <link rel="stylesheet" href="premium/nutrition_pro.css?c=51">
-  <link rel="stylesheet" href="premium/sport_pro.css?c=51">
-  <link rel="stylesheet" href="premium/mood_pro.css?c=51">
-  <link rel="stylesheet" href="premium/health_pro.css?c=51">
-  <link rel="stylesheet" href="premium/antihabits_pro.css?c=51">
-  <link rel="stylesheet" href="premium/cycle_pro.css?c=51">
-  <link rel="stylesheet" href="premium/intimacy_pro.css?c=51">
-  <link rel="stylesheet" href="premium/analysis_pro.css?c=51">
+  <link rel="stylesheet" href="style.css?c=52">
+  <link rel="stylesheet" href="premium/premium.css?c=52">
+  <link rel="stylesheet" href="premium/themes.css?c=52">
+  <link rel="stylesheet" href="premium/finance_pro.css?c=52">
+  <link rel="stylesheet" href="premium/tasks_pro.css?c=52">
+  <link rel="stylesheet" href="premium/auto_pro.css?c=52">
+  <link rel="stylesheet" href="premium/sleep_pro.css?c=52">
+  <link rel="stylesheet" href="premium/metrics_pro.css?c=52">
+  <link rel="stylesheet" href="premium/nutrition_pro.css?c=52">
+  <link rel="stylesheet" href="premium/sport_pro.css?c=52">
+  <link rel="stylesheet" href="premium/mood_pro.css?c=52">
+  <link rel="stylesheet" href="premium/health_pro.css?c=52">
+  <link rel="stylesheet" href="premium/antihabits_pro.css?c=52">
+  <link rel="stylesheet" href="premium/cycle_pro.css?c=52">
+  <link rel="stylesheet" href="premium/intimacy_pro.css?c=52">
+  <link rel="stylesheet" href="premium/analysis_pro.css?c=52">
 </head>
 <body>
 
@@ -502,7 +502,12 @@
       </div>
 
       <div class="card">
-        <span class="field-lbl">Резервная копия</span>
+        <span class="field-lbl">Резервная копия (файл .json)</span>
+        <div class="field"><button class="btn-blue" style="margin-bottom:0" onclick="downloadBackupFile()">💾 Сохранить резервную копию (.json)</button></div>
+        <div class="field"><button class="btn-ghost" onclick="triggerBackupFileSelect()">📂 Загрузить из файла (.json)</button></div>
+        <input id="backup-file-input" type="file" accept=".json,application/json" style="display:none" onchange="importBackupFile(this)">
+
+        <span class="field-lbl" style="margin-top:14px">Резервная копия текстом</span>
         <div class="field"><button class="btn-ghost" onclick="copyBackup()">Скопировать бэкап (JSON)</button></div>
         <div class="field"><textarea id="backup-input" rows="3" placeholder="Вставьте сюда скопированный JSON..."></textarea></div>
         <div class="field"><button class="btn-ghost" onclick="restoreBackup()">Восстановить из текста</button></div>
@@ -1632,39 +1637,39 @@
     </div>
   </div>
 
-  <script src="storage.js?c=51"></script>
-  <script src="tasks.js?c=51"></script>
-  <script src="finance.js?c=51"></script>
-  <script src="sleep.js?c=51"></script>
-  <script src="metrics.js?c=51"></script>
-  <script src="nutrition.js?c=51"></script>
-  <script src="sport.js?c=51"></script>
-  <script src="mood.js?c=51"></script>
-  <script src="health.js?c=51"></script>
-  <script src="antihabits.js?c=51"></script>
-  <script src="cycle.js?c=51"></script>
-  <script src="intimacy.js?c=51"></script>
-  <script src="auto.js?c=51"></script>
-  <script src="snow.js?c=51"></script>
-  <script src="security.js?c=51"></script>
-  <script src="analysis_phrases.js?c=51"></script>
-  <script src="analysis.js?c=51"></script>
-  <script src="premium/premium.js?c=51"></script>
-  <script src="premium/themes.js?c=51"></script>
-  <script src="premium/finance_pro.js?c=51"></script>
-  <script src="premium/tasks_pro.js?c=51"></script>
-  <script src="premium/auto_pro.js?c=51"></script>
-  <script src="premium/sleep_pro.js?c=51"></script>
-  <script src="premium/metrics_pro.js?c=51"></script>
-  <script src="premium/nutrition_pro.js?c=51"></script>
-  <script src="premium/sport_pro.js?c=51"></script>
-  <script src="premium/mood_pro.js?c=51"></script>
-  <script src="premium/health_pro.js?c=51"></script>
-  <script src="premium/antihabits_pro.js?c=51"></script>
-  <script src="premium/cycle_pro.js?c=51"></script>
-  <script src="premium/intimacy_pro.js?c=51"></script>
-  <script src="premium/analysis_pro_engine.js?c=51"></script>
-  <script src="premium/analysis_pro.js?c=51"></script>
-  <script src="app.js?c=51"></script>
+  <script src="storage.js?c=52"></script>
+  <script src="tasks.js?c=52"></script>
+  <script src="finance.js?c=52"></script>
+  <script src="sleep.js?c=52"></script>
+  <script src="metrics.js?c=52"></script>
+  <script src="nutrition.js?c=52"></script>
+  <script src="sport.js?c=52"></script>
+  <script src="mood.js?c=52"></script>
+  <script src="health.js?c=52"></script>
+  <script src="antihabits.js?c=52"></script>
+  <script src="cycle.js?c=52"></script>
+  <script src="intimacy.js?c=52"></script>
+  <script src="auto.js?c=52"></script>
+  <script src="snow.js?c=52"></script>
+  <script src="security.js?c=52"></script>
+  <script src="analysis_phrases.js?c=52"></script>
+  <script src="analysis.js?c=52"></script>
+  <script src="premium/premium.js?c=52"></script>
+  <script src="premium/themes.js?c=52"></script>
+  <script src="premium/finance_pro.js?c=52"></script>
+  <script src="premium/tasks_pro.js?c=52"></script>
+  <script src="premium/auto_pro.js?c=52"></script>
+  <script src="premium/sleep_pro.js?c=52"></script>
+  <script src="premium/metrics_pro.js?c=52"></script>
+  <script src="premium/nutrition_pro.js?c=52"></script>
+  <script src="premium/sport_pro.js?c=52"></script>
+  <script src="premium/mood_pro.js?c=52"></script>
+  <script src="premium/health_pro.js?c=52"></script>
+  <script src="premium/antihabits_pro.js?c=52"></script>
+  <script src="premium/cycle_pro.js?c=52"></script>
+  <script src="premium/intimacy_pro.js?c=52"></script>
+  <script src="premium/analysis_pro_engine.js?c=52"></script>
+  <script src="premium/analysis_pro.js?c=52"></script>
+  <script src="app.js?c=52"></script>
 </body>
 </html>
