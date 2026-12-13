@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Life Tracker</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="style.css?c=38">
-  <link rel="stylesheet" href="premium/premium.css?c=38">
-  <link rel="stylesheet" href="premium/themes.css?c=38">
-  <link rel="stylesheet" href="premium/finance_pro.css?c=38">
+  <link rel="stylesheet" href="style.css?c=39">
+  <link rel="stylesheet" href="premium/premium.css?c=39">
+  <link rel="stylesheet" href="premium/themes.css?c=39">
+  <link rel="stylesheet" href="premium/finance_pro.css?c=39">
+  <link rel="stylesheet" href="premium/tasks_pro.css?c=39">
 </head>
 <body>
 
   <div class="toast" id="toast">✓ Данные сохранены</div>
+  <div id="tp-focus-bar" class="tp-focus-bar" style="display:none;margin:8px 14px 0"></div>
 
   <!-- ЭКРАН БЛОКИРОВКИ (PIN + FaceID / TouchID) -->
   <div class="lock-screen" id="lock-screen">
@@ -117,6 +119,7 @@
     </div>
 
     <div id="tasks-panel-day" class="tasks-scroll-pad">
+      <div id="tp-overdue-wrap"></div>
       <div id="tasks-important-wrap" style="display:none">
         <div class="sub-sec imp">🔴 Важные задачи</div>
         <div id="tasks-important-list"></div>
@@ -1539,25 +1542,26 @@
     </div>
   </div>
 
-  <script src="storage.js?c=38"></script>
-  <script src="tasks.js?c=38"></script>
-  <script src="finance.js?c=38"></script>
-  <script src="sleep.js?c=38"></script>
-  <script src="metrics.js?c=38"></script>
-  <script src="nutrition.js?c=38"></script>
-  <script src="sport.js?c=38"></script>
-  <script src="mood.js?c=38"></script>
-  <script src="antihabits.js?c=38"></script>
-  <script src="cycle.js?c=38"></script>
-  <script src="intimacy.js?c=38"></script>
-  <script src="auto.js?c=38"></script>
-  <script src="snow.js?c=38"></script>
-  <script src="security.js?c=38"></script>
-  <script src="analysis_phrases.js?c=38"></script>
-  <script src="analysis.js?c=38"></script>
-  <script src="premium/premium.js?c=38"></script>
-  <script src="premium/themes.js?c=38"></script>
-  <script src="premium/finance_pro.js?c=38"></script>
-  <script src="app.js?c=38"></script>
+  <script src="storage.js?c=39"></script>
+  <script src="tasks.js?c=39"></script>
+  <script src="finance.js?c=39"></script>
+  <script src="sleep.js?c=39"></script>
+  <script src="metrics.js?c=39"></script>
+  <script src="nutrition.js?c=39"></script>
+  <script src="sport.js?c=39"></script>
+  <script src="mood.js?c=39"></script>
+  <script src="antihabits.js?c=39"></script>
+  <script src="cycle.js?c=39"></script>
+  <script src="intimacy.js?c=39"></script>
+  <script src="auto.js?c=39"></script>
+  <script src="snow.js?c=39"></script>
+  <script src="security.js?c=39"></script>
+  <script src="analysis_phrases.js?c=39"></script>
+  <script src="analysis.js?c=39"></script>
+  <script src="premium/premium.js?c=39"></script>
+  <script src="premium/themes.js?c=39"></script>
+  <script src="premium/finance_pro.js?c=39"></script>
+  <script src="premium/tasks_pro.js?c=39"></script>
+  <script src="app.js?c=39"></script>
 </body>
 </html>
