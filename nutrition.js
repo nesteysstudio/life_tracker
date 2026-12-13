@@ -873,7 +873,7 @@ function setNutModalTab(tab) {
   nutSelectedFood = null;
   nutEditingId = null;
   const tabsWrap = document.getElementById('nm-tabs-seg');
-  if (tabsWrap) tabsWrap.style.display = isEdit ? 'none' : 'grid';
+  if (tabsWrap) tabsWrap.style.display = 'grid';
   const titleEl = document.getElementById('nm-modal-title');
   if (titleEl) titleEl.textContent = 'Добавить еду';
 
