@@ -238,6 +238,12 @@ function renderCycleSphere() {
     `;
   }
 
+  // PRO-блоки (фазы, прогноз на 3 цикла, регулярность, симптомы, отчёт врачу и CSV)
+  const proWrap = document.getElementById('cycle-pro-sections-wrap');
+  if (proWrap) {
+    proWrap.innerHTML = typeof LifeCyclePro !== 'undefined' ? LifeCyclePro.renderProSections(st) : '';
+  }
+
   // 2. Чистый календарь цикла (только месячные, прогноз и овуляция)
   const calEl = document.getElementById('cycle-cal-card');
   if (calEl) {
