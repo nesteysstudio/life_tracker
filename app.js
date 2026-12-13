@@ -545,6 +545,8 @@ function restoreBackup() {
     state = Object.assign({
       tasks: [], notes: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
       customExpenseCats: [], salaryBreakdowns: {},
+      customWallets: [], finCategoryLimits: {}, finTemplates: [],
+      customTaskTags: [], habitFreezes: {},
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
@@ -557,6 +559,8 @@ function restoreBackup() {
     migrateLegacyAutoLogs();
     if (typeof migrateLegacyWaterMetrics === 'function') migrateLegacyWaterMetrics();
     if (typeof ensurePremiumState === 'function') ensurePremiumState();
+    if (typeof LifeFinancePro !== 'undefined') LifeFinancePro.ensureState();
+    if (typeof LifeTasksPro !== 'undefined') LifeTasksPro.ensureState();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
     if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(true);
@@ -573,6 +577,8 @@ function clearAllData() {
   if (!confirm('Удалить все записи, заметки, финансы, авто, сон, замеры, питание, спорт, состояние, цикл и антипривычки?')) return;
   state.tasks = []; state.notes = []; state.habits = []; state.finances = []; state.finGoals = [];
   state.finRecurring = []; state.finDebts = []; state.customExpenseCats = []; state.salaryBreakdowns = {};
+  state.customWallets = []; state.finCategoryLimits = {}; state.finTemplates = [];
+  state.customTaskTags = []; state.habitFreezes = {};
   state.autoLogs = []; state.autoReminders = []; state.autoRemindersInit = false;
   state.sleep = []; state.metrics = []; state.metricConfigs = {};
   state.nutrition = []; state.customFoods = [];
@@ -603,6 +609,7 @@ function calcDayScore(dateKey) {
 }
 
 function getCalendarDotColors(dateKey) {
+  const resolveTag = (id) => (typeof tpResolveTag === 'function' ? tpResolveTag(id) : getTagById(id));
   const dayTasks = state.tasks.filter(t => t.date === dateKey);
   const hasNote = (state.notes || []).some(n => n.date === dateKey);
   const isPer = isModuleEnabled('cycle') && typeof isPeriodDay === 'function' && isPeriodDay(dateKey);
@@ -617,12 +624,12 @@ function getCalendarDotColors(dateKey) {
   const colors = [];
   if (isPer) colors.push('#f43f5e');
   if (uniqueTags.includes('important') && colors.length < 3) {
-    const imp = getTagById('important');
+    const imp = resolveTag('important');
     colors.push(imp ? imp.color : '#ef4444');
   }
   uniqueTags.forEach(id => {
     if (id === 'important' || colors.length >= 3) return;
-    const tag = getTagById(id);
+    const tag = resolveTag(id);
     if (tag) colors.push(tag.color);
   });
   if (hasUntagged && colors.length < 3) colors.push('var(--text-soft)');
@@ -1098,6 +1105,8 @@ DB.load(saved => {
     state = Object.assign({
       tasks: [], notes: [], habits: [], finances: [], finGoals: [], finRecurring: [], finDebts: [],
       customExpenseCats: [], salaryBreakdowns: {},
+      customWallets: [], finCategoryLimits: {}, finTemplates: [],
+      customTaskTags: [], habitFreezes: {},
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
       sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
@@ -1113,6 +1122,11 @@ DB.load(saved => {
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (saved.settings && parsedOrEmpty(saved.settings.enabledModules)) || {});
   }
   if (typeof ensurePremiumState === 'function') ensurePremiumState();
+  if (typeof LifeFinancePro !== 'undefined') LifeFinancePro.ensureState();
+  if (typeof LifeTasksPro !== 'undefined') {
+    LifeTasksPro.ensureState();
+    LifeTasksPro.ensureModals();
+  }
   if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(false);
   applyTheme(state.settings.theme);
   if (typeof syncSnow === 'function') syncSnow();
