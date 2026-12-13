@@ -275,6 +275,12 @@ function renderIntimacySphere() {
     `;
   }
 
+  // PRO-блоки (тренды 30/90/всё, лучшие сценарии 5★, защита/партнёры и CSV)
+  const proWrap = document.getElementById('int-pro-sections-wrap');
+  if (proWrap) {
+    proWrap.innerHTML = typeof LifeIntimacyPro !== 'undefined' ? LifeIntimacyPro.renderProSections() : '';
+  }
+
   // 2. Статистика и график за 6 месяцев
   const chartEl = document.getElementById('int-stats-card');
   if (chartEl) {
