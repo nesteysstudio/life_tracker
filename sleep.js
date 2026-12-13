@@ -1,6 +1,11 @@
 let smEditingId = null;
 let smQuality = 'Бодро';
 
+function getEffectiveSleepNorm() {
+  if (typeof LifeSleepPro !== 'undefined') return LifeSleepPro.getEffectiveNorm();
+  return getHealthySleepNorm(state.settings.age);
+}
+
 function timeToMinutes(tStr) {
   if (!tStr || !String(tStr).includes(':')) return null;
   const p = String(tStr).split(':').map(Number);
@@ -76,7 +81,7 @@ function updateSleepPreview() {
   const bed = document.getElementById('sm-bed').value;
   const wake = document.getElementById('sm-wake').value;
   const hrs = calcSleepHours(bed, wake);
-  const norm = getHealthySleepNorm(state.settings.age);
+  const norm = getEffectiveSleepNorm();
   const nap = isNapRecord({ bedTime: bed, wakeTime: wake, hours: hrs });
   const ev = nap
     ? { label: 'Дневной сон / дремота', cls: 'blue' }
@@ -119,11 +124,16 @@ function openSleepModal(arg) {
   } else {
     if (titleEl) titleEl.textContent = 'Записать сон';
     if (subBtn) subBtn.textContent = 'Сохранить сон';
-    document.getElementById('sm-bed').value = '23:30';
+    const defBed = (state.sleepGoal && state.sleepGoal.targetBedTime) || '23:30';
+    document.getElementById('sm-bed').value = defBed;
     document.getElementById('sm-wake').value = '07:30';
     document.getElementById('sm-date').value = dateKey;
     document.getElementById('sm-note').value = '';
     setSmQuality('Бодро');
+  }
+
+  if (typeof LifeSleepPro !== 'undefined') {
+    LifeSleepPro.prepareSleepModal(existing);
   }
 
   updateSleepPreview();
@@ -149,13 +159,17 @@ function saveSleepFromModal() {
   }
 
   if (!Array.isArray(state.sleep)) state.sleep = [];
+  const hasPro = typeof LifeSleepPro !== 'undefined' && LifeSleepPro.isProActive();
+  const proFactors = hasPro ? LifeSleepPro.collectSleepModalFactors() : null;
 
   if (smEditingId) {
     const idx = state.sleep.findIndex(s => s.id === smEditingId);
     if (idx >= 0) {
-      state.sleep[idx] = Object.assign({}, state.sleep[idx], {
+      const updated = Object.assign({}, state.sleep[idx], {
         date, bedTime, wakeTime, hours, quality: smQuality, note
       });
+      if (proFactors !== null) updated.factors = proFactors;
+      state.sleep[idx] = updated;
     }
     showToast('Запись сна обновлена');
   } else {
@@ -166,6 +180,7 @@ function saveSleepFromModal() {
       wakeTime,
       hours,
       quality: smQuality,
+      factors: proFactors || [],
       note
     });
     showToast(`Сон записан (+${hours} ч)`);
@@ -339,7 +354,7 @@ function buildSleepInsights(dateKey, norm) {
       prio: 20,
       badge: 'Режим',
       title: 'Якорь пробуждения',
-      text: `Ваша норма по возрасту (${norm.group}): ${norm.label}. Старайтесь просыпаться в одно и то же время — организм сам подстроит вечернюю сонливость.`
+      text: `Ваша норма (${norm.group}): ${norm.label}. Старайтесь просыпаться в одно и то же время — организм сам подстроит вечернюю сонливость.`
     },
     {
       prio: 15,
@@ -374,7 +389,8 @@ function buildSleepInsights(dateKey, norm) {
 }
 
 function renderSleepSphere() {
-  const norm = getHealthySleepNorm(state.settings.age);
+  const hasPro = typeof LifeSleepPro !== 'undefined';
+  const norm = getEffectiveSleepNorm();
   const dayList = (state.sleep || []).filter(s => s.date === selectedDate);
   const dayTotal = Number(dayList.reduce((a, s) => a + Number(s.hours || 0), 0).toFixed(1));
   const ev = getSleepEval(dayTotal, norm);
@@ -405,6 +421,12 @@ function renderSleepSphere() {
     `;
   }
 
+  // 1.5 PRO-блоки: сонный долг, циклы 90 мин, график режима и джетлаг, факторы, ритуал и Power Nap
+  const proWrap = document.getElementById('sleep-pro-sections-wrap');
+  if (proWrap) {
+    proWrap.innerHTML = hasPro ? LifeSleepPro.renderProSections() : '';
+  }
+
   // 2. Ровно 3 персональных совета
   const advEl = document.getElementById('sleep-advice-card');
   if (advEl) {
@@ -431,6 +453,7 @@ function renderSleepSphere() {
       const timeRange = (s.bedTime && s.wakeTime) ? `${s.bedTime}–${s.wakeTime}` : '';
       const nap = isNapRecord(s);
       const evItem = nap ? { label: 'Дневной', cls: 'blue' } : getSleepEval(s.hours, norm);
+      const factorsHtml = hasPro ? LifeSleepPro.renderRecordFactorsHtml(s) : '';
       return `
         <div class="item" style="cursor:pointer" onclick="openSleepModal({ editId: ${s.id} })">
           <div class="item-main">
@@ -439,6 +462,7 @@ function renderSleepSphere() {
               ${esc(prettyDate(s.date))}${nap ? ' <span class="item-sub" style="margin-left:4px">(дневной)</span>' : ''}
             </div>
             <div class="item-sub">${timeRange ? (timeRange + ' • ') : ''}${esc(s.quality || 'Нормально')}${s.note ? (' • ' + esc(s.note)) : ''}</div>
+            ${factorsHtml}
           </div>
           <button class="del" onclick="event.stopPropagation(); delItem('sleep', ${s.id})">×</button>
         </div>
