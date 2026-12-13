@@ -409,4 +409,4 @@ function renderMoodSphere() {
       }).join('') : `<div class="empty">За ${esc(prettyDate(selectedDate))} отметок состояния нет.</div>`}
     `;
   }
-}
+} 
