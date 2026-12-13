@@ -1,0 +1,211 @@
+/* === СОСТОЯНИЕ PRO (ПАПКА premium/) === */
+
+.mdp-pro-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--amber);
+  color: #141008;
+  vertical-align: middle;
+}
+
+.mdp-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mdp-top-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mdp-top-actions button {
+  padding: 8px 6px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.mdp-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 8px;
+}
+.mdp-kpi-box {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 9px 10px;
+}
+.mdp-kpi-lbl {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.mdp-kpi-val {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.mdp-kpi-val.mint { color: var(--mint); }
+.mdp-kpi-val.blue { color: var(--blue); }
+.mdp-kpi-val.amber { color: var(--amber); }
+.mdp-kpi-val.danger { color: var(--danger, #ef4444); }
+.mdp-kpi-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
+.mdp-tip-bar {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-soft);
+  line-height: 1.35;
+}
+
+/* Тепловая карта (пиксели настроения) */
+.mdp-heat-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+  margin-top: 8px;
+}
+.mdp-heat-grid.d90 {
+  grid-template-columns: repeat(15, 1fr);
+  gap: 3px;
+}
+.mdp-heat-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 5px;
+  background: var(--track);
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.mdp-heat-cell.sel {
+  border-color: var(--text);
+  transform: scale(1.08);
+}
+.mdp-heat-cell.v1 { background: #ef4444; }
+.mdp-heat-cell.v2 { background: #f59e0b; }
+.mdp-heat-cell.v3 { background: #3b82f6; }
+.mdp-heat-cell.v4 { background: #34d399; }
+.mdp-heat-cell.v5 { background: #10b981; }
+
+.mdp-heat-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.mdp-heat-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mdp-heat-swatches i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+/* Матрица факторов (Заряжает / Высасывает) */
+.mdp-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.mdp-matrix-col {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px;
+}
+.mdp-matrix-title {
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+.mdp-matrix-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  padding: 4px 0;
+  border-top: 1px solid var(--border);
+  color: var(--text-soft);
+}
+.mdp-matrix-item:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+/* SOS-дыхание PRO */
+.mdp-breath-box {
+  background: var(--input-bg);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 8px;
+  text-align: center;
+}
+.mdp-breath-box.active {
+  border-color: var(--blue);
+  background: var(--card-elev);
+}
+.mdp-breath-phase {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.mdp-breath-sec {
+  font-size: 28px;
+  font-weight: 800;
+  margin: 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3 опоры дня (дневник благодарности) */
+.mdp-grat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: var(--input-bg);
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--text);
+}
+.mdp-grat-add {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.mdp-grat-add input {
+  flex: 1;
+}
