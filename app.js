@@ -357,6 +357,7 @@ function syncFloatingActionButtons() {
   if (typeof updateFloatingTaskBtn === 'function') updateFloatingTaskBtn();
   if (typeof updateFloatingFinBtn === 'function') updateFloatingFinBtn();
   if (typeof updateFloatingAutoBtn === 'function') updateFloatingAutoBtn();
+  if (typeof updateFloatingSleepBtn === 'function') updateFloatingSleepBtn();
   if (typeof updateFloatingMetricsBtn === 'function') updateFloatingMetricsBtn();
   if (typeof updateFloatingNutritionBtn === 'function') updateFloatingNutritionBtn();
   if (typeof updateFloatingSportBtn === 'function') updateFloatingSportBtn();
