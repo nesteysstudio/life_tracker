@@ -265,6 +265,7 @@ function deleteRelapseRecord(ahId, relId) {
 
 /* --- Главный рендер сферы Антипривычки --- */
 function renderAntihabitsSphere() {
+  const hasPro = typeof LifeAntihabitsPro !== 'undefined';
   const list = Array.isArray(state.antihabits) ? state.antihabits : [];
   const sum = getAntihabitsSummary();
   const dayStatus = getDayAntihabitStatus(selectedDate);
@@ -293,6 +294,12 @@ function renderAntihabitsSphere() {
         <div class="fk-box"><span>Рекорд</span><b style="color:var(--purple)">${sum.bestEver} дн.</b></div>
       </div>
     `;
+  }
+
+  // PRO-блоки (SOS-таймер, якорь мотивации, копилка с наградой, вехи, карта рисков, CSV)
+  const proWrap = document.getElementById('ah-pro-sections-wrap');
+  if (proWrap) {
+    proWrap.innerHTML = hasPro ? LifeAntihabitsPro.renderProSections(sum) : '';
   }
 
   // Карточки антипривычек
