@@ -550,7 +550,8 @@ function restoreBackup() {
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoCars: [], autoActiveCarId: 'default', autoPassports: {}, autoParts: {}, autoTires: {}, autoDocs: [],
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
-      sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
+      sleep: [], sleepCustomFactors: [], sleepRitualLogs: {}, sleepGoal: { targetHours: 0, targetBedTime: '' },
+      metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
       workouts: [], customExercises: [], sportTemplates: [],
       moods: [], customMoodTags: [], antihabits: [], cycle: [], intimacy: [],
       premium: null
@@ -563,6 +564,7 @@ function restoreBackup() {
     if (typeof LifeFinancePro !== 'undefined') LifeFinancePro.ensureState();
     if (typeof LifeTasksPro !== 'undefined') LifeTasksPro.ensureState();
     if (typeof LifeAutoPro !== 'undefined') LifeAutoPro.ensureState();
+    if (typeof LifeSleepPro !== 'undefined') LifeSleepPro.ensureState();
     state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
     state.settings.enabledModules = Object.assign({}, DEFAULT_MODULES, (parsed.settings && parsedOrEmpty(parsed.settings.enabledModules)) || {});
     if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(true);
@@ -584,7 +586,11 @@ function clearAllData() {
   state.autoCars = []; state.autoActiveCarId = 'default'; state.autoPassports = {};
   state.autoParts = {}; state.autoTires = {}; state.autoDocs = [];
   state.autoLogs = []; state.autoReminders = []; state.autoRemindersInit = false;
-  state.sleep = []; state.metrics = []; state.metricConfigs = {};
+  state.sleep = []; state.sleepCustomFactors = []; state.sleepRitualLogs = {};
+  state.sleepGoal = { targetHours: 0, targetBedTime: '' };
+  delete state.sleepRituals;
+  if (typeof LifeSleepPro !== 'undefined') LifeSleepPro.ensureState();
+  state.metrics = []; state.metricConfigs = {};
   state.nutrition = []; state.customFoods = [];
   state.workouts = []; state.customExercises = []; state.sportTemplates = [];
   state.moods = []; state.customMoodTags = []; state.antihabits = [];
@@ -606,7 +612,9 @@ function calcDayScore(dateKey) {
 
   const sHours = getDaySleepHours(dateKey);
   if (sHours > 0) {
-    const norm = getHealthySleepNorm(state.settings.age);
+    const norm = typeof LifeSleepPro !== 'undefined'
+      ? LifeSleepPro.getEffectiveNorm()
+      : getHealthySleepNorm(state.settings.age);
     parts.push(sHours >= norm.min ? 100 : Math.round((sHours / norm.min) * 100));
   }
   return parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : 0;
@@ -700,7 +708,9 @@ function renderHomeTiles() {
 
   if (isModuleEnabled('sleep')) {
     const sHours = getDaySleepHours(selectedDate);
-    const sleepNorm = getHealthySleepNorm(state.settings.age);
+    const sleepNorm = typeof LifeSleepPro !== 'undefined'
+      ? LifeSleepPro.getEffectiveNorm()
+      : getHealthySleepNorm(state.settings.age);
     const sPct = sHours > 0 ? (sHours >= sleepNorm.min ? 100 : Math.round((sHours / sleepNorm.min) * 100)) : 0;
     const s7Totals = last7.map(k => getDaySleepHours(k)).filter(h => h > 0);
     const s7Avg = s7Totals.length ? (s7Totals.reduce((a, h) => a + h, 0) / s7Totals.length).toFixed(1) : null;
@@ -1117,7 +1127,8 @@ DB.load(saved => {
       autoProfile: { name: 'Мой автомобиль', fuelType: 'АИ-95', odometer: 0 },
       autoCars: [], autoActiveCarId: 'default', autoPassports: {}, autoParts: {}, autoTires: {}, autoDocs: [],
       autoLogs: [], autoReminders: [], autoRemindersInit: false,
-      sleep: [], metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
+      sleep: [], sleepCustomFactors: [], sleepRitualLogs: {}, sleepGoal: { targetHours: 0, targetBedTime: '' },
+      metrics: [], metricConfigs: {}, nutrition: [], customFoods: [],
       workouts: [], customExercises: [], sportTemplates: [],
       moods: [], customMoodTags: [], antihabits: [], cycle: [], intimacy: [],
       premium: null
@@ -1136,6 +1147,10 @@ DB.load(saved => {
     LifeTasksPro.ensureModals();
   }
   if (typeof LifeAutoPro !== 'undefined') LifeAutoPro.ensureState();
+  if (typeof LifeSleepPro !== 'undefined') {
+    LifeSleepPro.ensureState();
+    LifeSleepPro.ensureModals();
+  }
   if (typeof LifeThemes !== 'undefined') LifeThemes.enforceAccess(false);
   applyTheme(state.settings.theme);
   if (typeof syncSnow === 'function') syncSnow();
